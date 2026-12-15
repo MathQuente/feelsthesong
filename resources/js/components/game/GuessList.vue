@@ -2,7 +2,7 @@
 import type { Guess } from '@/types/game';
 
 // When the round was won, the last guess is the correct one.
-defineProps<{ guesses: Guess[]; won?: boolean }>();
+defineProps<{ guesses: Guess[]; artistHits: boolean[]; won?: boolean }>();
 </script>
 
 <template>
@@ -10,7 +10,8 @@ defineProps<{ guesses: Guess[]; won?: boolean }>();
         <li
             v-for="(guess, index) in guesses"
             :key="index"
-            class="flex gap-2.5 rounded border border-line px-3 py-2"
+            class="flex gap-2.5 rounded border px-3 py-2"
+            :class="artistHits[index] ? 'border-warn' : 'border-line'"
         >
             <svg
                 viewBox="0 0 24 24"
@@ -21,7 +22,9 @@ defineProps<{ guesses: Guess[]; won?: boolean }>();
                 :class="
                     won && index === guesses.length - 1
                         ? 'text-good'
-                        : 'text-bad'
+                        : artistHits[index]
+                          ? 'text-warn'
+                          : 'text-bad'
                 "
                 :aria-label="
                     won && index === guesses.length - 1 ? 'Certo' : 'Errado'
@@ -36,6 +39,12 @@ defineProps<{ guesses: Guess[]; won?: boolean }>();
                 />
             </svg>
             <span class="min-w-0 break-words">{{ guess ?? 'Pulou' }}</span>
+            <span
+                v-if="artistHits[index]"
+                class="ml-auto shrink-0 text-xs text-warn"
+            >
+                Artista certo
+            </span>
         </li>
     </ul>
 </template>

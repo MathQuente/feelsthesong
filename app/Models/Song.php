@@ -69,6 +69,21 @@ class Song extends Model
             ->where('release_date', '>=', '1901-01-01');
     }
 
+    /** True when a "title — artist" guess shares any performer with this song. */
+    public function sharesArtistWith(string $guess): bool
+    {
+        if (! Str::contains($guess, ' — ')) {
+            return false;
+        }
+
+        $names = fn (string $artists) => array_filter(array_map(
+            fn (string $name) => Str::lower(trim($name)),
+            preg_split('/\s*(?:&|,|\bfeat\.|\bft\.)\s*/iu', $artists) ?: [],
+        ));
+
+        return array_intersect($names(Str::afterLast($guess, ' — ')), $names($this->artist)) !== [];
+    }
+
     /** iTunes uses 1900 when it does not know the date. */
     public function releaseYear(): ?int
     {

@@ -20,6 +20,7 @@
     --control: #a1a09a;
     --bad: #dc2626;
     --good: #16a34a;
+    --warn: #ca8a04;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -32,6 +33,7 @@
         --muted: #a1a09a;
         --bad: #f87171;
         --good: #4ade80;
+        --warn: #facc15;
     }
 }
 
@@ -45,6 +47,7 @@
     --color-control: var(--control);
     --color-bad: var(--bad);
     --color-good: var(--good);
+    --color-warn: var(--warn);
 }
 
 .perfect {

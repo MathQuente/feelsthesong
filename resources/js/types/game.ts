@@ -20,6 +20,7 @@ export interface Hint {
 export interface RoundState {
     status: GameStatus;
     attempts: number;
+    artistHits: boolean[];
     hints: Hint[];
     song: Song | null;
 }

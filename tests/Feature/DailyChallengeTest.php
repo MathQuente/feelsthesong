@@ -180,3 +180,11 @@ it('never uses excluded genres', function () {
 
     expect(Song::playable()->pluck('itunes_id')->all())->toBe([2]);
 });
+
+it('tells which misses got the artist right', function () {
+    $challenge = makeChallenge(today()->toDateString());
+    $challenge->song->update(['artist' => 'Grupo Farol & Lia Amaral']);
+
+    state($challenge, ['Outra — Lia Amaral', '', 'Outra — Trio Sereno', 'Outra — Grupo Farol'])
+        ->assertJsonPath('artistHits', [true, false, false, true]);
+});

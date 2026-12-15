@@ -23,6 +23,7 @@ export function useGameState(challengeId: () => number) {
     const attempts = ref(0);
     const guesses = ref<Guess[]>([]);
     const status = ref<GameStatus>('playing');
+    const artistHits = ref<boolean[]>([]);
     const hints = ref<Hint[]>([]);
     const song = ref<Song | null>(null);
     const busy = ref(false);
@@ -63,6 +64,7 @@ export function useGameState(challengeId: () => number) {
             status.value = state.status;
             attempts.value = state.attempts;
             hints.value = state.hints;
+            artistHits.value = state.artistHits;
             song.value = state.song;
             justWon.value = live && state.status === 'won';
 
@@ -99,6 +101,7 @@ export function useGameState(challengeId: () => number) {
             guesses.value = [];
             status.value = 'playing';
             hints.value = [];
+            artistHits.value = [];
             song.value = null;
             justWon.value = false;
             busy.value = false;
@@ -118,6 +121,7 @@ export function useGameState(challengeId: () => number) {
         guesses,
         status,
         hints,
+        artistHits,
         song,
         busy,
         failed,

@@ -27,6 +27,7 @@ const {
     guesses,
     status,
     hints,
+    artistHits,
     song,
     busy,
     failed,
@@ -91,6 +92,7 @@ function selectHint(index: number) {
             />
 
             <AttemptTracker
+                :artist-hits="artistHits"
                 :perfect="perfect"
                 :celebrate="justWon"
                 :attempts="attempts"
@@ -116,7 +118,7 @@ function selectHint(index: number) {
 
             <template v-if="status === 'playing'">
                 <GuessInput :key="challenge.id" :busy="busy" @submit="submit" />
-                <GuessList :guesses="guesses" />
+                <GuessList :artist-hits="artistHits" :guesses="guesses" />
             </template>
 
             <div v-else class="space-y-3 text-center" aria-live="polite">
@@ -142,6 +144,7 @@ function selectHint(index: number) {
                     {{ showGuesses ? 'Ocultar palpites' : 'Mostrar palpites' }}
                 </button>
                 <GuessList
+                    :artist-hits="artistHits"
                     v-if="showGuesses"
                     :won="status === 'won'"
                     :guesses="guesses"

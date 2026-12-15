@@ -26,6 +26,7 @@ class DailyChallengeStateController extends Controller
 
         $song = $dailyChallenge->song;
         $attempts = 0;
+        $artistHits = [];
         $status = 'playing';
 
         foreach (array_values($guesses) as $guess) {
@@ -34,6 +35,7 @@ class DailyChallengeStateController extends Controller
                 break;
             }
 
+            $artistHits[] = $song->sharesArtistWith((string) $guess);
             $attempts++;
         }
 
@@ -44,6 +46,7 @@ class DailyChallengeStateController extends Controller
         return response()->json([
             'status' => $status,
             'attempts' => $attempts,
+            'artistHits' => $artistHits,
             'hints' => array_slice($song->hints(), 0, $attempts),
             'song' => $status === 'playing' ? null : $song->only([
                 'title', 'artist', 'artwork_url',

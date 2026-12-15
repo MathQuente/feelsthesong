@@ -7,6 +7,7 @@ const props = defineProps<{
     status: GameStatus;
     perfect: boolean;
     celebrate: boolean;
+    artistHits: boolean[];
 }>();
 
 defineEmits<{ select: [hint: number]; skip: [] }>();
@@ -18,6 +19,10 @@ function tone(index: number) {
 
     if (props.status === 'won' && index === props.attempts) {
         return 'border-good bg-good text-page';
+    }
+
+    if (props.artistHits[index]) {
+        return 'border-warn bg-warn text-page';
     }
 
     if (props.status !== 'playing') {
