@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -23,6 +24,12 @@ class DailyChallenge extends Model
     public const GAMES = 'games';
 
     public const CATEGORIES = [self::GENERAL, self::ANIMES, self::GAMES];
+
+    public const LABELS = [
+        self::GENERAL => 'Geral',
+        self::ANIMES => 'Animes',
+        self::GAMES => 'Games',
+    ];
 
     protected $attributes = [
         'category' => self::GENERAL,
@@ -55,6 +62,26 @@ class DailyChallenge extends Model
                 'date' => $day->date->toDateString(),
             ])
             ->toBase();
+    }
+
+    /**
+     * Days already on air, the ones players have seen.
+     *
+     * @param  Builder<DailyChallenge>  $query
+     */
+    public function scopeReleased(Builder $query): void
+    {
+        $query->whereDate('date', '<=', today());
+    }
+
+    /**
+     * Days still to come.
+     *
+     * @param  Builder<DailyChallenge>  $query
+     */
+    public function scopeUpcoming(Builder $query): void
+    {
+        $query->whereDate('date', '>', today());
     }
 
     public function isReleased(): bool
