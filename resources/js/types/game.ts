@@ -3,7 +3,7 @@ export interface Song {
     artist: string;
     album: string;
     genre: string;
-    year: number;
+    year: number | null;
     artwork_url: string | null;
 }
 

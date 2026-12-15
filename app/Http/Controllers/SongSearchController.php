@@ -16,9 +16,10 @@ class SongSearchController extends Controller
             return response()->json(['total' => 0, 'results' => []]);
         }
 
-        $matches = Song::query()
-            ->where('title', 'like', "%{$query}%")
-            ->orWhere('artist', 'like', "%{$query}%")
+        $matches = Song::playable()
+            ->where(fn ($songs) => $songs
+                ->where('title', 'like', "%{$query}%")
+                ->orWhere('artist', 'like', "%{$query}%"))
             ->select('id', 'title', 'artist');
 
         return response()->json([

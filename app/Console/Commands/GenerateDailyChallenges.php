@@ -20,7 +20,7 @@ class GenerateDailyChallenges extends Command
      */
     public function handle(): int
     {
-        $songs = Song::whereDoesntHave('dailyChallenges')->get();
+        $songs = Song::playable()->whereDoesntHave('dailyChallenges')->get();
 
         if ($songs->isEmpty()) {
             $this->info('No unscheduled songs to assign.');

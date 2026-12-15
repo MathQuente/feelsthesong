@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\DailyChallenge;
+use App\Models\Song;
 use App\Support\ScheduleSpacer;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -10,20 +11,34 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 #[Signature('app:reorder-daily-challenges')]
-#[Description('Reorder the songs of future challenges to space out genres and artists')]
+#[Description('Reorder future challenges, spacing genres and artists and dropping unused songs')]
 class ReorderDailyChallenges extends Command
 {
     public function handle(): int
     {
-        // Today and the past stay as they are.
-        $challenges = DailyChallenge::with('song')->whereDate('date', '>', today())->orderBy('date')->get();
-        $songs = ScheduleSpacer::order($challenges->pluck('song'));
+        $playable = Song::playable()->pluck('id')->flip();
 
-        DB::transaction(fn () => $challenges->values()->each(
-            fn (DailyChallenge $challenge, int $i) => $challenge->update(['song_id' => $songs[$i]->id]),
-        ));
+        // Past days stay as they are. Today only changes if its song is unused.
+        $today = DailyChallenge::whereDate('date', today())->first();
+        $keepToday = $today && $playable->has($today->song_id);
 
-        $this->info("Reordered {$challenges->count()} future challenges.");
+        $challenges = DailyChallenge::with('song')
+            ->whereDate('date', $keepToday ? '>' : '>=', today())
+            ->orderBy('date')
+            ->get();
+
+        $songs = ScheduleSpacer::order(
+            $challenges->pluck('song')->filter(fn (Song $song) => $playable->has($song->id))->values(),
+        );
+
+        DB::transaction(function () use ($challenges, $songs) {
+            foreach ($challenges->values() as $i => $challenge) {
+                // Removed songs leave the schedule shorter, so the last days go.
+                isset($songs[$i]) ? $challenge->update(['song_id' => $songs[$i]->id]) : $challenge->delete();
+            }
+        });
+
+        $this->info("Scheduled {$songs->count()} songs; removed ".($challenges->count() - $songs->count()).' unused ones.');
 
         return self::SUCCESS;
     }

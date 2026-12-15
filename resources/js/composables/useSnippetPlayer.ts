@@ -173,7 +173,16 @@ export function useSnippetPlayer(url: () => string, limit: () => number) {
         }
     });
 
-    watch(limit, rewind);
+    // Unlocking more audio (skip or wrong guess) must not interrupt what is playing.
+    watch(limit, (next, previous) => {
+        if (!isPlaying.value || next < previous) {
+            rewind();
+        } else if (!element && context) {
+            // A Web Audio source has a fixed length: continue with a longer one.
+            position.value = context.currentTime - startedAt;
+            void play();
+        }
+    });
     watch(url, load);
     onMounted(load);
     onBeforeUnmount(() => {

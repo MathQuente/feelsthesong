@@ -2,6 +2,7 @@
 
 use App\Models\DailyChallenge;
 use App\Models\Song;
+use App\Support\GenreResolver;
 use App\Support\ScheduleSpacer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -19,6 +20,7 @@ function makeSong(int $id = 1, string $title = 'Maré Alta — Ao Vivo'): Song
         'length' => 222,
         'release_date' => '1998-05-01',
         'preview_url' => 'https://example.com/preview.m4a',
+        'artwork_url' => 'https://example.com/cover.jpg',
     ]);
 }
 
@@ -93,16 +95,18 @@ it('refuses a start date that overlaps the schedule', function () {
     expect(DailyChallenge::count())->toBe(1);
 });
 
-it('does not give the title away in the album hint', function (string $title, string $album, string $hint) {
+it('hides guest artists in the album hint', function (string $title, string $album, string $hint) {
     $song = makeSong(9, $title);
     $song->album = $album;
 
     expect($song->hints()[2]['value'])->toBe($hint);
 })->with([
-    'single' => ['Tuas Águas (feat. Gabriela Rocha)', 'Tuas Águas (feat. Gabriela Rocha) - Single', 'Tuas Águas - Single'],
+    'single' => ['Tuas Águas (feat. Gabriela Rocha)', 'Tuas Águas (feat. Gabriela Rocha) - Single', 'Tuas Águas'],
+    'EP' => ['Outra', 'Janelas - EP', 'Janelas'],
+    'edition label' => ['Outra', 'Janelas (Deluxe Edition) - Single', 'Janelas'],
+    'live album keeps its name' => ['Outra', 'Janelas (Ao Vivo)', 'Janelas (Ao Vivo)'],
     'guest artist in the album' => ['Outra', 'Ao Vivo [feat. Gabriela Rocha]', 'Ao Vivo'],
-    'title track' => ['Tuas Águas (Ao Vivo)', 'TUAS AGUAS', 'Tem o nome da música'],
-    'short title inside a word' => ['Ar', 'Mar Aberto', 'Mar Aberto'],
+    'title track' => ['Tuas Águas (Ao Vivo)', 'TUAS AGUAS', 'TUAS AGUAS'],
     'ordinary album' => ['Tuas Águas', 'Janelas', 'Janelas'],
 ]);
 
@@ -126,4 +130,53 @@ it('reorders only future days and spaces out genres', function () {
     expect(DailyChallenge::whereDate('date', today())->value('song_id'))->toBe($today)
         ->and(DailyChallenge::pluck('song_id')->sort()->values()->all())->toBe($before->all())
         ->and($future->take(6)->sliding(2)->every(fn ($pair) => $pair->unique()->count() === 2))->toBeTrue();
+});
+
+it('replaces only the generic Brazilian genre with the one of the artist', function (string $genre, string $artist, string $expected) {
+    expect(GenreResolver::resolve($genre, $artist))->toBe($expected);
+})->with([
+    ['Brazilian', 'Zeca Pagodinho & Alcione', 'Pagode'],
+    ['Brazilian', 'Barões da Pisadinha', 'Forró'],
+    ['Brazilian', 'Luiza Sem Cadastro', 'Brazilian'],
+    ['Pop', 'Zeca Pagodinho', 'Pop'],
+]);
+
+it('shows genres in Portuguese', function () {
+    $song = makeSong(9);
+    $song->genre = 'Christian';
+
+    expect($song->hints()[0]['value'])->toBe('Cristã');
+});
+
+it('does not show the placeholder year iTunes uses', function () {
+    $song = makeSong(9);
+    $song->release_date = '1900-02-01';
+
+    expect($song->hints()[1]['value'])->toBe('Não informado');
+});
+
+it('never schedules or suggests songs with missing information', function () {
+    $current = makeChallenge(today()->toDateString());
+    $next = makeChallenge(today()->addDay()->toDateString(), 2);
+    makeChallenge(today()->addDays(2)->toDateString(), 3);
+    $current->song->update(['artwork_url' => null]);
+    $next->song->update(['release_date' => '1900-02-01']);
+
+    $this->getJson('/songs/search?q=Farol')->assertJsonPath('total', 1);
+    $this->artisan('app:reorder-daily-challenges')->assertSuccessful();
+
+    expect(DailyChallenge::pluck('song_id')->all())->toBe([3])
+        ->and(DailyChallenge::first()->date->toDateString())->toBe(today()->toDateString());
+
+    makeSong(4)->update(['artwork_url' => null]);
+    $this->artisan('app:generate-daily-challenges')->assertSuccessful();
+
+    expect(DailyChallenge::count())->toBe(1);
+});
+
+it('never uses excluded genres', function () {
+    makeSong(1)->update(['genre' => 'Islamic']);
+    makeSong(2);
+
+    expect(Song::playable()->pluck('itunes_id')->all())->toBe([2]);
 });

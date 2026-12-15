@@ -16,8 +16,8 @@ defineProps<{ song: Song }>();
             <p class="text-base font-semibold text-ink">{{ song.title }}</p>
             <p>{{ song.artist }}</p>
             <p>
-                {{ song.album }} · {{ song.genre }} ·
-                {{ song.year }}
+                {{ song.album }} · {{ song.genre
+                }}<template v-if="song.year"> · {{ song.year }}</template>
             </p>
         </div>
     </div>

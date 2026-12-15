@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\DailyChallenge;
+use App\Support\GenreLabel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -45,8 +46,8 @@ class DailyChallengeStateController extends Controller
             'attempts' => $attempts,
             'hints' => array_slice($song->hints(), 0, $attempts),
             'song' => $status === 'playing' ? null : $song->only([
-                'title', 'artist', 'album', 'genre', 'artwork_url',
-            ]) + ['year' => $song->release_date->year],
+                'title', 'artist', 'artwork_url',
+            ]) + ['album' => $song->albumName(), 'genre' => GenreLabel::for($song->genre), 'year' => $song->releaseYear()],
         ]);
     }
 }

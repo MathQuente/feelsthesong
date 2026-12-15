@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\GenreLabel;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -21,6 +23,8 @@ use Illuminate\Support\Str;
  */
 class Song extends Model
 {
+    private const EXCLUDED_GENRES = ['Islamic'];
+
     protected function casts(): array
     {
         return [
@@ -48,31 +52,49 @@ class Song extends Model
             || (Str::contains($guess, ' — ') && Str::beforeLast($guess, ' — ') === $title);
     }
 
-    /** A title track would give the answer away through the album name; singles are shown. */
-    private function albumHint(): string
+    /**
+     * Songs the game uses: all information present and genre not excluded. The
+     * others stay in the database but are never scheduled or suggested.
+     *
+     * @param  Builder<Song>  $query
+     */
+    public function scopePlayable(Builder $query): void
     {
-        // Guest artists in the album name would give away who sings.
-        $album = trim(preg_replace('/\s*[(\[]\s*(feat|ft|with|part|participação)\b[^)\]]*[)\]]|\s+(feat|ft)\.\s.*?(?=\s+-\s+|$)/iu', '', $this->album));
+        $query->whereNotNull('artwork_url')
+            ->whereNotIn('artwork_url', [''])
+            ->where('album', '!=', '')
+            ->whereNotIn('genre', ['', ...self::EXCLUDED_GENRES])
+            ->where('length', '>', 0)
+            // 1900 is the iTunes placeholder for an unknown date.
+            ->where('release_date', '>=', '1901-01-01');
+    }
 
-        if (Str::endsWith($album, ' - Single')) {
-            return $album;
-        }
+    /** iTunes uses 1900 when it does not know the date. */
+    public function releaseYear(): ?int
+    {
+        return $this->release_date->year > 1900 ? $this->release_date->year : null;
+    }
 
-        $plain = fn (string $text) => Str::lower(Str::ascii($text));
-        // "Song (feat. X)" and "Song - Remastered" are still "Song".
-        $title = trim((preg_split('/\s*[(\[]|\s+-\s+/', $plain($this->title)) ?: [''])[0]);
-        $leaks = $title !== '' && preg_match('/(?<![a-z0-9])'.preg_quote($title, '/').'(?![a-z0-9])/', $plain($album));
+    /** The album name without guest artists or release labels ("- EP", "(Deluxe Edition)"). */
+    public function albumName(): string
+    {
+        $noise = [
+            '/\s*[(\[]\s*(feat|ft|with|part|participação)\b[^)\]]*[)\]]/iu',
+            '/\s+(feat|ft)\.\s.*?(?=\s+-\s+|$)/iu',
+            '/\s*[(\[][^)\]]*\b(deluxe|edition|edição|remaster(ed|izado)?|version|versão|single|EP)\b[^)\]]*[)\]]/iu',
+            '/\s+-\s+(single|EP)\s*$/iu',
+        ];
 
-        return $leaks ? 'Tem o nome da música' : $album;
+        return trim((string) preg_replace($noise, '', $this->album));
     }
 
     /** @return list<array{label: string, value: string}> */
     public function hints(): array
     {
         return [
-            ['label' => 'Gênero', 'value' => $this->genre],
-            ['label' => 'Ano', 'value' => (string) $this->release_date->year],
-            ['label' => 'Álbum', 'value' => $this->albumHint()],
+            ['label' => 'Gênero', 'value' => GenreLabel::for($this->genre)],
+            ['label' => 'Ano', 'value' => (string) ($this->releaseYear() ?? 'Não informado')],
+            ['label' => 'Álbum', 'value' => $this->albumName()],
             ['label' => 'Duração', 'value' => sprintf('%d:%02d', intdiv($this->length, 60), $this->length % 60)],
             ['label' => 'Artista', 'value' => $this->artist],
         ];

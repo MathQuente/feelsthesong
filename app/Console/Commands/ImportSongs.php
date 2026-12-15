@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Song;
 use App\Support\ArtistMatcher;
+use App\Support\GenreResolver;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -21,7 +22,7 @@ class ImportSongs extends Command
         $limit = (int) $this->option('limit');
         $terms = $this->argument('artist')
             ? [$this->argument('artist')]
-            : array_values(array_unique(config('itunes.import_terms', [])));
+            : array_values(array_unique(array_merge(...array_values(config('itunes.import_terms', [])))));
 
         if (empty($terms)) {
             $this->error('No terms to import. Pass an artist argument or fill "import_terms" in config/itunes.php.');
@@ -80,7 +81,7 @@ class ImportSongs extends Command
                     'title' => $track['trackName'],
                     'artist' => $track['artistName'],
                     'album' => $track['collectionName'] ?? '',
-                    'genre' => $track['primaryGenreName'] ?? '',
+                    'genre' => GenreResolver::resolve($track['primaryGenreName'] ?? '', $track['artistName']),
                     'length' => intdiv($track['trackTimeMillis'] ?? 0, 1000),
                     'release_date' => $track['releaseDate'],
                     'preview_url' => $track['previewUrl'],
