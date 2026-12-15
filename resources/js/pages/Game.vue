@@ -14,6 +14,7 @@ import {
     MAX_ATTEMPTS,
     useGameState,
 } from '@/composables/useGameState';
+import { MODES } from '@/lib/modes';
 import type { Category, DailyChallenge } from '@/types/game';
 
 const props = defineProps<{
@@ -79,9 +80,7 @@ function selectHint(index: number) {
         <div class="w-full max-w-md space-y-6 py-12">
             <header class="flex flex-wrap items-center justify-between gap-3">
                 <h1 class="text-2xl font-semibold">
-                    {{ category === 'animes' ? 'Animes' : 'Música' }} #{{
-                        number
-                    }}
+                    {{ MODES[category].title }} #{{ number }}
                 </h1>
                 <ModeSwitch :category="category" />
             </header>
@@ -120,7 +119,11 @@ function selectHint(index: number) {
                         :category="category"
                         @submit="submit"
                     />
-                    <GuessList :near="near" :guesses="guesses" />
+                    <GuessList
+                        :category="category"
+                        :near="near"
+                        :guesses="guesses"
+                    />
                 </template>
 
                 <div v-else class="space-y-3 text-center" aria-live="polite">
@@ -136,7 +139,7 @@ function selectHint(index: number) {
                     </p>
                     <p class="break-words">
                         A resposta era
-                        <strong>{{ song?.anime ?? song?.title }}</strong>
+                        <strong>{{ song?.work ?? song?.title }}</strong>
                     </p>
                     <button
                         v-if="guesses.length"
@@ -151,6 +154,7 @@ function selectHint(index: number) {
                         }}
                     </button>
                     <GuessList
+                        :category="category"
                         :near="near"
                         v-if="showGuesses"
                         :won="status === 'won'"
@@ -189,9 +193,7 @@ function selectHint(index: number) {
             />
 
             <Link
-                :href="
-                    category === 'animes' ? '/play/animes/dias' : '/play/dias'
-                "
+                :href="`${MODES[category].path}/dias?dia=${challenge.id}`"
                 class="block text-center text-sm underline"
             >
                 Dias anteriores

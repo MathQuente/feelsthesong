@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { MAX_ATTEMPTS } from '@/composables/useGameState';
+import { POP_STAGGER_MS } from '@/lib/animation';
 import type { GameStatus, Near } from '@/types/game';
 
 const props = defineProps<{
@@ -53,7 +54,9 @@ function tone(index: number) {
                 celebrate && (perfect || number === attempts + 1) && 'win-pop',
             ]"
             :style="{
-                animationDelay: perfect ? `${(number - 1) * 90}ms` : '0ms',
+                animationDelay: perfect
+                    ? `${(number - 1) * POP_STAGGER_MS}ms`
+                    : '0ms',
             }"
             :disabled="
                 number - 1 > attempts ||

@@ -20,11 +20,11 @@ function animeSong(int $id, string $anime, string $title = 'Sign', array $extra 
         'release_date' => '2008-01-01',
         'preview_url' => 'https://example.com/a.m4a',
         'artwork_url' => 'https://example.com/a.jpg',
-        'anime' => $anime,
-        'anime_year' => 2007,
-        'anime_genre' => 'Ação, Aventura',
-        'anime_status' => 'Finalizado',
-        'anime_episodes' => '500',
+        'category' => 'animes',
+        'work' => $anime,
+        'work_year' => 2007,
+        'work_genre' => 'Ação, Aventura',
+        'details' => ['status' => 'Finalizado', 'episodes' => '500'],
     ]);
 }
 
@@ -39,7 +39,7 @@ function guessing(DailyChallenge $challenge, array $guesses)
 }
 
 it('accepts any opening of the right anime, its aliases and names with a colon', function (string $anime, string $guess) {
-    $challenge = round_(animeSong(1, $anime, 'Redo', ['anime_aliases' => ['Ataque dos Titãs']]), today()->toDateString());
+    $challenge = round_(animeSong(1, $anime, 'Redo', ['work_aliases' => ['Ataque dos Titãs']]), today()->toDateString());
 
     guessing($challenge, [$guess])->assertJson(['status' => 'won']);
 })->with([
@@ -59,16 +59,16 @@ it('marks another series of the franchise, ahead of the artist', function () {
 });
 
 it('gives the five anime hints and reveals the anime only at the end', function () {
-    $challenge = round_(animeSong(1, 'Naruto Shippuden', 'Sign', ['anime_opening' => 'Abertura 6']), today()->toDateString());
+    $challenge = round_(animeSong(1, 'Naruto Shippuden', 'Sign', ['details' => ['opening' => 'Abertura 6']]), today()->toDateString());
 
     guessing($challenge, array_fill(0, 5, ''))
         ->assertJsonPath('hints.*.label', ['Ano do anime', 'Gênero', 'Status', 'Episódios', 'Artista'])
         ->assertJsonPath('song', null);
-    guessing($challenge, array_fill(0, 6, ''))->assertJsonPath('song.anime', 'Naruto Shippuden')->assertJsonPath('song.opening', 'Abertura 6');
+    guessing($challenge, array_fill(0, 6, ''))->assertJsonPath('song.work', 'Naruto Shippuden')->assertJsonPath('song.opening', 'Abertura 6');
 });
 
 it('keeps each category on its own days and numbering', function () {
-    $general = animeSong(1, 'x', 'Geral', ['anime' => null]);
+    $general = animeSong(1, 'x', 'Geral', ['category' => 'geral', 'work' => null]);
     $old = round_(animeSong(2, 'Bleach'), today()->subDay()->toDateString());
     $today = round_(animeSong(3, 'Naruto'), today()->toDateString());
     $geral = round_($general, today()->toDateString(), 'geral');
@@ -88,11 +88,11 @@ it('opens the last released day when a category has none today', function () {
 });
 
 it('searches and schedules each category apart', function () {
-    animeSong(1, 'Samurai X', 'Sobakasu', ['anime_aliases' => ['Rurouni Kenshin', 'Kenshin, o Andarilho ã']]);
-    animeSong(2, 'x', 'Sobakasu geral', ['anime' => null]);
+    animeSong(1, 'Samurai X', 'Sobakasu', ['work_aliases' => ['Rurouni Kenshin', 'Kenshin, o Andarilho ã']]);
+    animeSong(2, 'x', 'Sobakasu geral', ['category' => 'geral', 'work' => null]);
 
     $this->getJson('/songs/search?q=Sobakasu')->assertJsonPath('total', 1)->assertJsonPath('results.0.title', 'Sobakasu geral');
-    $this->getJson('/songs/search?category=animes&q=kenshin')->assertJsonPath('results.0.anime', 'Samurai X');
+    $this->getJson('/songs/search?category=animes&q=kenshin')->assertJsonPath('results.0.work', 'Samurai X');
     $this->getJson('/songs/search?category=animes&q='.urlencode('ã'))->assertJsonPath('total', 1);
 
     $this->artisan('app:generate-daily-challenges')->assertSuccessful();
@@ -121,8 +121,8 @@ it('imports the openings once', function () {
         'collectionName' => 'Disco',
     ], $openings)]));
 
-    $this->artisan('app:import-anime')->assertSuccessful();
-    $this->artisan('app:import-anime')->assertSuccessful();
+    $this->artisan('app:import-works', ['category' => 'animes'])->assertSuccessful();
+    $this->artisan('app:import-works', ['category' => 'animes'])->assertSuccessful();
 
     expect(Song::playable('animes')->count())->toBe(count($openings));
 });

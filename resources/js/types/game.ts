@@ -5,10 +5,14 @@ export interface Song {
     genre: string;
     year: number | null;
     artwork_url: string | null;
-    anime?: string;
+    // Only songs from an anime or game have these.
+    category?: Category;
+    work?: string;
     status?: string;
     episodes?: string;
     opening?: string | null;
+    platforms?: string;
+    developer?: string;
 }
 
 export interface DailyChallenge {
@@ -37,7 +41,7 @@ export type Guess = string | null;
 /** How close a miss was. */
 export type Near = 'franchise' | 'artist' | null;
 
-export type Category = 'geral' | 'animes';
+export type Category = 'geral' | 'animes' | 'games';
 
 export interface Day {
     id: number;

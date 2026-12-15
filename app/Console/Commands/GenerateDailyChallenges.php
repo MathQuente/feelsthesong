@@ -22,7 +22,7 @@ class GenerateDailyChallenges extends Command
     {
         $category = (string) $this->option('category');
 
-        if (! in_array($category, [DailyChallenge::GENERAL, DailyChallenge::ANIMES], true)) {
+        if (! in_array($category, DailyChallenge::CATEGORIES, true)) {
             $this->error("Unknown category {$category}.");
 
             return self::FAILURE;
@@ -36,9 +36,9 @@ class GenerateDailyChallenges extends Command
             return self::SUCCESS;
         }
 
-        // Openings have no genre worth spacing; keep each franchise apart instead.
-        $ordered = ScheduleSpacer::order($songs, $category === DailyChallenge::ANIMES
-            ? fn (Song $song) => (string) ($song->franchise ?? $song->anime)
+        // Openings and game tracks have no genre worth spacing; keep each franchise apart instead.
+        $ordered = ScheduleSpacer::order($songs, $category !== DailyChallenge::GENERAL
+            ? fn (Song $song) => (string) ($song->franchise ?? $song->work)
             : null);
 
         $startDate = $this->option('start')

@@ -29,6 +29,10 @@ class DailyChallengeStateController extends Controller
         $attempts = 0;
         $near = [];
         $siblings = $song->franchiseSiblings();
+        // A game guess carries no composer, so it comes from the guessed game's tracks.
+        $games = $song->category === DailyChallenge::GAMES
+            ? Song::where('category', $song->category)->get()
+            : collect();
         $status = 'playing';
 
         foreach (array_values($guesses) as $guess) {
@@ -38,8 +42,10 @@ class DailyChallengeStateController extends Controller
             }
 
             $near[] = match (true) {
-                $siblings->contains(fn (Song $other) => $other->isFromAnime((string) $guess)) => 'franchise',
-                $song->sharesArtistWith((string) $guess) => 'artist',
+                $siblings->contains(fn (Song $other) => $other->isFromWork((string) $guess)) => 'franchise',
+                $song->sharesArtistWith((string) $guess),
+                $games->contains(fn (Song $other) => $other->isFromWork((string) $guess)
+                    && $song->sharesArtistWith("{$other->title} — {$other->artist}")) => 'artist',
                 default => null,
             };
             $attempts++;
@@ -61,16 +67,14 @@ class DailyChallengeStateController extends Controller
     /** @return array<string, mixed> */
     private function reveal(Song $song): array
     {
-        $anime = $song->anime ? [
-            'anime' => $song->anime,
-            'genre' => $song->anime_genre,
-            'year' => $song->anime_year,
-            'status' => $song->anime_status,
-            'episodes' => $song->anime_episodes,
-            'opening' => $song->anime_opening,
-        ] : [];
+        $work = $song->work ? [
+            'category' => $song->category,
+            'work' => $song->work,
+            'genre' => $song->work_genre,
+            'year' => $song->work_year,
+        ] + ($song->details ?? []) : [];
 
-        return $anime + $song->only(['title', 'artist', 'artwork_url']) + [
+        return $work + $song->only(['title', 'artist', 'artwork_url']) + [
             'album' => $song->albumName(),
             'genre' => GenreLabel::for($song->genre),
             'year' => $song->releaseYear(),
