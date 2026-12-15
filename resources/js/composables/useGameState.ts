@@ -46,6 +46,8 @@ export function useGameState(challengeId: () => number) {
     const hints = ref<Hint[]>([]);
     const song = ref<Song | null>(null);
     const busy = ref(false);
+    // A saved round is unknown until the server judges it again.
+    const restoring = ref(false);
     const failed = ref(false);
     // True only for a win that happened now, so reloading does not replay the effect.
     const justWon = ref(false);
@@ -79,6 +81,7 @@ export function useGameState(challengeId: () => number) {
                 return;
             }
 
+            restoring.value = false;
             guesses.value = next;
             status.value = state.status;
             attempts.value = state.attempts;
@@ -127,6 +130,7 @@ export function useGameState(challengeId: () => number) {
             failed.value = false;
 
             const saved = loadGuesses(id);
+            restoring.value = saved.length > 0;
 
             if (saved.length) {
                 void send(saved, false);
@@ -143,6 +147,7 @@ export function useGameState(challengeId: () => number) {
         near,
         song,
         busy,
+        restoring,
         failed,
         justWon,
         submit: (guess: string) => guess.trim() !== '' && play(guess.trim()),
