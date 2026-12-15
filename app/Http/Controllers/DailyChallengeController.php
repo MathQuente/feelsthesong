@@ -32,6 +32,7 @@ class DailyChallengeController extends Controller
                 'preview_url' => $challenge->song->preview_url,
             ],
             'category' => $category,
+            // The general game numbers its days by id.
             'number' => $category === DailyChallenge::GENERAL
                 ? $challenge->id
                 : $days()->whereDate('date', '<=', $date)->count(),

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * @property int $id
@@ -32,6 +33,24 @@ class DailyChallenge extends Model
         return [
             'date' => 'date',
         ];
+    }
+
+    /**
+     * The days already open in a category, oldest first. The general game
+     * numbers them by id; the other categories by position.
+     *
+     * @return Collection<int, array{id: int, number: int, date: string}>
+     */
+    public static function released(string $category): Collection
+    {
+        return self::where('category', $category)->whereDate('date', '<=', today())->orderBy('date')->get()
+            ->values()
+            ->map(fn (self $day, int $index) => [
+                'id' => $day->id,
+                'number' => $category === self::GENERAL ? $day->id : $index + 1,
+                'date' => $day->date->toDateString(),
+            ])
+            ->toBase();
     }
 
     public function isReleased(): bool

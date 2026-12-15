@@ -25,6 +25,18 @@ function loadGuesses(id: number): Guess[] {
     }
 }
 
+/** How a day went on this browser, for the day picker. */
+export function savedResult(id: number): GameStatus | null {
+    if (!loadGuesses(id).length) {
+        return null;
+    }
+
+    // Rounds saved before the status was stored count as in progress.
+    const stored = JSON.parse(window.localStorage.getItem(resultKey(id))!);
+
+    return stored.status ?? 'playing';
+}
+
 /** The server judges the guesses, so the answer only arrives when the round ends. */
 export function useGameState(challengeId: () => number) {
     const attempts = ref(0);
@@ -78,7 +90,7 @@ export function useGameState(challengeId: () => number) {
             try {
                 window.localStorage.setItem(
                     resultKey(id),
-                    JSON.stringify({ guesses: next }),
+                    JSON.stringify({ guesses: next, status: state.status }),
                 );
             } catch {
                 // Storage may be unavailable; the round still works.

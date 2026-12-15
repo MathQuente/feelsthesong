@@ -15,6 +15,7 @@ defineProps<{ song: Song }>();
         <div class="min-w-0 text-sm break-words text-muted">
             <template v-if="song.anime">
                 <p class="text-base font-semibold text-ink">{{ song.anime }}</p>
+                <p v-if="song.opening" class="text-ink">{{ song.opening }}</p>
                 <p>{{ song.title }} — {{ song.artist }}</p>
                 <p>
                     {{ song.year }} · {{ song.genre }} · {{ song.status }} ·

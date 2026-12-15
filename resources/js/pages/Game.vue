@@ -7,6 +7,7 @@ import Celebration from '@/components/game/Celebration.vue';
 import DayNav from '@/components/game/DayNav.vue';
 import GuessInput from '@/components/game/GuessInput.vue';
 import GuessList from '@/components/game/GuessList.vue';
+import ModeSwitch from '@/components/game/ModeSwitch.vue';
 import SongCard from '@/components/game/SongCard.vue';
 import {
     DURATIONS,
@@ -38,11 +39,6 @@ const {
     skip,
     retry,
 } = useGameState(() => props.challenge.id);
-
-const modes = [
-    { category: 'geral', label: 'Geral', href: '/play' },
-    { category: 'animes', label: 'Animes', href: '/play/animes' },
-];
 
 const perfect = computed(() => status.value === 'won' && attempts.value === 0);
 
@@ -86,24 +82,7 @@ function selectHint(index: number) {
                         number
                     }}
                 </h1>
-                <nav class="flex rounded-full bg-surface p-1 text-sm">
-                    <Link
-                        v-for="mode in modes"
-                        :key="mode.category"
-                        :href="mode.href"
-                        class="rounded-full px-3.5 py-1.5"
-                        :class="
-                            mode.category === category
-                                ? 'bg-ink font-semibold text-page'
-                                : 'text-muted'
-                        "
-                        :aria-current="
-                            mode.category === category ? 'page' : undefined
-                        "
-                    >
-                        {{ mode.label }}
-                    </Link>
-                </nav>
+                <ModeSwitch :category="category" />
             </header>
 
             <p v-if="status === 'playing'" class="text-sm text-muted">
@@ -194,6 +173,15 @@ function selectHint(index: number) {
                 :next-id="nextId"
                 :next-reset-at="nextResetAt"
             />
+
+            <Link
+                :href="
+                    category === 'animes' ? '/play/animes/dias' : '/play/dias'
+                "
+                class="block text-center text-sm underline"
+            >
+                Dias anteriores
+            </Link>
         </div>
     </main>
 </template>

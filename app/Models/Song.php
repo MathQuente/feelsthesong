@@ -28,6 +28,7 @@ use Illuminate\Support\Str;
  * @property string|null $anime_genre
  * @property string|null $anime_status
  * @property string|null $anime_episodes
+ * @property string|null $anime_opening
  */
 class Song extends Model
 {
@@ -44,7 +45,7 @@ class Song extends Model
     protected $fillable = [
         'itunes_id', 'title', 'artist', 'album',
         'length', 'release_date', 'genre', 'preview_url', 'artwork_url',
-        'anime', 'franchise', 'anime_aliases', 'anime_year', 'anime_genre', 'anime_status', 'anime_episodes',
+        'anime', 'franchise', 'anime_aliases', 'anime_year', 'anime_genre', 'anime_status', 'anime_episodes', 'anime_opening',
     ];
 
     public static function largeArtwork(string $url): string
@@ -173,10 +174,10 @@ class Song extends Model
         if ($this->anime) {
             return [
                 ['label' => 'Ano do anime', 'value' => (string) $this->anime_year],
-                ['label' => 'Artista', 'value' => $this->artist],
                 ['label' => 'Gênero', 'value' => (string) $this->anime_genre],
                 ['label' => 'Status', 'value' => (string) $this->anime_status],
                 ['label' => 'Episódios', 'value' => (string) $this->anime_episodes],
+                ['label' => 'Artista', 'value' => $this->artist],
             ];
         }
 

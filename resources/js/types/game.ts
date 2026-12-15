@@ -8,6 +8,7 @@ export interface Song {
     anime?: string;
     status?: string;
     episodes?: string;
+    opening?: string | null;
 }
 
 export interface DailyChallenge {
@@ -37,3 +38,9 @@ export type Guess = string | null;
 export type Near = 'franchise' | 'artist' | null;
 
 export type Category = 'geral' | 'animes';
+
+export interface Day {
+    id: number;
+    number: number;
+    date: string;
+}

@@ -59,12 +59,12 @@ it('marks another series of the franchise, ahead of the artist', function () {
 });
 
 it('gives the five anime hints and reveals the anime only at the end', function () {
-    $challenge = round_(animeSong(1, 'Naruto Shippuden'), today()->toDateString());
+    $challenge = round_(animeSong(1, 'Naruto Shippuden', 'Sign', ['anime_opening' => 'Abertura 6']), today()->toDateString());
 
     guessing($challenge, array_fill(0, 5, ''))
-        ->assertJsonPath('hints.*.label', ['Ano do anime', 'Artista', 'Gênero', 'Status', 'Episódios'])
+        ->assertJsonPath('hints.*.label', ['Ano do anime', 'Gênero', 'Status', 'Episódios', 'Artista'])
         ->assertJsonPath('song', null);
-    guessing($challenge, array_fill(0, 6, ''))->assertJsonPath('song.anime', 'Naruto Shippuden');
+    guessing($challenge, array_fill(0, 6, ''))->assertJsonPath('song.anime', 'Naruto Shippuden')->assertJsonPath('song.opening', 'Abertura 6');
 });
 
 it('keeps each category on its own days and numbering', function () {
@@ -125,4 +125,16 @@ it('imports the openings once', function () {
     $this->artisan('app:import-anime')->assertSuccessful();
 
     expect(Song::playable('animes')->count())->toBe(count($openings));
+});
+
+it('lists the released days of the category', function () {
+    $old = round_(animeSong(1, 'Bleach'), today()->subDay()->toDateString());
+    $current = round_(animeSong(2, 'Naruto'), today()->toDateString());
+    round_(animeSong(3, 'Gintama'), today()->addDay()->toDateString());
+
+    $this->get('/play/animes/dias')->assertInertia(fn (Assert $page) => $page
+        ->component('Days')->where('days', [
+            ['id' => $old->id, 'number' => 1, 'date' => today()->subDay()->toDateString()],
+            ['id' => $current->id, 'number' => 2, 'date' => today()->toDateString()],
+        ]));
 });

@@ -67,6 +67,7 @@ class DailyChallengeStateController extends Controller
             'year' => $song->anime_year,
             'status' => $song->anime_status,
             'episodes' => $song->anime_episodes,
+            'opening' => $song->anime_opening,
         ] : [];
 
         return $anime + $song->only(['title', 'artist', 'artwork_url']) + [
