@@ -35,13 +35,11 @@ class ImportWorks extends Command
 
         // The store matters: some tracks only exist outside the default one.
         foreach (collect($tracks)->groupBy('country') as $country => $group) {
-            $found = Http::retry(3, 2000)
-                ->get('https://itunes.apple.com/lookup', [
-                    'id' => $group->pluck('itunes_id')->join(','),
-                    'country' => $country,
-                ])
+            // The lookup answers only part of a very long list of ids.
+            $found = $group->pluck('itunes_id')->chunk(50)->flatMap(fn ($ids) => Http::retry(3, 2000)
+                ->get('https://itunes.apple.com/lookup', ['id' => $ids->join(','), 'country' => $country])
                 ->throw()
-                ->collect('results')
+                ->collect('results'))
                 ->keyBy('trackId');
 
             foreach ($group as $entry) {
