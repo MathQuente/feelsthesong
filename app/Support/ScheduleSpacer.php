@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Song;
+use Illuminate\Support\Collection;
+
+/** Orders songs so that neighbouring days differ in genre and artist. */
+class ScheduleSpacer
+{
+    private const GENRE_GAP = 3;
+
+    private const ARTIST_GAP = 14;
+
+    // iTunes names the same style in several ways.
+    private const GROUPS = [
+        'rap' => ['Rap', 'Hip-Hop/Rap', 'Hip-Hop'],
+        'gospel' => ['Christian', 'Gospel', 'Christian & Gospel', 'Inspirational'],
+        'latin' => ['Latin', 'Urbano latino', 'Pop Latino', 'Latin Urban'],
+        'electronic' => ['Dance', 'Electronic', 'Electronica', 'House', 'Techno', 'Eletrônica'],
+        'funk' => ['Funk', 'Baile Funk'],
+        'rock' => ['Rock', 'Alternative', 'Hard Rock', 'Metal', 'Pop/Rock'],
+        'samba' => ['Samba', 'Pagode'],
+        'soul' => ['R&B/Soul', 'Soul'],
+    ];
+
+    public static function group(string $genre): string
+    {
+        foreach (self::GROUPS as $group => $genres) {
+            if (in_array($genre, $genres, true)) {
+                return $group;
+            }
+        }
+
+        return $genre;
+    }
+
+    /**
+     * @param  Collection<int, Song>  $songs
+     * @return Collection<int, Song>
+     */
+    public static function order(Collection $songs): Collection
+    {
+        // Spread each genre evenly over the whole period before fixing neighbours.
+        $queue = $songs->shuffle()
+            ->groupBy(fn (Song $song) => self::group($song->genre))
+            ->flatMap(fn (Collection $group) => $group->values()->map(
+                fn (Song $song, int $i) => [$song, ($i + mt_rand() / mt_getrandmax()) / $group->count()],
+            ))
+            ->sortBy(fn (array $entry) => $entry[1])
+            ->map(fn (array $entry) => $entry[0])
+            ->values()
+            ->all();
+
+        $ordered = [];
+        $genres = [];
+        $artists = [];
+
+        while ($queue !== []) {
+            $recentGenres = array_slice($genres, -self::GENRE_GAP);
+            $recentArtists = array_slice($artists, -self::ARTIST_GAP);
+            $pick = null;
+            $fallback = null;
+
+            foreach ($queue as $index => $song) {
+                if (in_array(self::group($song->genre), $recentGenres, true)) {
+                    continue;
+                }
+
+                $fallback ??= $index;
+
+                if (! in_array($song->artist, $recentArtists, true)) {
+                    $pick = $index;
+                    break;
+                }
+            }
+
+            $song = array_splice($queue, $pick ?? $fallback ?? 0, 1)[0];
+            $ordered[] = $song;
+            $genres[] = self::group($song->genre);
+            $artists[] = $song->artist;
+        }
+
+        return collect($ordered);
+    }
+}

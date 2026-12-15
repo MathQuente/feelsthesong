@@ -1,0 +1,102 @@
+<script setup lang="ts">
+import { useSnippetPlayer } from '@/composables/useSnippetPlayer';
+
+const PREVIEW_LENGTH = 30;
+
+const props = defineProps<{ url: string; limit: number }>();
+
+const { volume, position, isPlaying, state, toggle, seek, retry } =
+    useSnippetPlayer(
+        () => props.url,
+        () => props.limit,
+    );
+
+const clock = (seconds: number) =>
+    `0:${String(Math.floor(seconds)).padStart(2, '0')}`;
+</script>
+
+<template>
+    <div class="space-y-3 rounded-xl bg-surface p-4 shadow">
+        <p
+            v-if="state === 'error'"
+            role="alert"
+            class="text-center text-xs text-muted"
+        >
+            O áudio não carregou.
+            <button
+                type="button"
+                class="ml-2 cursor-pointer text-ink underline"
+                @click="retry"
+            >
+                Tentar de novo
+            </button>
+        </p>
+        <div v-else class="flex items-center gap-3">
+            <span class="shrink-0 text-xs text-muted tabular-nums">{{
+                clock(position)
+            }}</span>
+            <input
+                type="range"
+                min="0"
+                :max="PREVIEW_LENGTH"
+                step="0.01"
+                :value="position"
+                aria-label="Posição do áudio"
+                class="h-1 flex-1 accent-control"
+                @input="seek(Number(($event.target as HTMLInputElement).value))"
+            />
+            <span v-if="state === 'loading'" class="text-xs text-muted"
+                >Carregando…</span
+            >
+        </div>
+
+        <div class="flex justify-center">
+            <button
+                type="button"
+                class="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-control text-white disabled:cursor-default disabled:opacity-50"
+                :disabled="state !== 'ready'"
+                :aria-label="isPlaying ? 'Pausar' : 'Tocar'"
+                @click="toggle"
+            >
+                <svg
+                    v-if="!isPlaying"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    class="ml-0.5 h-5 w-5"
+                >
+                    <path d="M8 5v14l11-7z" />
+                </svg>
+                <svg
+                    v-else
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    class="h-5 w-5"
+                >
+                    <path d="M6 5h4v14H6zM14 5h4v14h-4z" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="flex items-center justify-end gap-2">
+            <svg
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                class="h-4 w-4 text-control"
+            >
+                <path d="M3 10v4h4l5 5V5L7 10H3z" />
+                <path
+                    d="M16.5 12c0-1.77-.77-3.29-2-4.28v8.56c1.23-.99 2-2.51 2-4.28z"
+                />
+            </svg>
+            <input
+                v-model.number="volume"
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                aria-label="Volume"
+                class="h-1 w-24 accent-control"
+            />
+        </div>
+    </div>
+</template>
