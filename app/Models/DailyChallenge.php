@@ -10,12 +10,21 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $song_id
  * @property Carbon $date
+ * @property string $category
  * @property-read Song $song
  */
 class DailyChallenge extends Model
 {
+    public const GENERAL = 'geral';
+
+    public const ANIMES = 'animes';
+
+    protected $attributes = [
+        'category' => self::GENERAL,
+    ];
+
     protected $fillable = [
-        'song_id', 'date',
+        'song_id', 'date', 'category',
     ];
 
     protected function casts(): array

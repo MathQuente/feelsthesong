@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Song;
+use Closure;
 use Illuminate\Support\Collection;
 
 /** Orders songs so that neighbouring days differ in genre and artist. */
@@ -37,13 +38,16 @@ class ScheduleSpacer
 
     /**
      * @param  Collection<int, Song>  $songs
+     * @param  (Closure(Song): string)|null  $groupBy  what neighbouring days must not repeat
      * @return Collection<int, Song>
      */
-    public static function order(Collection $songs): Collection
+    public static function order(Collection $songs, ?Closure $groupBy = null): Collection
     {
+        $groupBy ??= fn (Song $song) => self::group($song->genre);
+
         // Spread each genre evenly over the whole period before fixing neighbours.
         $queue = $songs->shuffle()
-            ->groupBy(fn (Song $song) => self::group($song->genre))
+            ->groupBy($groupBy)
             ->flatMap(fn (Collection $group) => $group->values()->map(
                 fn (Song $song, int $i) => [$song, ($i + mt_rand() / mt_getrandmax()) / $group->count()],
             ))
@@ -63,7 +67,7 @@ class ScheduleSpacer
             $fallback = null;
 
             foreach ($queue as $index => $song) {
-                if (in_array(self::group($song->genre), $recentGenres, true)) {
+                if (in_array($groupBy($song), $recentGenres, true)) {
                     continue;
                 }
 
@@ -77,7 +81,7 @@ class ScheduleSpacer
 
             $song = array_splice($queue, $pick ?? $fallback ?? 0, 1)[0];
             $ordered[] = $song;
-            $genres[] = self::group($song->genre);
+            $genres[] = $groupBy($song);
             $artists[] = $song->artist;
         }
 

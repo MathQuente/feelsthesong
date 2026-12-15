@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { MAX_ATTEMPTS } from '@/composables/useGameState';
-import type { GameStatus } from '@/types/game';
+import type { GameStatus, Near } from '@/types/game';
 
 const props = defineProps<{
     attempts: number;
     status: GameStatus;
     perfect: boolean;
     celebrate: boolean;
-    artistHits: boolean[];
+    near: Near[];
 }>();
 
 defineEmits<{ select: [hint: number]; skip: [] }>();
@@ -21,7 +21,7 @@ function tone(index: number) {
         return 'border-good bg-good text-page';
     }
 
-    if (props.artistHits[index]) {
+    if (props.near[index]) {
         return 'border-warn bg-warn text-page';
     }
 

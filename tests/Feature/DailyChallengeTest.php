@@ -186,7 +186,7 @@ it('tells which misses got the artist right', function () {
     $challenge->song->update(['artist' => 'Grupo Farol & Lia Amaral']);
 
     state($challenge, ['Outra — Lia Amaral', '', 'Outra — Trio Sereno', 'Outra — Grupo Farol'])
-        ->assertJsonPath('artistHits', [true, false, false, true]);
+        ->assertJsonPath('near', ['artist', null, null, 'artist']);
 });
 
 it('counts guests named in the title as artists of the song', function () {
@@ -194,5 +194,5 @@ it('counts guests named in the title as artists of the song', function () {
     $challenge->song->update(['title' => 'Titanium (feat. Sia)', 'artist' => 'David Guetta']);
 
     state($challenge, ['Chandelier — Sia', 'Outra (feat. David Guetta) — Akon', 'Outra — Akon'])
-        ->assertJsonPath('artistHits', [true, true, false]);
+        ->assertJsonPath('near', ['artist', 'artist', null]);
 });

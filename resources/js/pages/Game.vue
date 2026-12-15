@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import AttemptTracker from '@/components/game/AttemptTracker.vue';
 import AudioPlayer from '@/components/game/AudioPlayer.vue';
@@ -13,10 +13,12 @@ import {
     MAX_ATTEMPTS,
     useGameState,
 } from '@/composables/useGameState';
-import type { DailyChallenge } from '@/types/game';
+import type { Category, DailyChallenge } from '@/types/game';
 
 const props = defineProps<{
     challenge: DailyChallenge;
+    category: Category;
+    number: number;
     previousId: number | null;
     nextId: number | null;
     nextResetAt: string;
@@ -27,7 +29,7 @@ const {
     guesses,
     status,
     hints,
-    artistHits,
+    near,
     song,
     busy,
     failed,
@@ -36,6 +38,11 @@ const {
     skip,
     retry,
 } = useGameState(() => props.challenge.id);
+
+const modes = [
+    { category: 'geral', label: 'Geral', href: '/play' },
+    { category: 'animes', label: 'Animes', href: '/play/animes' },
+];
 
 const perfect = computed(() => status.value === 'won' && attempts.value === 0);
 
@@ -73,7 +80,31 @@ function selectHint(index: number) {
 
     <main class="flex min-h-screen flex-col items-center bg-page p-6 text-ink">
         <div class="w-full max-w-md space-y-6 py-12">
-            <h1 class="text-2xl font-semibold">Música #{{ challenge.id }}</h1>
+            <header class="flex flex-wrap items-center justify-between gap-3">
+                <h1 class="text-2xl font-semibold">
+                    {{ category === 'animes' ? 'Animes' : 'Música' }} #{{
+                        number
+                    }}
+                </h1>
+                <nav class="flex rounded-full bg-surface p-1 text-sm">
+                    <Link
+                        v-for="mode in modes"
+                        :key="mode.category"
+                        :href="mode.href"
+                        class="rounded-full px-3.5 py-1.5"
+                        :class="
+                            mode.category === category
+                                ? 'bg-ink font-semibold text-page'
+                                : 'text-muted'
+                        "
+                        :aria-current="
+                            mode.category === category ? 'page' : undefined
+                        "
+                    >
+                        {{ mode.label }}
+                    </Link>
+                </nav>
+            </header>
 
             <p v-if="status === 'playing'" class="text-sm text-muted">
                 {{ `Tentativa ${attempts + 1} de ${MAX_ATTEMPTS}` }}
@@ -92,7 +123,7 @@ function selectHint(index: number) {
             />
 
             <AttemptTracker
-                :artist-hits="artistHits"
+                :near="near"
                 :perfect="perfect"
                 :celebrate="justWon"
                 :attempts="attempts"
@@ -117,8 +148,13 @@ function selectHint(index: number) {
             </p>
 
             <template v-if="status === 'playing'">
-                <GuessInput :key="challenge.id" :busy="busy" @submit="submit" />
-                <GuessList :artist-hits="artistHits" :guesses="guesses" />
+                <GuessInput
+                    :key="challenge.id"
+                    :busy="busy"
+                    :category="category"
+                    @submit="submit"
+                />
+                <GuessList :near="near" :guesses="guesses" />
             </template>
 
             <div v-else class="space-y-3 text-center" aria-live="polite">
@@ -133,7 +169,8 @@ function selectHint(index: number) {
                     }}
                 </p>
                 <p class="break-words">
-                    A resposta era <strong>{{ song?.title }}</strong>
+                    A resposta era
+                    <strong>{{ song?.anime ?? song?.title }}</strong>
                 </p>
                 <button
                     v-if="guesses.length"
@@ -144,7 +181,7 @@ function selectHint(index: number) {
                     {{ showGuesses ? 'Ocultar palpites' : 'Mostrar palpites' }}
                 </button>
                 <GuessList
-                    :artist-hits="artistHits"
+                    :near="near"
                     v-if="showGuesses"
                     :won="status === 'won'"
                     :guesses="guesses"
