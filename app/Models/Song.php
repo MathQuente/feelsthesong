@@ -81,7 +81,17 @@ class Song extends Model
             preg_split('/\s*(?:&|,|\bfeat\.|\bft\.)\s*/iu', $artists) ?: [],
         ));
 
-        return array_intersect($names(Str::afterLast($guess, ' — ')), $names($this->artist)) !== [];
+        // Guests often appear only in the title: "Song (feat. X)".
+        $performers = function (string $title, string $artist) use ($names): array {
+            preg_match('/[(\[]\s*(?:feat|ft|part)\b\.?\s*([^)\]]+)/iu', $title, $guests);
+
+            return $names($artist.(isset($guests[1]) ? ' & '.$guests[1] : ''));
+        };
+
+        return array_intersect(
+            $performers(Str::beforeLast($guess, ' — '), Str::afterLast($guess, ' — ')),
+            $performers($this->title, $this->artist),
+        ) !== [];
     }
 
     /** iTunes uses 1900 when it does not know the date. */
