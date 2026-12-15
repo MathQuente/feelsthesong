@@ -3,11 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Song;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class SongSearchController extends Controller
 {
-    public function __invoke(Request $request)
+    public function __invoke(Request $request): JsonResponse
     {
         $query = trim((string) $request->query('q', ''));
 

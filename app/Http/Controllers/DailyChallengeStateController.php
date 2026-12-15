@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\DailyChallenge;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class DailyChallengeStateController extends Controller
@@ -13,7 +14,7 @@ class DailyChallengeStateController extends Controller
      * Stateless: the client sends every guess so far (empty for a skip) and
      * gets back only what those guesses unlock.
      */
-    public function __invoke(Request $request, DailyChallenge $dailyChallenge)
+    public function __invoke(Request $request, DailyChallenge $dailyChallenge): JsonResponse
     {
         abort_unless($dailyChallenge->isReleased(), 404);
 

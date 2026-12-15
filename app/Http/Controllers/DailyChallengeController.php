@@ -3,10 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\DailyChallenge;
+use Inertia\Response;
 
 class DailyChallengeController extends Controller
 {
-    public function __invoke(?DailyChallenge $dailyChallenge = null)
+    public function __invoke(?DailyChallenge $dailyChallenge = null): Response
     {
         $challenge = $dailyChallenge
             ?? DailyChallenge::whereDate('date', today())->firstOrFail();

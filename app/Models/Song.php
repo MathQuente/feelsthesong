@@ -4,8 +4,21 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
+/**
+ * @property int $id
+ * @property int $itunes_id
+ * @property string $title
+ * @property string $artist
+ * @property string $album
+ * @property string $genre
+ * @property int $length
+ * @property Carbon $release_date
+ * @property string $preview_url
+ * @property string|null $artwork_url
+ */
 class Song extends Model
 {
     protected function casts(): array
@@ -47,7 +60,7 @@ class Song extends Model
 
         $plain = fn (string $text) => Str::lower(Str::ascii($text));
         // "Song (feat. X)" and "Song - Remastered" are still "Song".
-        $title = trim(preg_split('/\s*[(\[]|\s+-\s+/', $plain($this->title))[0]);
+        $title = trim((preg_split('/\s*[(\[]|\s+-\s+/', $plain($this->title)) ?: [''])[0]);
         $leaks = $title !== '' && preg_match('/(?<![a-z0-9])'.preg_quote($title, '/').'(?![a-z0-9])/', $plain($album));
 
         return $leaks ? 'Tem o nome da música' : $album;
@@ -65,6 +78,7 @@ class Song extends Model
         ];
     }
 
+    /** @return HasMany<DailyChallenge, $this> */
     public function dailyChallenges(): HasMany
     {
         return $this->hasMany(DailyChallenge::class);

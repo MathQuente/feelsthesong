@@ -25,10 +25,10 @@ class BackfillArtwork extends Command
             if ($response->failed()) {
                 $failed += $songs->count();
             } else {
-                $covers = collect($response->json('results', []))->pluck('artworkUrl100', 'trackId');
+                $covers = array_column((array) $response->json('results'), 'artworkUrl100', 'trackId');
 
                 foreach ($songs as $song) {
-                    if ($cover = $covers->get($song->itunes_id)) {
+                    if ($cover = $covers[$song->itunes_id] ?? null) {
                         $song->update(['artwork_url' => Song::largeArtwork($cover)]);
                         $updated++;
                     }
