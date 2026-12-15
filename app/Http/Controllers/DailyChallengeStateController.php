@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\DailyChallenge;
+use Illuminate\Http\Request;
+
+class DailyChallengeStateController extends Controller
+{
+    private const MAX_ATTEMPTS = 6;
+
+    /**
+     * Stateless: the client sends every guess so far (empty for a skip) and
+     * gets back only what those guesses unlock.
+     */
+    public function __invoke(Request $request, DailyChallenge $dailyChallenge)
+    {
+        abort_unless($dailyChallenge->isReleased(), 404);
+
+        $guesses = $request->validate([
+            'guesses' => ['array', 'max:'.self::MAX_ATTEMPTS],
+            'guesses.*' => ['nullable', 'string', 'max:600'],
+        ])['guesses'] ?? [];
+
+        $song = $dailyChallenge->song;
+        $attempts = 0;
+        $status = 'playing';
+
+        foreach (array_values($guesses) as $guess) {
+            if ($song->isNamedBy((string) $guess)) {
+                $status = 'won';
+                break;
+            }
+
+            $attempts++;
+        }
+
+        if ($status === 'playing' && $attempts >= self::MAX_ATTEMPTS) {
+            $status = 'lost';
+        }
+
+        return response()->json([
+            'status' => $status,
+            'attempts' => $attempts,
+            'hints' => array_slice($song->hints(), 0, $attempts),
+            'song' => $status === 'playing' ? null : $song->only([
+                'title', 'artist', 'album', 'genre', 'artwork_url',
+            ]) + ['year' => $song->release_date->year],
+        ]);
+    }
+}

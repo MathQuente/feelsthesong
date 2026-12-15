@@ -9,3 +9,85 @@
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 }
+
+:root {
+    --page: #fdfdfc;
+    --surface: #ffffff;
+    --raised: #f5f5f4;
+    --line: #e3e3e0;
+    --ink: #1b1b18;
+    --muted: #706f6c;
+    --control: #a1a09a;
+    --bad: #dc2626;
+    --good: #16a34a;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --page: #0a0a0a;
+        --surface: #161615;
+        --raised: #262626;
+        --line: #3e3e3a;
+        --ink: #ededec;
+        --muted: #a1a09a;
+        --bad: #f87171;
+        --good: #4ade80;
+    }
+}
+
+@theme inline {
+    --color-page: var(--page);
+    --color-surface: var(--surface);
+    --color-raised: var(--raised);
+    --color-line: var(--line);
+    --color-ink: var(--ink);
+    --color-muted: var(--muted);
+    --color-control: var(--control);
+    --color-bad: var(--bad);
+    --color-good: var(--good);
+}
+
+.perfect {
+    --control: var(--good);
+    box-shadow: 0 0 0 1px var(--good);
+}
+
+.confetti {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    opacity: 0;
+    animation: confetti 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.win-pop {
+    animation: win-pop 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes confetti {
+    0% {
+        opacity: 1;
+        transform: translate(0, 0) rotate(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(var(--x), var(--y)) rotate(320deg);
+    }
+}
+
+@keyframes win-pop {
+    50% {
+        transform: scale(1.18);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .confetti {
+        display: none;
+    }
+
+    .win-pop {
+        animation: none;
+    }
+}
