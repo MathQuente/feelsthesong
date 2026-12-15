@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\DailyChallenge;
+use App\Models\Song;
 use App\Support\GenreLabel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,7 +27,8 @@ class DailyChallengeStateController extends Controller
 
         $song = $dailyChallenge->song;
         $attempts = 0;
-        $artistHits = [];
+        $near = [];
+        $siblings = $song->franchiseSiblings();
         $status = 'playing';
 
         foreach (array_values($guesses) as $guess) {
@@ -35,7 +37,11 @@ class DailyChallengeStateController extends Controller
                 break;
             }
 
-            $artistHits[] = $song->sharesArtistWith((string) $guess);
+            $near[] = match (true) {
+                $siblings->contains(fn (Song $other) => $other->isFromAnime((string) $guess)) => 'franchise',
+                $song->sharesArtistWith((string) $guess) => 'artist',
+                default => null,
+            };
             $attempts++;
         }
 
@@ -46,11 +52,28 @@ class DailyChallengeStateController extends Controller
         return response()->json([
             'status' => $status,
             'attempts' => $attempts,
-            'artistHits' => $artistHits,
+            'near' => $near,
             'hints' => array_slice($song->hints(), 0, $attempts),
-            'song' => $status === 'playing' ? null : $song->only([
-                'title', 'artist', 'artwork_url',
-            ]) + ['album' => $song->albumName(), 'genre' => GenreLabel::for($song->genre), 'year' => $song->releaseYear()],
+            'song' => $status === 'playing' ? null : $this->reveal($song),
         ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function reveal(Song $song): array
+    {
+        $anime = $song->anime ? [
+            'anime' => $song->anime,
+            'genre' => $song->anime_genre,
+            'year' => $song->anime_year,
+            'status' => $song->anime_status,
+            'episodes' => $song->anime_episodes,
+            'opening' => $song->anime_opening,
+        ] : [];
+
+        return $anime + $song->only(['title', 'artist', 'artwork_url']) + [
+            'album' => $song->albumName(),
+            'genre' => GenreLabel::for($song->genre),
+            'year' => $song->releaseYear(),
+        ];
     }
 }

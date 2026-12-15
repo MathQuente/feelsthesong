@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue';
+import type { Category } from '@/types/game';
 
 interface Suggestion {
+    anime: string | null;
     id: number;
     title: string;
     artist: string;
 }
 
-const props = defineProps<{ busy: boolean }>();
+const props = defineProps<{ busy: boolean; category: Category }>();
 
 const emit = defineEmits<{ submit: [guess: string] }>();
 
@@ -20,7 +22,8 @@ let timeout: ReturnType<typeof setTimeout> | undefined;
 let latest = 0;
 let chosen = '';
 
-const label = (song: Suggestion) => `${song.title} — ${song.artist}`;
+const label = (song: Suggestion) =>
+    (song.anime ? `${song.anime}: ` : '') + `${song.title} — ${song.artist}`;
 
 watch(guess, (value) => {
     clearTimeout(timeout);
@@ -36,7 +39,7 @@ watch(guess, (value) => {
 
     timeout = setTimeout(async () => {
         const response = await fetch(
-            `/songs/search?q=${encodeURIComponent(query)}`,
+            `/songs/search?category=${props.category}&q=${encodeURIComponent(query)}`,
         );
 
         if (!response.ok || current !== latest) {
@@ -98,7 +101,11 @@ function onKeydown(event: KeyboardEvent) {
             <input
                 v-model="guess"
                 type="text"
-                placeholder="Busque a música ou o artista"
+                :placeholder="
+                    category === 'animes'
+                        ? 'Busque o anime ou a música'
+                        : 'Busque a música ou o artista'
+                "
                 aria-label="Seu palpite"
                 autocomplete="off"
                 class="w-full rounded border border-line bg-surface px-3 py-2 text-sm"

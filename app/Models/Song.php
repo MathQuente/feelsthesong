@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\GenreLabel;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -20,6 +21,14 @@ use Illuminate\Support\Str;
  * @property Carbon $release_date
  * @property string $preview_url
  * @property string|null $artwork_url
+ * @property string|null $anime
+ * @property string|null $franchise
+ * @property list<string>|null $anime_aliases
+ * @property int|null $anime_year
+ * @property string|null $anime_genre
+ * @property string|null $anime_status
+ * @property string|null $anime_episodes
+ * @property string|null $anime_opening
  */
 class Song extends Model
 {
@@ -29,12 +38,14 @@ class Song extends Model
     {
         return [
             'release_date' => 'date',
+            'anime_aliases' => 'json:unicode',
         ];
     }
 
     protected $fillable = [
         'itunes_id', 'title', 'artist', 'album',
         'length', 'release_date', 'genre', 'preview_url', 'artwork_url',
+        'anime', 'franchise', 'anime_aliases', 'anime_year', 'anime_genre', 'anime_status', 'anime_episodes', 'anime_opening',
     ];
 
     public static function largeArtwork(string $url): string
@@ -42,14 +53,52 @@ class Song extends Model
         return str_replace('100x100', '300x300', $url);
     }
 
-    /** Accepts "title" or "title — artist"; titles may contain the separator too. */
+    /**
+     * Accepts "title" or "title — artist"; titles may contain the separator too.
+     * Anime songs also accept the anime, alone or as "anime: opening".
+     */
     public function isNamedBy(string $guess): bool
     {
         $guess = Str::lower(trim($guess));
         $title = Str::lower(trim($this->title));
 
-        return $guess === $title
+        // Names may contain ":" (Re:Zero), so compare prefixes instead of splitting.
+        return $this->isFromAnime($guess)
+            || $guess === $title
             || (Str::contains($guess, ' — ') && Str::beforeLast($guess, ' — ') === $title);
+    }
+
+    public function isFromAnime(string $guess): bool
+    {
+        $guess = Str::lower(trim($guess));
+
+        foreach ($this->animeNames() as $name) {
+            $name = Str::lower($name);
+
+            if ($guess === $name || Str::startsWith($guess, "{$name}: ")) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return list<string> */
+    private function animeNames(): array
+    {
+        return $this->anime ? [$this->anime, ...($this->anime_aliases ?? [])] : [];
+    }
+
+    /**
+     * The other series of this song's franchise.
+     *
+     * @return Collection<int, Song>
+     */
+    public function franchiseSiblings(): Collection
+    {
+        return $this->franchise === null
+            ? new Collection
+            : self::where('franchise', $this->franchise)->where('anime', '!=', $this->anime)->get();
     }
 
     /**
@@ -58,8 +107,14 @@ class Song extends Model
      *
      * @param  Builder<Song>  $query
      */
-    public function scopePlayable(Builder $query): void
+    public function scopePlayable(Builder $query, string $category = DailyChallenge::GENERAL): void
     {
+        if ($category === DailyChallenge::ANIMES) {
+            $query->whereNotNull('anime');
+        } else {
+            $query->whereNull('anime');
+        }
+
         $query->whereNotNull('artwork_url')
             ->whereNotIn('artwork_url', [''])
             ->where('album', '!=', '')
@@ -116,6 +171,16 @@ class Song extends Model
     /** @return list<array{label: string, value: string}> */
     public function hints(): array
     {
+        if ($this->anime) {
+            return [
+                ['label' => 'Ano do anime', 'value' => (string) $this->anime_year],
+                ['label' => 'Gênero', 'value' => (string) $this->anime_genre],
+                ['label' => 'Status', 'value' => (string) $this->anime_status],
+                ['label' => 'Episódios', 'value' => (string) $this->anime_episodes],
+                ['label' => 'Artista', 'value' => $this->artist],
+            ];
+        }
+
         return [
             ['label' => 'Gênero', 'value' => GenreLabel::for($this->genre)],
             ['label' => 'Ano', 'value' => (string) ($this->releaseYear() ?? 'Não informado')],

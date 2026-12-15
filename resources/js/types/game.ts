@@ -5,6 +5,10 @@ export interface Song {
     genre: string;
     year: number | null;
     artwork_url: string | null;
+    anime?: string;
+    status?: string;
+    episodes?: string;
+    opening?: string | null;
 }
 
 export interface DailyChallenge {
@@ -20,7 +24,7 @@ export interface Hint {
 export interface RoundState {
     status: GameStatus;
     attempts: number;
-    artistHits: boolean[];
+    near: Near[];
     hints: Hint[];
     song: Song | null;
 }
@@ -29,3 +33,14 @@ export type GameStatus = 'playing' | 'won' | 'lost';
 
 /** `null` is a skipped attempt. */
 export type Guess = string | null;
+
+/** How close a miss was. */
+export type Near = 'franchise' | 'artist' | null;
+
+export type Category = 'geral' | 'animes';
+
+export interface Day {
+    id: number;
+    number: number;
+    date: string;
+}

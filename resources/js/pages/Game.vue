@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import AttemptTracker from '@/components/game/AttemptTracker.vue';
 import AudioPlayer from '@/components/game/AudioPlayer.vue';
@@ -7,16 +7,19 @@ import Celebration from '@/components/game/Celebration.vue';
 import DayNav from '@/components/game/DayNav.vue';
 import GuessInput from '@/components/game/GuessInput.vue';
 import GuessList from '@/components/game/GuessList.vue';
+import ModeSwitch from '@/components/game/ModeSwitch.vue';
 import SongCard from '@/components/game/SongCard.vue';
 import {
     DURATIONS,
     MAX_ATTEMPTS,
     useGameState,
 } from '@/composables/useGameState';
-import type { DailyChallenge } from '@/types/game';
+import type { Category, DailyChallenge } from '@/types/game';
 
 const props = defineProps<{
     challenge: DailyChallenge;
+    category: Category;
+    number: number;
     previousId: number | null;
     nextId: number | null;
     nextResetAt: string;
@@ -27,9 +30,10 @@ const {
     guesses,
     status,
     hints,
-    artistHits,
+    near,
     song,
     busy,
+    restoring,
     failed,
     justWon,
     submit,
@@ -73,33 +77,95 @@ function selectHint(index: number) {
 
     <main class="flex min-h-screen flex-col items-center bg-page p-6 text-ink">
         <div class="w-full max-w-md space-y-6 py-12">
-            <h1 class="text-2xl font-semibold">Música #{{ challenge.id }}</h1>
+            <header class="flex flex-wrap items-center justify-between gap-3">
+                <h1 class="text-2xl font-semibold">
+                    {{ category === 'animes' ? 'Animes' : 'Música' }} #{{
+                        number
+                    }}
+                </h1>
+                <ModeSwitch :category="category" />
+            </header>
 
-            <p v-if="status === 'playing'" class="text-sm text-muted">
-                {{ `Tentativa ${attempts + 1} de ${MAX_ATTEMPTS}` }}
+            <template v-if="!restoring">
+                <p v-if="status === 'playing'" class="text-sm text-muted">
+                    {{ `Tentativa ${attempts + 1} de ${MAX_ATTEMPTS}` }}
+                </p>
+
+                <p v-if="hint" class="text-sm break-words" aria-live="polite">
+                    <strong>{{ hint.label }}:</strong> {{ hint.value }}
+                </p>
+
+                <SongCard v-if="song" :song="song" />
+
+                <AudioPlayer
+                    :url="challenge.preview_url"
+                    :limit="limit"
+                    :class="{ perfect }"
+                />
+
+                <AttemptTracker
+                    :near="near"
+                    :perfect="perfect"
+                    :celebrate="justWon"
+                    :attempts="attempts"
+                    :status="status"
+                    @select="selectHint"
+                    @skip="skip"
+                />
+
+                <template v-if="status === 'playing'">
+                    <GuessInput
+                        :key="challenge.id"
+                        :busy="busy"
+                        :category="category"
+                        @submit="submit"
+                    />
+                    <GuessList :near="near" :guesses="guesses" />
+                </template>
+
+                <div v-else class="space-y-3 text-center" aria-live="polite">
+                    <p
+                        class="text-lg font-semibold"
+                        :class="status === 'won' ? 'text-good' : 'text-bad'"
+                    >
+                        {{
+                            status === 'won'
+                                ? `Acertou na ${attempts + 1}ª tentativa!`
+                                : 'Não foi dessa vez'
+                        }}
+                    </p>
+                    <p class="break-words">
+                        A resposta era
+                        <strong>{{ song?.anime ?? song?.title }}</strong>
+                    </p>
+                    <button
+                        v-if="guesses.length"
+                        type="button"
+                        class="cursor-pointer text-sm underline"
+                        @click="showGuesses = !showGuesses"
+                    >
+                        {{
+                            showGuesses
+                                ? 'Ocultar palpites'
+                                : 'Mostrar palpites'
+                        }}
+                    </button>
+                    <GuessList
+                        :near="near"
+                        v-if="showGuesses"
+                        :won="status === 'won'"
+                        :guesses="guesses"
+                        class="text-left"
+                    />
+                </div>
+            </template>
+            <p
+                v-else-if="!failed"
+                role="status"
+                class="py-24 text-center text-sm text-muted"
+            >
+                Carregando…
             </p>
-
-            <p v-if="hint" class="text-sm break-words" aria-live="polite">
-                <strong>{{ hint.label }}:</strong> {{ hint.value }}
-            </p>
-
-            <SongCard v-if="song" :song="song" />
-
-            <AudioPlayer
-                :url="challenge.preview_url"
-                :limit="limit"
-                :class="{ perfect }"
-            />
-
-            <AttemptTracker
-                :artist-hits="artistHits"
-                :perfect="perfect"
-                :celebrate="justWon"
-                :attempts="attempts"
-                :status="status"
-                @select="selectHint"
-                @skip="skip"
-            />
 
             <p
                 v-if="failed"
@@ -116,47 +182,20 @@ function selectHint(index: number) {
                 </button>
             </p>
 
-            <template v-if="status === 'playing'">
-                <GuessInput :key="challenge.id" :busy="busy" @submit="submit" />
-                <GuessList :artist-hits="artistHits" :guesses="guesses" />
-            </template>
-
-            <div v-else class="space-y-3 text-center" aria-live="polite">
-                <p
-                    class="text-lg font-semibold"
-                    :class="status === 'won' ? 'text-good' : 'text-bad'"
-                >
-                    {{
-                        status === 'won'
-                            ? `Acertou na ${attempts + 1}ª tentativa!`
-                            : 'Não foi dessa vez'
-                    }}
-                </p>
-                <p class="break-words">
-                    A resposta era <strong>{{ song?.title }}</strong>
-                </p>
-                <button
-                    v-if="guesses.length"
-                    type="button"
-                    class="cursor-pointer text-sm underline"
-                    @click="showGuesses = !showGuesses"
-                >
-                    {{ showGuesses ? 'Ocultar palpites' : 'Mostrar palpites' }}
-                </button>
-                <GuessList
-                    :artist-hits="artistHits"
-                    v-if="showGuesses"
-                    :won="status === 'won'"
-                    :guesses="guesses"
-                    class="text-left"
-                />
-            </div>
-
             <DayNav
                 :previous-id="previousId"
                 :next-id="nextId"
                 :next-reset-at="nextResetAt"
             />
+
+            <Link
+                :href="
+                    category === 'animes' ? '/play/animes/dias' : '/play/dias'
+                "
+                class="block text-center text-sm underline"
+            >
+                Dias anteriores
+            </Link>
         </div>
     </main>
 </template>

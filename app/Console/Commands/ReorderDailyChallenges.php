@@ -19,10 +19,11 @@ class ReorderDailyChallenges extends Command
         $playable = Song::playable()->pluck('id')->flip();
 
         // Past days stay as they are. Today only changes if its song is unused.
-        $today = DailyChallenge::whereDate('date', today())->first();
+        $today = DailyChallenge::where('category', DailyChallenge::GENERAL)->whereDate('date', today())->first();
         $keepToday = $today && $playable->has($today->song_id);
 
         $challenges = DailyChallenge::with('song')
+            ->where('category', DailyChallenge::GENERAL)
             ->whereDate('date', $keepToday ? '>' : '>=', today())
             ->orderBy('date')
             ->get();

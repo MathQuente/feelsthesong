@@ -13,12 +13,23 @@ defineProps<{ song: Song }>();
             class="h-22 w-22 shrink-0 rounded-md"
         />
         <div class="min-w-0 text-sm break-words text-muted">
-            <p class="text-base font-semibold text-ink">{{ song.title }}</p>
-            <p>{{ song.artist }}</p>
-            <p>
-                {{ song.album }} · {{ song.genre
-                }}<template v-if="song.year"> · {{ song.year }}</template>
-            </p>
+            <template v-if="song.anime">
+                <p class="text-base font-semibold text-ink">{{ song.anime }}</p>
+                <p v-if="song.opening" class="text-ink">{{ song.opening }}</p>
+                <p>{{ song.title }} — {{ song.artist }}</p>
+                <p>
+                    {{ song.year }} · {{ song.genre }} · {{ song.status }} ·
+                    {{ song.episodes }} episódios
+                </p>
+            </template>
+            <template v-else>
+                <p class="text-base font-semibold text-ink">{{ song.title }}</p>
+                <p>{{ song.artist }}</p>
+                <p>
+                    {{ song.album }} · {{ song.genre
+                    }}<template v-if="song.year"> · {{ song.year }}</template>
+                </p>
+            </template>
         </div>
     </div>
 </template>

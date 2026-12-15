@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { Guess } from '@/types/game';
+import type { Guess, Near } from '@/types/game';
 
 // When the round was won, the last guess is the correct one.
-defineProps<{ guesses: Guess[]; artistHits: boolean[]; won?: boolean }>();
+defineProps<{ guesses: Guess[]; near: Near[]; won?: boolean }>();
 </script>
 
 <template>
@@ -11,7 +11,7 @@ defineProps<{ guesses: Guess[]; artistHits: boolean[]; won?: boolean }>();
             v-for="(guess, index) in guesses"
             :key="index"
             class="flex gap-2.5 rounded border px-3 py-2"
-            :class="artistHits[index] ? 'border-warn' : 'border-line'"
+            :class="near[index] ? 'border-warn' : 'border-line'"
         >
             <svg
                 viewBox="0 0 24 24"
@@ -22,7 +22,7 @@ defineProps<{ guesses: Guess[]; artistHits: boolean[]; won?: boolean }>();
                 :class="
                     won && index === guesses.length - 1
                         ? 'text-good'
-                        : artistHits[index]
+                        : near[index]
                           ? 'text-warn'
                           : 'text-bad'
                 "
@@ -39,11 +39,12 @@ defineProps<{ guesses: Guess[]; artistHits: boolean[]; won?: boolean }>();
                 />
             </svg>
             <span class="min-w-0 break-words">{{ guess ?? 'Pulou' }}</span>
-            <span
-                v-if="artistHits[index]"
-                class="ml-auto shrink-0 text-xs text-warn"
-            >
-                Artista certo
+            <span v-if="near[index]" class="ml-auto shrink-0 text-xs text-warn">
+                {{
+                    near[index] === 'franchise'
+                        ? 'Franquia certa'
+                        : 'Artista certo'
+                }}
             </span>
         </li>
     </ul>

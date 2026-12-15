@@ -3,21 +3,27 @@
 namespace App\Http\Controllers;
 
 use App\Models\DailyChallenge;
+use Illuminate\Http\Request;
 use Inertia\Response;
 
 class DailyChallengeController extends Controller
 {
-    public function __invoke(?DailyChallenge $dailyChallenge = null): Response
+    public function __invoke(Request $request, ?DailyChallenge $dailyChallenge = null): Response
     {
+        $category = $dailyChallenge->category
+            ?? (string) ($request->route()?->defaults['category'] ?? DailyChallenge::GENERAL);
+        $days = fn () => DailyChallenge::where('category', $category);
+
+        // Today's, or the last one released when the category has run out of songs.
         $challenge = $dailyChallenge
-            ?? DailyChallenge::whereDate('date', today())->firstOrFail();
+            ?? $days()->whereDate('date', '<=', today())->orderByDesc('date')->firstOrFail();
 
         abort_unless($challenge->isReleased(), 404);
 
         $date = $challenge->date->toDateString();
 
-        $previous = DailyChallenge::whereDate('date', '<', $date)->orderByDesc('date')->first();
-        $next = DailyChallenge::whereDate('date', '>', $date)->whereDate('date', '<=', today())->orderBy('date')->first();
+        $previous = $days()->whereDate('date', '<', $date)->orderByDesc('date')->first();
+        $next = $days()->whereDate('date', '>', $date)->whereDate('date', '<=', today())->orderBy('date')->first();
 
         return inertia('Game', [
             // The song itself stays on the server until the round ends.
@@ -25,6 +31,11 @@ class DailyChallengeController extends Controller
                 'id' => $challenge->id,
                 'preview_url' => $challenge->song->preview_url,
             ],
+            'category' => $category,
+            // The general game numbers its days by id.
+            'number' => $category === DailyChallenge::GENERAL
+                ? $challenge->id
+                : $days()->whereDate('date', '<=', $date)->count(),
             'previousId' => $previous?->id,
             'nextId' => $next?->id,
             'nextResetAt' => today()->addDay()->toIso8601String(),

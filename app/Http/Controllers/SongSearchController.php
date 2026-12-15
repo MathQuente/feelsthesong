@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DailyChallenge;
 use App\Models\Song;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,15 +17,16 @@ class SongSearchController extends Controller
             return response()->json(['total' => 0, 'results' => []]);
         }
 
-        $matches = Song::playable()
-            ->where(fn ($songs) => $songs
-                ->where('title', 'like', "%{$query}%")
-                ->orWhere('artist', 'like', "%{$query}%"))
-            ->select('id', 'title', 'artist');
+        $category = $request->query('category') === DailyChallenge::ANIMES ? DailyChallenge::ANIMES : DailyChallenge::GENERAL;
+        $columns = $category === DailyChallenge::ANIMES ? ['title', 'artist', 'anime', 'anime_aliases'] : ['title', 'artist'];
+
+        $matches = Song::playable($category)
+            ->whereAny($columns, 'like', "%{$query}%")
+            ->select('id', 'title', 'artist', 'anime');
 
         return response()->json([
             'total' => $matches->count(),
-            'results' => $matches->orderBy('title')->limit(50)->get(),
+            'results' => $matches->orderBy('anime')->orderBy('title')->limit(50)->get(),
         ]);
     }
 }
