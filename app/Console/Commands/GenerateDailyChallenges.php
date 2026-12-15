@@ -3,13 +3,12 @@
 namespace App\Console\Commands;
 
 use App\Models\DailyChallenge;
-use App\Models\Song;
-use App\Support\ScheduleSpacer;
-use Carbon\Carbon;
+use App\Support\ScheduleGenerator;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
+use InvalidArgumentException;
 
 #[Signature('app:generate-daily-challenges {--start=} {--category=geral}')]
 #[Description('Shuffle unscheduled songs and assign one per day to daily_challenges, spacing out genres and artists')]
@@ -28,48 +27,25 @@ class GenerateDailyChallenges extends Command
             return self::FAILURE;
         }
 
-        $songs = Song::playable($category)->whereDoesntHave('dailyChallenges')->get();
+        try {
+            $result = ScheduleGenerator::generate(
+                $category,
+                $this->option('start') ? Carbon::parse($this->option('start')) : null,
+            );
+        } catch (InvalidArgumentException $exception) {
+            $this->error($exception->getMessage());
 
-        if ($songs->isEmpty()) {
+            return self::FAILURE;
+        }
+
+        if ($result['count'] === 0) {
             $this->info('No unscheduled songs to assign.');
 
             return self::SUCCESS;
         }
 
-        // Openings and game tracks have no genre worth spacing; keep each franchise apart instead.
-        $ordered = ScheduleSpacer::order($songs, $category !== DailyChallenge::GENERAL
-            ? fn (Song $song) => (string) ($song->franchise ?? $song->work)
-            : null);
-
-        $startDate = $this->option('start')
-            ? Carbon::parse($this->option('start'))
-            : $this->nextAvailableDate($category);
-
-        if (DailyChallenge::where('category', $category)->whereDate('date', '>=', $startDate)->exists()) {
-            $this->error("There are challenges on or after {$startDate->toDateString()}. Pick a later --start.");
-
-            return self::FAILURE;
-        }
-
-        $rows = $ordered->values()->map(fn (Song $song, int $index) => [
-            'song_id' => $song->id,
-            'category' => $category,
-            'date' => $startDate->copy()->addDays($index)->toDateString(),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::transaction(fn () => $rows->chunk(500)->each(fn ($chunk) => DailyChallenge::insert($chunk->all())));
-
-        $this->info("Scheduled {$rows->count()} songs starting on {$startDate->toDateString()}.");
+        $this->info("Scheduled {$result['count']} songs starting on {$result['start']->toDateString()}.");
 
         return self::SUCCESS;
-    }
-
-    private function nextAvailableDate(string $category): Carbon
-    {
-        $lastDate = DailyChallenge::where('category', $category)->max('date');
-
-        return $lastDate ? Carbon::today()->max(Carbon::parse($lastDate)->addDay()) : Carbon::today();
     }
 }

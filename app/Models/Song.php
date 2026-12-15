@@ -22,6 +22,7 @@ use Illuminate\Support\Str;
  * @property string $preview_url
  * @property string|null $artwork_url
  * @property string $category
+ * @property bool $active
  * @property string|null $work the anime or game the song belongs to
  * @property string|null $franchise
  * @property list<string>|null $work_aliases
@@ -33,7 +34,18 @@ class Song extends Model
 {
     protected $attributes = [
         'category' => DailyChallenge::GENERAL,
+        'active' => true,
     ];
+
+    protected static function booted(): void
+    {
+        // Taking a song out frees the days still to come; the ones on air stay as players saw them.
+        static::updated(function (Song $song) {
+            if ($song->wasChanged('active') && ! $song->active) {
+                $song->dailyChallenges()->upcoming()->delete();
+            }
+        });
+    }
 
     private const EXCLUDED_GENRES = ['Islamic'];
 
@@ -43,13 +55,14 @@ class Song extends Model
             'release_date' => 'date',
             'work_aliases' => 'json:unicode',
             'details' => 'json:unicode',
+            'active' => 'boolean',
         ];
     }
 
     protected $fillable = [
         'itunes_id', 'title', 'artist', 'album',
         'length', 'release_date', 'genre', 'preview_url', 'artwork_url',
-        'category', 'work', 'franchise', 'work_aliases', 'work_year', 'work_genre', 'details',
+        'category', 'active', 'work', 'franchise', 'work_aliases', 'work_year', 'work_genre', 'details',
     ];
 
     public static function largeArtwork(string $url): string
@@ -70,6 +83,12 @@ class Song extends Model
         return $this->isFromWork($guess)
             || $guess === $title
             || (Str::contains($guess, ' — ') && Str::beforeLast($guess, ' — ') === $title);
+    }
+
+    /** Whether the game would use this song, or it is missing information. */
+    public function isPlayable(): bool
+    {
+        return self::playable($this->category)->whereKey($this->getKey())->exists();
     }
 
     public function isFromWork(string $guess): bool
@@ -106,14 +125,14 @@ class Song extends Model
     }
 
     /**
-     * Songs the game uses: all information present and genre not excluded. The
+     * Songs the game uses: active, all information present and genre not excluded. The
      * others stay in the database but are never scheduled or suggested.
      *
      * @param  Builder<Song>  $query
      */
     public function scopePlayable(Builder $query, string $category = DailyChallenge::GENERAL): void
     {
-        $query->where('category', $category);
+        $query->where('category', $category)->where('active', true);
 
         $query->whereNotNull('artwork_url')
             ->whereNotIn('artwork_url', [''])
