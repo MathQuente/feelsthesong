@@ -1,8 +1,14 @@
 <script setup lang="ts">
-import type { Guess, Near } from '@/types/game';
+import { MODES } from '@/lib/modes';
+import type { Category, Guess, Near } from '@/types/game';
 
 // When the round was won, the last guess is the correct one.
-defineProps<{ guesses: Guess[]; near: Near[]; won?: boolean }>();
+defineProps<{
+    guesses: Guess[];
+    near: Near[];
+    category: Category;
+    won?: boolean;
+}>();
 </script>
 
 <template>
@@ -43,7 +49,7 @@ defineProps<{ guesses: Guess[]; near: Near[]; won?: boolean }>();
                 {{
                     near[index] === 'franchise'
                         ? 'Franquia certa'
-                        : 'Artista certo'
+                        : MODES[category].artist
                 }}
             </span>
         </li>

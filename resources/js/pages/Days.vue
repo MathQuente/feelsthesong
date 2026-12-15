@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import ModeSwitch from '@/components/game/ModeSwitch.vue';
 import { savedResult } from '@/composables/useGameState';
+import { MODES } from '@/lib/modes';
 import type { Category, Day } from '@/types/game';
 
 const props = defineProps<{ category: Category; days: Day[] }>();
@@ -51,11 +52,25 @@ const stats = computed(() => {
 const months = computed(() => [
     ...new Set(props.days.map((day) => day.date.slice(0, 7))),
 ]);
+// The day the player came from, or the latest one.
+const page = usePage();
+const selected = computed(() => {
+    const id = Number(new URL(page.url, 'http://x').searchParams.get('dia'));
+
+    return props.days.find((day) => day.id === id) ?? props.days.at(-1);
+});
+
 const index = ref(0);
 
-watch(months, (value) => (index.value = Math.max(0, value.length - 1)), {
-    immediate: true,
-});
+watch(
+    [months, selected],
+    () =>
+        (index.value = Math.max(
+            0,
+            months.value.indexOf(selected.value?.date.slice(0, 7) ?? ''),
+        )),
+    { immediate: true },
+);
 
 const month = computed(() => {
     const key = months.value[index.value];
@@ -85,8 +100,6 @@ const month = computed(() => {
         ),
     };
 });
-
-const today = computed(() => props.days.at(-1)?.id);
 </script>
 
 <template>
@@ -94,10 +107,7 @@ const today = computed(() => props.days.at(-1)?.id);
 
     <main class="flex min-h-screen flex-col items-center bg-page p-5 text-ink">
         <div class="w-full max-w-xl space-y-6 py-8">
-            <Link
-                :href="category === 'animes' ? '/play/animes' : '/play'"
-                class="text-sm text-muted"
-            >
+            <Link :href="MODES[category].path" class="text-sm text-muted">
                 ← Voltar ao jogo de hoje
             </Link>
 
@@ -175,7 +185,7 @@ const today = computed(() => props.days.at(-1)?.id);
                                 cell.day.result
                                     ? tones[cell.day.result]
                                     : 'bg-surface',
-                                cell.day.id === today &&
+                                cell.day.id === selected?.id &&
                                     'outline-2 outline-offset-2 outline-ink',
                             ]"
                             :aria-label="`Dia ${cell.date}, desafio ${cell.day.number}${cell.day.result ? `, ${names[cell.day.result]}` : ''}`"

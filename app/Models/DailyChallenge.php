@@ -20,6 +20,10 @@ class DailyChallenge extends Model
 
     public const ANIMES = 'animes';
 
+    public const GAMES = 'games';
+
+    public const CATEGORIES = [self::GENERAL, self::ANIMES, self::GAMES];
+
     protected $attributes = [
         'category' => self::GENERAL,
     ];

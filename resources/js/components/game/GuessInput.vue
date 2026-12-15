@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue';
+import { MODES } from '@/lib/modes';
 import type { Category } from '@/types/game';
 
 interface Suggestion {
-    anime: string | null;
+    work: string | null;
     id: number;
-    title: string;
-    artist: string;
+    // Games suggest only the game itself.
+    title?: string;
+    artist?: string;
 }
 
 const props = defineProps<{ busy: boolean; category: Category }>();
@@ -23,7 +25,9 @@ let latest = 0;
 let chosen = '';
 
 const label = (song: Suggestion) =>
-    (song.anime ? `${song.anime}: ` : '') + `${song.title} — ${song.artist}`;
+    [song.work, song.title && `${song.title} — ${song.artist}`]
+        .filter(Boolean)
+        .join(': ');
 
 watch(guess, (value) => {
     clearTimeout(timeout);
@@ -101,11 +105,7 @@ function onKeydown(event: KeyboardEvent) {
             <input
                 v-model="guess"
                 type="text"
-                :placeholder="
-                    category === 'animes'
-                        ? 'Busque o anime ou a música'
-                        : 'Busque a música ou o artista'
-                "
+                :placeholder="MODES[category].search"
                 aria-label="Seu palpite"
                 autocomplete="off"
                 class="w-full rounded border border-line bg-surface px-3 py-2 text-sm"

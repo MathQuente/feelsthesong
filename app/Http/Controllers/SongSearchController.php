@@ -17,16 +17,31 @@ class SongSearchController extends Controller
             return response()->json(['total' => 0, 'results' => []]);
         }
 
-        $category = $request->query('category') === DailyChallenge::ANIMES ? DailyChallenge::ANIMES : DailyChallenge::GENERAL;
-        $columns = $category === DailyChallenge::ANIMES ? ['title', 'artist', 'anime', 'anime_aliases'] : ['title', 'artist'];
+        $category = $request->string('category')->value();
+        $category = in_array($category, DailyChallenge::CATEGORIES, true) ? $category : DailyChallenge::GENERAL;
+        // In games only the game is guessed, so tracks are neither searched nor shown.
+        $columns = match ($category) {
+            DailyChallenge::GENERAL => ['title', 'artist'],
+            DailyChallenge::GAMES => ['work', 'work_aliases'],
+            default => ['title', 'artist', 'work', 'work_aliases'],
+        };
 
         $matches = Song::playable($category)
             ->whereAny($columns, 'like', "%{$query}%")
-            ->select('id', 'title', 'artist', 'anime');
+            ->select('id', 'title', 'artist', 'work');
+
+        if ($category === DailyChallenge::GAMES) {
+            $games = $matches->orderBy('work')->get()->unique('work')->values();
+
+            return response()->json([
+                'total' => $games->count(),
+                'results' => $games->take(50)->map->only(['id', 'work']),
+            ]);
+        }
 
         return response()->json([
             'total' => $matches->count(),
-            'results' => $matches->orderBy('anime')->orderBy('title')->limit(50)->get(),
+            'results' => $matches->orderBy('work')->orderBy('title')->limit(50)->get(),
         ]);
     }
 }
