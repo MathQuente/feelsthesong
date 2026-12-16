@@ -322,7 +322,8 @@ it('takes a song out of the game and frees only its upcoming days', function () 
         ->and(DailyChallenge::find($future->id))->toBeNull()
         ->and(DailyChallenge::find($past->id))->not->toBeNull();
 
-    $this->getJson('/songs/search?category=games&q=Jogo')->assertJsonPath('total', 0);
+    // Yesterday's answer can still be guessed.
+    $this->getJson('/songs/search?category=games&q=Jogo')->assertJsonPath('total', 1);
 
     Livewire::test(ListGameSongs::class)->callTableAction('activate', $song);
 
@@ -340,7 +341,7 @@ it('shuffles only the upcoming days of active songs', function () {
 
     // The shuffle is random, so give it a few tries to differ from the original order.
     foreach (range(1, 5) as $_) {
-        Livewire::test(ListGameDailyChallenges::class)->callAction('shuffle')->assertNotified();
+        Livewire::test(ListGameDailyChallenges::class)->callAction('shuffle', ['include_released' => false])->assertNotified();
 
         if ($days->pluck('id')->map(fn ($id) => DailyChallenge::find($id)->song_id)->all() !== array_values($before)) {
             break;
@@ -355,4 +356,63 @@ it('shuffles only the upcoming days of active songs', function () {
         ->and($stuck->fresh()->song_id)->toBe($stuck->song_id)
         ->and($other->fresh()->song_id)->toBe($other->song_id)
         ->and($days->every(fn ($day) => $day->fresh()->date->eq($day->date)))->toBeTrue();
+});
+
+it('can also shuffle the days already on air, keeping their dates', function () {
+    $this->actingAs(admin());
+    $past = collect(range(1, 8))->map(fn (int $n) => gameDay(adminSong(['franchise' => 'P'.($n % 3)]), today()->subDays($n)));
+    $today = gameDay(adminSong(), today());
+    $future = gameDay(adminSong(), today()->addDay());
+    $days = $past->push($today)->push($future);
+    $before = $days->pluck('song_id', 'id')->all();
+
+    // Without the option, only the days to come move (one day: nothing to do).
+    Livewire::test(ListGameDailyChallenges::class)->callAction('shuffle', ['include_released' => false]);
+    expect($days->pluck('id')->mapWithKeys(fn ($id) => [$id => DailyChallenge::find($id)->song_id])->all())->toBe($before);
+
+    foreach (range(1, 6) as $_) {
+        Livewire::test(ListGameDailyChallenges::class)->callAction('shuffle', ['include_released' => true])->assertNotified();
+
+        if ($days->pluck('id')->mapWithKeys(fn ($id) => [$id => DailyChallenge::find($id)->song_id])->all() !== $before) {
+            break;
+        }
+    }
+
+    $after = $days->pluck('id')->mapWithKeys(fn ($id) => [$id => DailyChallenge::find($id)->song_id])->all();
+
+    expect($after)->not->toBe($before)
+        ->and(collect($after)->sort()->values()->all())->toBe(collect($before)->sort()->values()->all())
+        ->and($days->every(fn ($day) => $day->fresh()->date->eq($day->date)))->toBeTrue();
+});
+
+it('lets the date column of the agenda be hidden, and still sorts by it', function () {
+    $this->actingAs(admin());
+    $first = gameDay(adminSong(), today()->addDay());
+    $second = gameDay(adminSong(), today()->addDays(2));
+
+    Livewire::test(ListGameDailyChallenges::class)
+        ->assertTableColumnExists('date', fn ($column) => $column->isToggleable())
+        ->assertCanSeeTableRecords([$second, $first], inOrder: true);
+});
+
+it('starts with the anti-spoiler on: every day is hidden, and one row can be revealed', function () {
+    $this->actingAs(admin());
+    $past = gameDay(adminSong(['title' => 'Resposta de ontem', 'work' => 'Jogo Antigo']), today()->subDay());
+    $today = gameDay(adminSong(['title' => 'Resposta de hoje', 'work' => 'Jogo de Hoje']), today());
+    $future = gameDay(adminSong(['title' => 'Resposta de amanha', 'work' => 'Jogo Futuro']), today()->addDay());
+
+    Livewire::test(ListGameDailyChallenges::class)
+        ->assertDontSee('Resposta de ontem')->assertDontSee('Jogo Antigo')
+        ->assertDontSee('Resposta de hoje')->assertDontSee('Resposta de amanha')
+        ->assertTableActionHidden('listen', $past)->assertTableActionHidden('listen', $today)->assertTableActionHidden('listen', $future)
+        ->callTableAction('reveal', $past)
+        ->assertSee('Resposta de ontem')->assertDontSee('Resposta de hoje')
+        ->assertTableActionVisible('listen', $past)->assertTableActionHidden('listen', $today)
+        ->callTableAction('reveal', $past)
+        ->assertDontSee('Resposta de ontem');
+
+    // Turning it off shows everything, and the choice is remembered.
+    Livewire::test(ListGameDailyChallenges::class)->callAction('antiSpoiler')
+        ->assertSee('Resposta de ontem')->assertSee('Resposta de amanha')->assertTableActionHidden('reveal', $past);
+    Livewire::test(ListGameDailyChallenges::class)->assertSee('Resposta de hoje');
 });

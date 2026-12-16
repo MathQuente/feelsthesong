@@ -44,13 +44,11 @@ const {
 
 const perfect = computed(() => status.value === 'won' && attempts.value === 0);
 
-const selectedHint = ref(0);
 const showGuesses = ref(false);
 
 watch(
-    [() => props.challenge.id, () => hints.value.length],
+    () => props.challenge.id,
     () => {
-        selectedHint.value = hints.value.length - 1;
         showGuesses.value = false;
     },
     { immediate: true },
@@ -61,14 +59,6 @@ const limit = computed(() =>
         ? DURATIONS[Math.min(attempts.value, MAX_ATTEMPTS - 1)]
         : 30,
 );
-const hint = computed(() =>
-    status.value === 'playing' ? hints.value[selectedHint.value] : undefined,
-);
-
-function selectHint(index: number) {
-    // Attempt N shows the hint unlocked before it; the first one has none yet.
-    selectedHint.value = Math.min(index, hints.value.length) - 1;
-}
 </script>
 
 <template>
@@ -86,14 +76,6 @@ function selectHint(index: number) {
             </header>
 
             <template v-if="!restoring">
-                <p v-if="status === 'playing'" class="text-sm text-muted">
-                    {{ `Tentativa ${attempts + 1} de ${MAX_ATTEMPTS}` }}
-                </p>
-
-                <p v-if="hint" class="text-sm break-words" aria-live="polite">
-                    <strong>{{ hint.label }}:</strong> {{ hint.value }}
-                </p>
-
                 <SongCard v-if="song" :song="song" />
 
                 <AudioPlayer
@@ -108,7 +90,6 @@ function selectHint(index: number) {
                     :celebrate="justWon"
                     :attempts="attempts"
                     :status="status"
-                    @select="selectHint"
                     @skip="skip"
                 />
 
@@ -120,6 +101,7 @@ function selectHint(index: number) {
                         @submit="submit"
                     />
                     <GuessList
+                        :hints="hints"
                         :category="category"
                         :near="near"
                         :guesses="guesses"
@@ -154,6 +136,7 @@ function selectHint(index: number) {
                         }}
                     </button>
                     <GuessList
+                        :hints="hints"
                         :category="category"
                         :near="near"
                         v-if="showGuesses"

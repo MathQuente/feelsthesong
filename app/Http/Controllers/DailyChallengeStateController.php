@@ -29,8 +29,8 @@ class DailyChallengeStateController extends Controller
         $attempts = 0;
         $near = [];
         $siblings = $song->franchiseSiblings();
-        // A game guess carries no composer, so it comes from the guessed game's tracks.
-        $games = $song->category === DailyChallenge::GAMES
+        // A guess naming only the anime or game carries no artist, so it comes from its tracks.
+        $tracks = $song->work
             ? Song::where('category', $song->category)->get()
             : collect();
         $status = 'playing';
@@ -44,7 +44,7 @@ class DailyChallengeStateController extends Controller
             $near[] = match (true) {
                 $siblings->contains(fn (Song $other) => $other->isFromWork((string) $guess)) => 'franchise',
                 $song->sharesArtistWith((string) $guess),
-                $games->contains(fn (Song $other) => $other->isFromWork((string) $guess)
+                $tracks->contains(fn (Song $other) => $other->isFromWork((string) $guess)
                     && $song->sharesArtistWith("{$other->title} — {$other->artist}")) => 'artist',
                 default => null,
             };

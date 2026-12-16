@@ -125,14 +125,14 @@ class Song extends Model
     }
 
     /**
-     * Songs the game uses: active, all information present and genre not excluded. The
+     * Songs the game uses: all information present and genre not excluded. The
      * others stay in the database but are never scheduled or suggested.
      *
      * @param  Builder<Song>  $query
      */
-    public function scopePlayable(Builder $query, string $category = DailyChallenge::GENERAL): void
+    public function scopeComplete(Builder $query, string $category = DailyChallenge::GENERAL): void
     {
-        $query->where('category', $category)->where('active', true);
+        $query->where('category', $category);
 
         $query->whereNotNull('artwork_url')
             ->whereNotIn('artwork_url', [''])
@@ -141,6 +141,29 @@ class Song extends Model
             ->where('length', '>', 0)
             // 1900 is the iTunes placeholder for an unknown date.
             ->where('release_date', '>=', '1901-01-01');
+    }
+
+    /**
+     * Songs the game schedules: complete and not deactivated.
+     *
+     * @param  Builder<Song>  $query
+     */
+    public function scopePlayable(Builder $query, string $category = DailyChallenge::GENERAL): void
+    {
+        $query->complete($category)->where('active', true);
+    }
+
+    /**
+     * Songs the search suggests: the playable ones, plus deactivated ones that were the answer of a
+     * released day, since that day can still be played.
+     *
+     * @param  Builder<Song>  $query
+     */
+    public function scopeGuessable(Builder $query, string $category = DailyChallenge::GENERAL): void
+    {
+        $query->complete($category)->where(fn (Builder $songs) => $songs
+            ->where('active', true)
+            ->orWhereHas('dailyChallenges', fn (Builder $days) => $days->scopes(['released'])));
     }
 
     /** True when a "title — artist" guess shares any performer with this song. */

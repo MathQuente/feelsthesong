@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { MODES } from '@/lib/modes';
-import type { Category, Guess, Near } from '@/types/game';
+import type { Category, Guess, Hint, Near } from '@/types/game';
 
 // When the round was won, the last guess is the correct one.
 defineProps<{
     guesses: Guess[];
     near: Near[];
     category: Category;
+    /** hints[i] is what miss i unlocked. */
+    hints: Hint[];
     won?: boolean;
 }>();
 </script>
@@ -44,7 +46,13 @@ defineProps<{
                     "
                 />
             </svg>
-            <span class="min-w-0 break-words">{{ guess ?? 'Pulou' }}</span>
+            <span class="min-w-0 break-words">
+                {{ guess ?? 'Pulou' }}
+                <span v-if="hints[index]" class="block text-xs text-muted">
+                    <strong>{{ hints[index].label }}:</strong>
+                    {{ hints[index].value }}
+                </span>
+            </span>
             <span v-if="near[index]" class="ml-auto shrink-0 text-xs text-warn">
                 {{
                     near[index] === 'franchise'

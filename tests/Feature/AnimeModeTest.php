@@ -138,3 +138,15 @@ it('lists the released days of the category', function () {
             ['id' => $current->id, 'number' => 2, 'date' => today()->toDateString()],
         ]));
 });
+
+it('suggests each anime once and marks the artist from the name alone', function () {
+    $challenge = round_(animeSong(1, 'Bleach'), today()->toDateString());
+    animeSong(2, 'Naruto', 'GO!!!', ['artist' => 'Banda 1']);
+    animeSong(3, 'Naruto', 'Sign');
+
+    $this->getJson('/songs/search?category=animes&q=naru')
+        ->assertJsonPath('total', 1)
+        ->assertJsonPath('results.0.work', 'Naruto')
+        ->assertJsonMissingPath('results.0.title');
+    guessing($challenge, ['Naruto'])->assertJsonPath('near', ['artist']);
+});
