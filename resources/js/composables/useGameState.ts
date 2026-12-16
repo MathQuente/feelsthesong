@@ -22,27 +22,81 @@ export interface RoundSource {
     shared?: boolean;
     /** The server no longer knows this round. */
     onGone?: () => void;
+    /** Set while the round is today's daily: stamped on the result when it ends live. */
+    playedOn?: string;
 }
 
-export const dailySource = (id: number): RoundSource => ({
+/** What the browser keeps about a round. */
+export interface SavedRound {
+    guesses?: Guess[];
+    status?: GameStatus;
+    attempts?: number;
+    genre?: string;
+    year?: number | null;
+    date?: string;
+    /** Set on results that ended since the statistics exist. */
+    v?: number;
+    round?: string;
+}
+
+export const dailySource = (id: number, playedOn?: string): RoundSource => ({
     key: resultKey(id),
     stateUrl: `/play/${id}/state?`,
+    playedOn,
 });
 
-function loadGuesses(source: RoundSource): Guess[] {
+export function readRound(key: string): SavedRound {
     try {
-        const stored = JSON.parse(
-            window.localStorage.getItem(source.key) ?? '{}',
-        );
-
-        if (source.shared && stored.round !== source.stateUrl) {
-            return [];
-        }
-
-        return Array.isArray(stored.guesses) ? stored.guesses : [];
+        return JSON.parse(window.localStorage.getItem(key) ?? '{}') ?? {};
     } catch {
+        return {};
+    }
+}
+
+export const stateUrlFor = (stateUrl: string, guesses: Guess[]) =>
+    stateUrl +
+    guesses
+        .map((guess) => `guesses[]=${encodeURIComponent(guess ?? '')}`)
+        .join('&');
+
+/** Saves what the server said about a round, keeping what was already known. */
+export function saveRound(
+    source: RoundSource,
+    guesses: Guess[],
+    state: RoundState,
+    live = false,
+) {
+    const ended = live && state.status !== 'playing';
+
+    try {
+        window.localStorage.setItem(
+            source.key,
+            JSON.stringify({
+                ...(!source.shared && readRound(source.key)),
+                guesses,
+                status: state.status,
+                attempts: state.attempts,
+                ...(state.song && {
+                    genre: state.song.genre,
+                    year: state.song.year,
+                }),
+                ...(ended && { v: 2, date: source.playedOn }),
+                ...(source.shared && { round: source.stateUrl }),
+            }),
+        );
+    } catch {
+        // Storage may be unavailable; the round still works.
+    }
+}
+
+function loadGuesses(source: RoundSource): Guess[] {
+    const stored = readRound(source.key);
+
+    if (source.shared && stored.round !== source.stateUrl) {
         return [];
     }
+
+    return Array.isArray(stored.guesses) ? stored.guesses : [];
 }
 
 /** How a day went on this browser, for the day picker. */
@@ -52,9 +106,7 @@ export function savedResult(id: number): GameStatus | null {
     }
 
     // Rounds saved before the status was stored count as in progress.
-    const stored = JSON.parse(window.localStorage.getItem(resultKey(id))!);
-
-    return stored.status ?? 'playing';
+    return readRound(resultKey(id)).status ?? 'playing';
 }
 
 /** The server judges the guesses, so the answer only arrives when the round ends. */
@@ -86,10 +138,7 @@ export function useGameState(round: () => RoundSource | null) {
         failed.value = false;
 
         try {
-            const query = next
-                .map((guess) => `guesses[]=${encodeURIComponent(guess ?? '')}`)
-                .join('&');
-            const response = await fetch(`${source.stateUrl}${query}`, {
+            const response = await fetch(stateUrlFor(source.stateUrl, next), {
                 headers: { Accept: 'application/json' },
             });
 
@@ -111,6 +160,9 @@ export function useGameState(round: () => RoundSource | null) {
                 return;
             }
 
+            // A restored round did not end now.
+            const live = !restoring.value;
+
             restoring.value = false;
             guesses.value = next;
             status.value = state.status;
@@ -119,18 +171,7 @@ export function useGameState(round: () => RoundSource | null) {
             near.value = state.near;
             song.value = state.song;
 
-            try {
-                window.localStorage.setItem(
-                    source.key,
-                    JSON.stringify({
-                        guesses: next,
-                        status: state.status,
-                        ...(source.shared && { round: source.stateUrl }),
-                    }),
-                );
-            } catch {
-                // Storage may be unavailable; the round still works.
-            }
+            saveRound(source, next, state, live);
         } catch {
             if (current === latest) {
                 failed.value = true;

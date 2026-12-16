@@ -9,6 +9,8 @@ import GuessInput from '@/components/game/GuessInput.vue';
 import GuessList from '@/components/game/GuessList.vue';
 import ModeSwitch from '@/components/game/ModeSwitch.vue';
 import PlaySwitch from '@/components/game/PlaySwitch.vue';
+import ShareResult from '@/components/game/ShareResult.vue';
+import StatsDialog from '@/components/game/StatsDialog.vue';
 import {
     dailySource,
     DURATIONS,
@@ -26,6 +28,7 @@ const props = defineProps<{
     previousId: number | null;
     nextId: number | null;
     nextResetAt: string;
+    today: string;
 }>();
 
 const {
@@ -41,7 +44,12 @@ const {
     submit,
     skip,
     retry,
-} = useGameState(() => dailySource(props.challenge.id));
+} = useGameState(() =>
+    dailySource(
+        props.challenge.id,
+        props.challenge.date === props.today ? props.today : undefined,
+    ),
+);
 
 const perfect = computed(() => status.value === 'won' && attempts.value === 0);
 
@@ -130,6 +138,14 @@ const limit = computed(() =>
                         A resposta era
                         <strong>{{ song?.work ?? song?.title }}</strong>
                     </p>
+                    <ShareResult
+                        :key="challenge.id"
+                        :category="category"
+                        :number="number"
+                        :challenge-id="challenge.id"
+                        :won="status === 'won'"
+                        :misses="attempts"
+                    />
                     <button
                         v-if="guesses.length"
                         type="button"
@@ -182,12 +198,14 @@ const limit = computed(() =>
                 :next-reset-at="nextResetAt"
             />
 
-            <Link
-                :href="`${MODES[category].path}/dias?dia=${challenge.id}`"
-                class="block text-center text-sm underline"
-            >
-                Dias anteriores
-            </Link>
+            <div class="flex justify-center gap-5 text-sm">
+                <Link
+                    :href="`${MODES[category].path}/dias?dia=${challenge.id}`"
+                >
+                    Dias anteriores
+                </Link>
+                <StatsDialog v-if="category === 'geral'" :today="today" />
+            </div>
         </div>
     </main>
 </template>

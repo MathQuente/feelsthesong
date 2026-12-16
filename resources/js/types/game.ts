@@ -19,6 +19,7 @@ export interface Song {
 export interface DailyChallenge {
     id: number;
     preview_url: string;
+    date: string;
 }
 
 export interface Hint {
