@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\DailyChallenge;
 use App\Models\Song;
+use App\Support\GenreGroups;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -24,6 +25,7 @@ class SongSearchController extends Controller
         $columns = $isWork ? ['work', 'work_aliases'] : ['title', 'artist'];
 
         $matches = Song::guessable($category)
+            ->inGroup(GenreGroups::from($request, $category))
             ->whereAny($columns, 'like', "%{$query}%")
             ->select('id', 'title', 'artist', 'work');
 

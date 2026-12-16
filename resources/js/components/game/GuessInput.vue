@@ -11,7 +11,12 @@ interface Suggestion {
     artist?: string;
 }
 
-const props = defineProps<{ busy: boolean; category: Category }>();
+const props = defineProps<{
+    busy: boolean;
+    category: Category;
+    /** Narrows the suggestions to one genre. */
+    genre?: { key: string; label: string };
+}>();
 
 const emit = defineEmits<{ submit: [guess: string] }>();
 
@@ -43,7 +48,7 @@ watch(guess, (value) => {
 
     timeout = setTimeout(async () => {
         const response = await fetch(
-            `/songs/search?category=${props.category}&q=${encodeURIComponent(query)}`,
+            `/songs/search?category=${props.category}&q=${encodeURIComponent(query)}${props.genre ? `&genero=${props.genre.key}` : ''}`,
         );
 
         if (!response.ok || current !== latest) {
@@ -105,7 +110,11 @@ function onKeydown(event: KeyboardEvent) {
             <input
                 v-model="guess"
                 type="text"
-                :placeholder="MODES[category].search"
+                :placeholder="
+                    genre
+                        ? `Busque em ${genre.label}: música ou artista`
+                        : MODES[category].search
+                "
                 aria-label="Seu palpite"
                 autocomplete="off"
                 class="w-full rounded border border-line bg-surface px-3 py-2 text-sm"

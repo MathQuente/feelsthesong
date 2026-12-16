@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\DailyChallenge;
 use App\Models\Song;
+use App\Support\GenreGroups;
 use App\Support\RoundJudge;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
@@ -22,8 +23,13 @@ class InfiniteController extends Controller
 
     public function show(Request $request): Response
     {
+        $category = (string) ($request->route()?->defaults['category'] ?? DailyChallenge::GENERAL);
+        $genre = GenreGroups::from($request, $category);
+
         return inertia('Infinite', [
-            'category' => (string) ($request->route()?->defaults['category'] ?? DailyChallenge::GENERAL),
+            'category' => $category,
+            'genre' => $genre,
+            'genres' => $category === DailyChallenge::GENERAL ? GenreGroups::options($genre) : [],
         ]);
     }
 
@@ -32,15 +38,18 @@ class InfiniteController extends Controller
         $category = $request->string('category')->value();
         $category = in_array($category, DailyChallenge::CATEGORIES, true) ? $category : DailyChallenge::GENERAL;
 
-        $key = "infinite.{$category}";
+        $genre = GenreGroups::from($request, $category);
+        // A dash, not a dot: a dot would nest the genre inside the list of the whole mode.
+        $key = "infinite.{$category}".($genre ? "-{$genre}" : '');
         // A new run may hear any song again.
         $recent = $request->boolean('restart') ? [] : (array) $request->session()->get($key, []);
-        $count = Song::playable($category)->count();
+        $pool = Song::playable($category)->inGroup($genre);
+        $count = $pool->count();
         // A small mode can only skip as many as leave one song to draw.
         $window = max(0, min(self::REMEMBERED, $count - 1));
         $skip = $window > 0 ? array_slice($recent, -$window) : [];
 
-        $song = Song::playable($category)->whereNotIn('id', $skip)->inRandomOrder()->first();
+        $song = $pool->whereNotIn('id', $skip)->inRandomOrder()->first();
 
         if ($song === null) {
             return response()->json(['token' => null, 'preview_url' => null]);

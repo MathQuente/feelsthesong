@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Song;
+use App\Support\GenreGroups;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -68,4 +69,75 @@ it('forgets the songs already heard when the player starts over', function () {
     $this->getJson('/infinite/next?category=geral&restart=1')->assertOk();
 
     expect(session('infinite.geral'))->toHaveCount(1);
+});
+
+it('draws only songs of the chosen genre group', function () {
+    endlessSong(1, ['genre' => 'K-Pop']);
+    endlessSong(2, ['genre' => 'MPB']);
+    endlessSong(3, ['genre' => 'Bossa Nova']);
+
+    foreach (range(1, 6) as $ignored) {
+        expect($this->getJson('/infinite/next?category=geral&genero=kpop')->json('preview_url'))->toBe('https://example.com/1.m4a');
+        expect($this->getJson('/infinite/next?category=geral&genero=mpb')->json('preview_url'))->not->toBe('https://example.com/1.m4a');
+    }
+});
+
+it('remembers the recent songs of each genre apart', function () {
+    endlessSong(1, ['genre' => 'K-Pop']);
+    endlessSong(2, ['genre' => 'K-Pop']);
+    endlessSong(3, ['genre' => 'MPB']);
+
+    $draw = fn (string $query) => $this->getJson("/infinite/next?category=geral{$query}")->json('preview_url');
+
+    $first = $draw('&genero=kpop');
+    $draw('&genero=mpb');
+    $draw('');
+
+    expect($draw('&genero=kpop'))->not->toBe($first);
+});
+
+it('always suggests the drawn song when searching its genre, and nothing outside it', function () {
+    endlessSong(1, ['genre' => 'Hard Rock']);
+    endlessSong(2, ['genre' => 'MPB']);
+
+    expect($this->getJson('/infinite/next?category=geral&genero=rock')->json('preview_url'))->toBe('https://example.com/1.m4a');
+
+    $titles = $this->getJson('/songs/search?category=geral&genero=rock&q=Faixa')->assertOk()->json('results');
+
+    expect(array_column($titles, 'title'))->toBe(['Faixa 1']);
+});
+
+it('never puts an iTunes genre in two groups', function () {
+    $genres = array_merge(...array_column(GenreGroups::ALL, 'genres'));
+
+    expect($genres)->toBe(array_values(array_unique($genres)));
+});
+
+it('offers only the genres with enough songs, plus the chosen one', function () {
+    foreach (range(1, GenreGroups::MINIMUM) as $id) {
+        endlessSong($id, ['genre' => 'K-Pop']);
+    }
+    foreach (range(100, 100 + GenreGroups::MINIMUM - 2) as $id) {
+        endlessSong($id, ['genre' => 'MPB']);
+    }
+
+    $this->get('/play/infinito')->assertInertia(fn (Assert $page) => $page
+        ->where('genre', null)
+        ->where('genres', [['key' => 'kpop', 'label' => 'K-Pop']]));
+
+    $this->get('/play/infinito?genero=funk')->assertInertia(fn (Assert $page) => $page
+        ->where('genre', 'funk')
+        ->where('genres', [['key' => 'kpop', 'label' => 'K-Pop'], ['key' => 'funk', 'label' => 'Funk']]));
+});
+
+it('treats an unknown genre as all songs, and ignores genres outside the general mode', function () {
+    endlessSong(1);
+    endlessSong(2, ['category' => 'games', 'work' => 'Jogo']);
+
+    $this->get('/play/infinito?genero=nada')->assertInertia(fn (Assert $page) => $page->where('genre', null));
+    $this->get('/play/games/infinito?genero=kpop')->assertInertia(fn (Assert $page) => $page->where('genre', null)->where('genres', []));
+    expect($this->getJson('/infinite/next?category=geral&genero=nada')->json('token'))->not->toBeNull()
+        ->and($this->getJson('/infinite/next?category=games&genero=kpop')->json('token'))->not->toBeNull()
+        ->and($this->getJson('/songs/search?category=games&genero=kpop&q=Jogo')->json('total'))->toBe(1)
+        ->and($this->getJson('/infinite/next?category=geral&genero[]=kpop')->json('token'))->not->toBeNull();
 });

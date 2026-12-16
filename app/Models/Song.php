@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\GenreGroups;
 use App\Support\GenreLabel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -122,6 +123,19 @@ class Song extends Model
         return $this->franchise === null
             ? new Collection
             : self::where('category', $this->category)->where('franchise', $this->franchise)->where('work', '!=', $this->work)->get();
+    }
+
+    /**
+     * Narrows to a genre group, or to nothing at all when there is none. The draw and the
+     * search both use it, so the answer of a round is always among the suggestions.
+     *
+     * @param  Builder<Song>  $query
+     */
+    public function scopeInGroup(Builder $query, ?string $group): void
+    {
+        if ($group !== null) {
+            $query->whereIn('genre', GenreGroups::ALL[$group]['genres']);
+        }
     }
 
     /**

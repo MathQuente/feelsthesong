@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import AttemptTracker from '@/components/game/AttemptTracker.vue';
 import AudioPlayer from '@/components/game/AudioPlayer.vue';
 import Celebration from '@/components/game/Celebration.vue';
+import GenrePicker from '@/components/game/GenrePicker.vue';
 import GuessInput from '@/components/game/GuessInput.vue';
 import GuessList from '@/components/game/GuessList.vue';
 import ModeSwitch from '@/components/game/ModeSwitch.vue';
@@ -18,9 +19,16 @@ import { winMessage } from '@/lib/messages';
 import { MODES } from '@/lib/modes';
 import type { Category } from '@/types/game';
 
-const props = defineProps<{ category: Category }>();
+const props = defineProps<{
+    category: Category;
+    genre: string | null;
+    genres: { key: string; label: string }[];
+}>();
 
-const rounds = useInfiniteRounds(() => props.category);
+const rounds = useInfiniteRounds(
+    () => props.category,
+    () => props.genre,
+);
 const { round, score, empty, loading } = rounds;
 
 const {
@@ -54,6 +62,8 @@ const run = computed(() => {
     return `Fim da partida: ${wins} ${wins === 1 ? 'acerto seguido' : 'acertos seguidos'}.`;
 });
 
+const chosen = computed(() => props.genres.find((g) => g.key === props.genre));
+
 const showGuesses = ref(false);
 watch(
     () => round.value?.token,
@@ -78,16 +88,32 @@ const limit = computed(() =>
         <div class="w-full max-w-md space-y-6 py-12">
             <header class="flex flex-wrap items-center justify-between gap-3">
                 <h1 class="text-2xl font-semibold">
-                    {{ MODES[category].title }}
+                    {{ MODES[category].title
+                    }}{{ chosen ? ` · ${chosen.label}` : '' }}
                 </h1>
                 <ModeSwitch :category="category" suffix="/infinito" />
             </header>
 
             <PlaySwitch :category="category" infinite />
 
-            <p v-if="empty" class="py-16 text-center text-muted">
-                Ainda não há músicas neste modo.
-            </p>
+            <GenrePicker
+                v-if="genres.length"
+                :chosen="chosen"
+                :genres="genres"
+            />
+
+            <div v-if="empty" class="py-16 text-center text-muted">
+                <template v-if="chosen">
+                    <p>Ainda não há músicas de {{ chosen.label }}.</p>
+                    <Link
+                        :href="`${MODES[category].path}/infinito`"
+                        class="mt-2 inline-block text-ink underline"
+                    >
+                        Jogar Todos
+                    </Link>
+                </template>
+                <p v-else>Ainda não há músicas neste modo.</p>
+            </div>
 
             <template v-else>
                 <dl class="grid grid-cols-2 gap-2 text-center">
@@ -130,6 +156,7 @@ const limit = computed(() =>
                             :key="round.token"
                             :busy="busy"
                             :category="category"
+                            :genre="chosen"
                             @submit="submit"
                         />
                         <GuessList

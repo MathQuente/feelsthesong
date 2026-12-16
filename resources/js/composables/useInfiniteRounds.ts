@@ -32,8 +32,18 @@ function write(key: string, value: unknown) {
     }
 }
 
+// All songs keep the keys used before genres existed, so no record is lost.
+const saveKey = (category: Category, genre: string | null, name: string) =>
+    `guess-the-audio:infinite:${category}${genre ? `:${genre}` : ''}:${name}`;
+
+export const bestStreak = (category: Category, genre: string | null) =>
+    read<Score>(saveKey(category, genre, 'score'))?.best ?? 0;
+
 /** The current random round of a mode and the streak of wins, kept in the browser. */
-export function useInfiniteRounds(category: () => Category) {
+export function useInfiniteRounds(
+    category: () => Category,
+    genre: () => string | null,
+) {
     const round = ref<Round | null>(null);
     const score = ref<Score>({ streak: 0, best: 0 });
     const empty = ref(false);
@@ -43,11 +53,20 @@ export function useInfiniteRounds(category: () => Category) {
     // Only the newest draw counts: a slower earlier answer must not replace the song.
     let latest = 0;
 
-    const key = (name: string) =>
-        `guess-the-audio:infinite:${category()}:${name}`;
+    const key = (name: string) => saveKey(category(), genre(), name);
 
     async function draw(restart = false) {
-        const mode = category();
+        const query = new URLSearchParams({ category: category() });
+        const chosen = genre();
+
+        if (chosen) {
+            query.set('genero', chosen);
+        }
+
+        if (restart) {
+            query.set('restart', '1');
+        }
+
         const current = ++latest;
 
         loading.value = true;
@@ -56,10 +75,9 @@ export function useInfiniteRounds(category: () => Category) {
         round.value = null;
 
         try {
-            const response = await fetch(
-                `/infinite/next?category=${mode}${restart ? '&restart=1' : ''}`,
-                { headers: { Accept: 'application/json' } },
-            );
+            const response = await fetch(`/infinite/next?${query}`, {
+                headers: { Accept: 'application/json' },
+            });
 
             if (!response.ok) {
                 throw new Error(`Draw failed: ${response.status}`);
@@ -87,7 +105,8 @@ export function useInfiniteRounds(category: () => Category) {
     }
 
     watch(
-        category,
+        // A change of genre alone may keep the same page, so it is watched too.
+        () => `${category()}:${genre()}`,
         () => {
             latest++;
             score.value = read<Score>(key('score')) ?? { streak: 0, best: 0 };
