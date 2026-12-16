@@ -196,3 +196,12 @@ it('counts guests named in the title as artists of the song', function () {
     state($challenge, ['Chandelier — Sia', 'Outra (feat. David Guetta) — Akon', 'Outra — Akon'])
         ->assertJsonPath('near', ['artist', 'artist', null]);
 });
+
+it('numbers the general days by date order, not by id', function () {
+    $old = makeChallenge(today()->subDay()->toDateString());
+    $current = makeChallenge(today()->toDateString(), 2);
+    DailyChallenge::whereKey($current->id)->update(['id' => 6151]);
+
+    $this->get('/play')->assertInertia(fn (Assert $page) => $page->where('number', 2));
+    $this->get('/play/dias')->assertInertia(fn (Assert $page) => $page->where('days.1.number', 2)->where('days.1.id', 6151)->where('days.0.id', $old->id));
+});

@@ -47,8 +47,8 @@ class DailyChallenge extends Model
     }
 
     /**
-     * The days already open in a category, oldest first. The general game
-     * numbers them by id; the other categories by position.
+     * The days already open in a category, oldest first, numbered by position: ids
+     * jump whenever a schedule is rebuilt.
      *
      * @return Collection<int, array{id: int, number: int, date: string}>
      */
@@ -58,7 +58,7 @@ class DailyChallenge extends Model
             ->values()
             ->map(fn (self $day, int $index) => [
                 'id' => $day->id,
-                'number' => $category === self::GENERAL ? $day->id : $index + 1,
+                'number' => $index + 1,
                 'date' => $day->date->toDateString(),
             ])
             ->toBase();
