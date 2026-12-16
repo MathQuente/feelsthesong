@@ -8,6 +8,7 @@ use App\Support\ScheduleShuffler;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Icons\Heroicon;
@@ -16,6 +17,19 @@ use InvalidArgumentException;
 
 abstract class ListDailyChallenges extends ListRecords
 {
+    /** Hides the song of every day, so the admin does not spoil the game for herself. On until turned off. */
+    public bool $antiSpoiler = true;
+
+    /** @var list<int> days shown anyway while the anti-spoiler is on; forgotten on reload */
+    public array $revealed = [];
+
+    public function mount(): void
+    {
+        parent::mount();
+
+        $this->antiSpoiler = (bool) session('admin.anti_spoiler', true);
+    }
+
     public function getTitle(): string
     {
         return 'Agenda · '.DailyChallenge::LABELS[$this->category()];
@@ -29,17 +43,30 @@ abstract class ListDailyChallenges extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('antiSpoiler')
+                ->label(fn (): string => $this->antiSpoiler ? 'Anti-spoiler: ligado' : 'Anti-spoiler: desligado')
+                ->icon(fn (): Heroicon => $this->antiSpoiler ? Heroicon::OutlinedEyeSlash : Heroicon::OutlinedEye)
+                ->color(fn (): string => $this->antiSpoiler ? 'success' : 'gray')
+                ->action(function () {
+                    $this->antiSpoiler = ! $this->antiSpoiler;
+                    session()->put('admin.anti_spoiler', $this->antiSpoiler);
+                }),
             Action::make('shuffle')
                 ->label('Embaralhar')
                 ->icon(Heroicon::OutlinedArrowsRightLeft)
-                ->requiresConfirmation()
-                ->modalDescription('Muda a ordem das músicas ativas nos dias que ainda vão chegar, mantendo as datas e afastando as franquias. O que já foi ao ar não muda.')
+                ->modalDescription('Muda a ordem das músicas ativas, mantendo as datas e afastando as franquias.')
                 ->modalSubmitActionLabel('Embaralhar')
-                ->action(function () {
-                    $count = ScheduleShuffler::shuffle($this->category());
+                ->schema([
+                    Toggle::make('include_released')
+                        ->label('Incluir os dias que já foram ao ar')
+                        ->helperText('Desligado, só os dias que ainda vão chegar mudam. Ligado, a música de qualquer dia pode mudar, e quem já jogou um desses dias fica com um resultado que não bate com a música nova.')
+                        ->default(false),
+                ])
+                ->action(function (array $data) {
+                    $count = ScheduleShuffler::shuffle($this->category(), (bool) ($data['include_released'] ?? false));
 
                     Notification::make()->success()
-                        ->title($count === 0 ? 'Não há o que embaralhar: precisa de pelo menos 2 dias futuros.' : "{$count} dias reordenados.")
+                        ->title($count === 0 ? 'Não há o que embaralhar: precisa de pelo menos 2 dias.' : "{$count} dias reordenados.")
                         ->send();
                 }),
             Action::make('generate')

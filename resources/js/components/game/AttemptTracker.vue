@@ -11,7 +11,7 @@ const props = defineProps<{
     near: Near[];
 }>();
 
-defineEmits<{ select: [hint: number]; skip: [] }>();
+defineEmits<{ skip: [] }>();
 
 function tone(index: number) {
     if (props.perfect) {
@@ -44,11 +44,10 @@ function tone(index: number) {
 
 <template>
     <div class="flex flex-wrap gap-1.5">
-        <button
+        <span
             v-for="number in MAX_ATTEMPTS"
             :key="number"
-            type="button"
-            class="h-10 flex-1 cursor-pointer rounded border text-sm font-semibold disabled:cursor-default"
+            class="flex h-10 flex-1 items-center justify-center rounded border text-sm font-semibold"
             :class="[
                 tone(number - 1),
                 celebrate && (perfect || number === attempts + 1) && 'win-pop',
@@ -58,16 +57,9 @@ function tone(index: number) {
                     ? `${(number - 1) * POP_STAGGER_MS}ms`
                     : '0ms',
             }"
-            :disabled="
-                number - 1 > attempts ||
-                (status !== 'playing' &&
-                    number > attempts + (status === 'won' ? 1 : 0))
-            "
-            :aria-label="`Ver dica da tentativa ${number}`"
-            @click="$emit('select', number - 1)"
         >
             {{ number }}
-        </button>
+        </span>
         <button
             v-if="status === 'playing'"
             type="button"

@@ -84,3 +84,17 @@ it('suggests each game once and marks the composer from the name alone', functio
     $this->getJson("/play/{$challenge->id}/state?".http_build_query(['guesses' => ['Oblivion', 'Outro Jogo']]))
         ->assertJsonPath('near', ['artist', null]);
 });
+
+it('still suggests a deactivated song that was the answer of a released day', function () {
+    $released = gameSong(1, 'Horizon');
+    $never = gameSong(2, 'Horizon Zero');
+    gameRound($released);
+    DailyChallenge::create(['song_id' => $never->id, 'date' => today()->addDay(), 'category' => 'games']);
+    $released->update(['active' => false]);
+    $never->update(['active' => false]);
+
+    $this->getJson('/songs/search?category=games&q=horizon')
+        ->assertJsonPath('total', 1)
+        ->assertJsonPath('results.0.work', 'Horizon');
+    expect(Song::playable('games')->count())->toBe(0);
+});

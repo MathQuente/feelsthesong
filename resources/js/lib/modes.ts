@@ -22,7 +22,7 @@ export const MODES: Record<
         label: 'Animes',
         title: 'Animes',
         path: '/play/animes',
-        search: 'Busque o anime ou a música',
+        search: 'Busque o anime',
         artist: 'Artista certo',
     },
     games: {
