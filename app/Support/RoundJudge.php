@@ -66,7 +66,7 @@ class RoundJudge
     }
 
     /** @return array<string, mixed> */
-    private static function reveal(Song $song): array
+    public static function reveal(Song $song): array
     {
         $work = $song->work ? [
             'category' => $song->category,
