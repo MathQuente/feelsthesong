@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { MAX_ATTEMPTS } from '@/composables/useGameState';
-import { POP_STAGGER_MS } from '@/lib/animation';
+import { FLASH_STAGGER_MS } from '@/lib/animation';
 import type { GameStatus, Near } from '@/types/game';
 
 const props = defineProps<{
@@ -14,8 +14,9 @@ const props = defineProps<{
 defineEmits<{ skip: [] }>();
 
 function tone(index: number) {
-    if (props.perfect) {
-        return 'border-good bg-good text-page';
+    // A first-try win leaves only its own box lit.
+    if (props.perfect && index > 0) {
+        return 'border-transparent bg-raised text-ink';
     }
 
     if (props.status === 'won' && index === props.attempts) {
@@ -50,12 +51,14 @@ function tone(index: number) {
             class="flex h-10 flex-1 items-center justify-center rounded border text-sm font-semibold"
             :class="[
                 tone(number - 1),
-                celebrate && (perfect || number === attempts + 1) && 'win-pop',
+                celebrate && number === attempts + 1 && 'win-pop',
+                celebrate && perfect && number > 1 && 'win-flash',
             ]"
             :style="{
-                animationDelay: perfect
-                    ? `${(number - 1) * POP_STAGGER_MS}ms`
-                    : '0ms',
+                animationDelay:
+                    perfect && number > 1
+                        ? `${(number - 2) * FLASH_STAGGER_MS}ms`
+                        : '0ms',
             }"
         >
             {{ number }}

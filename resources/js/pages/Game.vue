@@ -8,12 +8,14 @@ import DayNav from '@/components/game/DayNav.vue';
 import GuessInput from '@/components/game/GuessInput.vue';
 import GuessList from '@/components/game/GuessList.vue';
 import ModeSwitch from '@/components/game/ModeSwitch.vue';
-import SongCard from '@/components/game/SongCard.vue';
+import PlaySwitch from '@/components/game/PlaySwitch.vue';
 import {
+    dailySource,
     DURATIONS,
     MAX_ATTEMPTS,
     useGameState,
 } from '@/composables/useGameState';
+import { winMessage } from '@/lib/messages';
 import { MODES } from '@/lib/modes';
 import type { Category, DailyChallenge } from '@/types/game';
 
@@ -36,11 +38,10 @@ const {
     busy,
     restoring,
     failed,
-    justWon,
     submit,
     skip,
     retry,
-} = useGameState(() => props.challenge.id);
+} = useGameState(() => dailySource(props.challenge.id));
 
 const perfect = computed(() => status.value === 'won' && attempts.value === 0);
 
@@ -64,7 +65,7 @@ const limit = computed(() =>
 <template>
     <Head title="Desafio do dia" />
 
-    <Celebration v-if="justWon" :big="perfect" />
+    <Celebration v-if="status === 'won'" :big="perfect" />
 
     <main class="flex min-h-screen flex-col items-center bg-page p-6 text-ink">
         <div class="w-full max-w-md space-y-6 py-12">
@@ -75,19 +76,21 @@ const limit = computed(() =>
                 <ModeSwitch :category="category" />
             </header>
 
-            <template v-if="!restoring">
-                <SongCard v-if="song" :song="song" />
+            <PlaySwitch :category="category" />
 
+            <template v-if="!restoring">
                 <AudioPlayer
                     :url="challenge.preview_url"
                     :limit="limit"
+                    :finished="status !== 'playing'"
+                    :song="song"
                     :class="{ perfect }"
                 />
 
                 <AttemptTracker
                     :near="near"
                     :perfect="perfect"
-                    :celebrate="justWon"
+                    :celebrate="status === 'won'"
                     :attempts="attempts"
                     :status="status"
                     @skip="skip"
@@ -110,12 +113,16 @@ const limit = computed(() =>
 
                 <div v-else class="space-y-3 text-center" aria-live="polite">
                     <p
-                        class="text-lg font-semibold"
-                        :class="status === 'won' ? 'text-good' : 'text-bad'"
+                        class="font-semibold"
+                        :class="
+                            status === 'won'
+                                ? 'text-4xl font-extrabold text-good'
+                                : 'text-lg text-bad'
+                        "
                     >
                         {{
                             status === 'won'
-                                ? `Acertou na ${attempts + 1}ª tentativa!`
+                                ? winMessage(attempts)
                                 : 'Não foi dessa vez'
                         }}
                     </p>

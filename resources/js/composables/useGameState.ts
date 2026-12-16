@@ -13,11 +13,31 @@ export const MAX_ATTEMPTS = DURATIONS.length;
 
 const resultKey = (id: number) => `guess-the-audio:result:${id}`;
 
-function loadGuesses(id: number): Guess[] {
+/** Where a round is saved in the browser and where its guesses are judged. */
+export interface RoundSource {
+    key: string;
+    /** Ends ready for more query parameters ("?" or "&"). */
+    stateUrl: string;
+    /** The key is reused by every round, so saved guesses must name their round. */
+    shared?: boolean;
+    /** The server no longer knows this round. */
+    onGone?: () => void;
+}
+
+export const dailySource = (id: number): RoundSource => ({
+    key: resultKey(id),
+    stateUrl: `/play/${id}/state?`,
+});
+
+function loadGuesses(source: RoundSource): Guess[] {
     try {
         const stored = JSON.parse(
-            window.localStorage.getItem(resultKey(id)) ?? '{}',
+            window.localStorage.getItem(source.key) ?? '{}',
         );
+
+        if (source.shared && stored.round !== source.stateUrl) {
+            return [];
+        }
 
         return Array.isArray(stored.guesses) ? stored.guesses : [];
     } catch {
@@ -27,7 +47,7 @@ function loadGuesses(id: number): Guess[] {
 
 /** How a day went on this browser, for the day picker. */
 export function savedResult(id: number): GameStatus | null {
-    if (!loadGuesses(id).length) {
+    if (!loadGuesses(dailySource(id)).length) {
         return null;
     }
 
@@ -38,7 +58,7 @@ export function savedResult(id: number): GameStatus | null {
 }
 
 /** The server judges the guesses, so the answer only arrives when the round ends. */
-export function useGameState(challengeId: () => number) {
+export function useGameState(round: () => RoundSource | null) {
     const attempts = ref(0);
     const guesses = ref<Guess[]>([]);
     const status = ref<GameStatus>('playing');
@@ -49,15 +69,17 @@ export function useGameState(challengeId: () => number) {
     // A saved round is unknown until the server judges it again.
     const restoring = ref(false);
     const failed = ref(false);
-    // True only for a win that happened now, so reloading does not replay the effect.
-    const justWon = ref(false);
 
     let latest = 0;
     let pending: Guess[] = [];
 
-    async function send(next: Guess[], live = true) {
+    async function send(next: Guess[]) {
         const current = ++latest;
-        const id = challengeId();
+        const source = round();
+
+        if (!source) {
+            return;
+        }
 
         pending = next;
         busy.value = true;
@@ -67,9 +89,17 @@ export function useGameState(challengeId: () => number) {
             const query = next
                 .map((guess) => `guesses[]=${encodeURIComponent(guess ?? '')}`)
                 .join('&');
-            const response = await fetch(`/play/${id}/state?${query}`, {
+            const response = await fetch(`${source.stateUrl}${query}`, {
                 headers: { Accept: 'application/json' },
             });
+
+            if (response.status === 404 && source.onGone) {
+                if (current === latest) {
+                    source.onGone();
+                }
+
+                return;
+            }
 
             if (!response.ok) {
                 throw new Error(`State request failed: ${response.status}`);
@@ -88,12 +118,15 @@ export function useGameState(challengeId: () => number) {
             hints.value = state.hints;
             near.value = state.near;
             song.value = state.song;
-            justWon.value = live && state.status === 'won';
 
             try {
                 window.localStorage.setItem(
-                    resultKey(id),
-                    JSON.stringify({ guesses: next, status: state.status }),
+                    source.key,
+                    JSON.stringify({
+                        guesses: next,
+                        status: state.status,
+                        ...(source.shared && { round: source.stateUrl }),
+                    }),
                 );
             } catch {
                 // Storage may be unavailable; the round still works.
@@ -116,8 +149,8 @@ export function useGameState(challengeId: () => number) {
     }
 
     watch(
-        challengeId,
-        (id) => {
+        () => round()?.stateUrl,
+        () => {
             latest++;
             attempts.value = 0;
             guesses.value = [];
@@ -125,15 +158,15 @@ export function useGameState(challengeId: () => number) {
             hints.value = [];
             near.value = [];
             song.value = null;
-            justWon.value = false;
             busy.value = false;
             failed.value = false;
 
-            const saved = loadGuesses(id);
+            const source = round();
+            const saved = source ? loadGuesses(source) : [];
             restoring.value = saved.length > 0;
 
             if (saved.length) {
-                void send(saved, false);
+                void send(saved);
             }
         },
         { immediate: true },
@@ -149,7 +182,6 @@ export function useGameState(challengeId: () => number) {
         busy,
         restoring,
         failed,
-        justWon,
         submit: (guess: string) => guess.trim() !== '' && play(guess.trim()),
         skip: () => play(null),
         retry: () => send(pending),

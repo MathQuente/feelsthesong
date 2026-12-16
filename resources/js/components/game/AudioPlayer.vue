@@ -1,14 +1,23 @@
 <script setup lang="ts">
+import SongCard from '@/components/game/SongCard.vue';
 import { useSnippetPlayer } from '@/composables/useSnippetPlayer';
+import type { Song } from '@/types/game';
 
 const PREVIEW_LENGTH = 30;
 
-const props = defineProps<{ url: string; limit: number }>();
+const props = defineProps<{
+    url: string;
+    limit: number;
+    finished: boolean;
+    /** Known once the round ends: the player becomes the result card. */
+    song?: Song | null;
+}>();
 
 const { volume, position, isPlaying, state, toggle, seek, retry } =
     useSnippetPlayer(
         () => props.url,
         () => props.limit,
+        () => props.finished,
     );
 
 const clock = (seconds: number) =>
@@ -17,64 +26,80 @@ const clock = (seconds: number) =>
 
 <template>
     <div class="space-y-3 rounded-xl bg-surface p-4 shadow">
-        <p
-            v-if="state === 'error'"
-            role="alert"
-            class="text-center text-xs text-muted"
-        >
-            O áudio não carregou.
-            <button
-                type="button"
-                class="ml-2 cursor-pointer text-ink underline"
-                @click="retry"
-            >
-                Tentar de novo
-            </button>
-        </p>
-        <div v-else class="flex items-center gap-3">
-            <span class="shrink-0 text-xs text-muted tabular-nums">{{
-                clock(position)
-            }}</span>
-            <input
-                type="range"
-                min="0"
-                :max="PREVIEW_LENGTH"
-                step="0.01"
-                :value="position"
-                aria-label="Posição do áudio"
-                class="h-1 flex-1 accent-control"
-                @input="seek(Number(($event.target as HTMLInputElement).value))"
-            />
-            <span v-if="state === 'loading'" class="text-xs text-muted"
-                >Carregando…</span
-            >
-        </div>
+        <SongCard v-if="song" :song="song" />
 
-        <div class="flex justify-center">
-            <button
-                type="button"
-                class="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-control text-white disabled:cursor-default disabled:opacity-50"
-                :disabled="state !== 'ready'"
-                :aria-label="isPlaying ? 'Pausar' : 'Tocar'"
-                @click="toggle"
-            >
-                <svg
-                    v-if="!isPlaying"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    class="ml-0.5 h-5 w-5"
+        <div
+            :class="
+                song ? 'flex flex-row-reverse items-center gap-3' : 'space-y-3'
+            "
+        >
+            <div class="min-w-0 flex-1">
+                <p
+                    v-if="state === 'error'"
+                    role="alert"
+                    class="text-center text-xs text-muted"
                 >
-                    <path d="M8 5v14l11-7z" />
-                </svg>
-                <svg
-                    v-else
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    class="h-5 w-5"
+                    O áudio não carregou.
+                    <button
+                        type="button"
+                        class="ml-2 cursor-pointer text-ink underline"
+                        @click="retry"
+                    >
+                        Tentar de novo
+                    </button>
+                </p>
+                <div v-else class="flex items-center gap-3">
+                    <span class="shrink-0 text-xs text-muted tabular-nums">{{
+                        clock(position)
+                    }}</span>
+                    <input
+                        type="range"
+                        min="0"
+                        :max="PREVIEW_LENGTH"
+                        step="0.01"
+                        :value="position"
+                        aria-label="Posição do áudio"
+                        class="h-1 flex-1 accent-control"
+                        @input="
+                            seek(
+                                Number(
+                                    ($event.target as HTMLInputElement).value,
+                                ),
+                            )
+                        "
+                    />
+                    <span v-if="state === 'loading'" class="text-xs text-muted"
+                        >Carregando…</span
+                    >
+                </div>
+            </div>
+
+            <div class="flex justify-center">
+                <button
+                    type="button"
+                    class="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-control text-white disabled:cursor-default disabled:opacity-50"
+                    :disabled="state !== 'ready'"
+                    :aria-label="isPlaying ? 'Pausar' : 'Tocar'"
+                    @click="toggle"
                 >
-                    <path d="M6 5h4v14H6zM14 5h4v14h-4z" />
-                </svg>
-            </button>
+                    <svg
+                        v-if="!isPlaying"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        class="ml-0.5 h-5 w-5"
+                    >
+                        <path d="M8 5v14l11-7z" />
+                    </svg>
+                    <svg
+                        v-else
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        class="h-5 w-5"
+                    >
+                        <path d="M6 5h4v14H6zM14 5h4v14h-4z" />
+                    </svg>
+                </button>
+            </div>
         </div>
 
         <div class="flex items-center justify-end gap-2">
@@ -98,5 +123,15 @@ const clock = (seconds: number) =>
                 class="h-1 w-24 accent-control"
             />
         </div>
+
+        <a
+            v-if="song"
+            :href="song.apple_url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="block rounded-lg border border-line py-2 text-center text-sm"
+        >
+            Ouvir na Apple Music
+        </a>
     </div>
 </template>

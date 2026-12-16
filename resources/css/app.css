@@ -68,6 +68,32 @@
     animation: win-pop 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
+/* Runs through the colours, then settles back on the box's own dark tone. */
+.win-flash {
+    animation: win-flash 2s ease-out;
+}
+
+@keyframes win-flash {
+    10% {
+        background-color: #f43f5e;
+    }
+    25% {
+        background-color: #f59e0b;
+    }
+    40% {
+        background-color: #22c55e;
+    }
+    55% {
+        background-color: #06b6d4;
+    }
+    70% {
+        background-color: #6366f1;
+    }
+    85% {
+        background-color: #d946ef;
+    }
+}
+
 @keyframes confetti {
     0% {
         opacity: 1;
@@ -90,7 +116,8 @@
         display: none;
     }
 
-    .win-pop {
+    .win-pop,
+    .win-flash {
         animation: none;
     }
 }

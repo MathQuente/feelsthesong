@@ -5,6 +5,7 @@ export interface Song {
     genre: string;
     year: number | null;
     artwork_url: string | null;
+    apple_url: string;
     // Only songs from an anime or game have these.
     category?: Category;
     work?: string;
