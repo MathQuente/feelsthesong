@@ -1,3 +1,2 @@
-/** Timing of the winning boxes; POP_MS matches `.win-pop` in app.css. */
-export const POP_MS = 450;
-export const POP_STAGGER_MS = 90;
+/** Gap between the boxes that light up in colours after a first-try win. */
+export const FLASH_STAGGER_MS = 70;

@@ -5,12 +5,12 @@ defineProps<{ song: Song }>();
 </script>
 
 <template>
-    <div class="flex items-center gap-3.5 rounded-xl bg-surface p-4 shadow">
+    <div class="flex items-center gap-3.5">
         <img
             v-if="song.artwork_url"
             :src="song.artwork_url"
             :alt="`Capa de ${song.album}`"
-            class="h-22 w-22 shrink-0 rounded-md"
+            class="h-24 w-24 shrink-0 rounded-lg"
         />
         <div class="min-w-0 text-sm break-words text-muted">
             <template v-if="song.category === 'games'">

@@ -16,7 +16,11 @@ function loadVolume(): number {
  * Plays the first `limit` seconds of a preview. Web Audio stops on the exact
  * sample; the <audio> fallback is used when the file cannot be decoded.
  */
-export function useSnippetPlayer(url: () => string, limit: () => number) {
+export function useSnippetPlayer(
+    url: () => string,
+    limit: () => number,
+    finished: () => boolean,
+) {
     const volume = ref(loadVolume());
     const position = ref(0);
     const isPlaying = ref(false);
@@ -174,10 +178,12 @@ export function useSnippetPlayer(url: () => string, limit: () => number) {
     });
 
     // Unlocking more audio (skip or wrong guess) must not interrupt what is playing.
-    watch(limit, (next, previous) => {
-        if (!isPlaying.value || next < previous) {
+    // The result showing up does stop it. One watcher, so a finishing guess
+    // cannot restart the longer snippet while it is being stopped.
+    watch([limit, finished], ([next, done], [previous, wasDone]) => {
+        if ((done && !wasDone) || !isPlaying.value || next < previous) {
             rewind();
-        } else if (!element && context) {
+        } else if (next > previous && !element && context) {
             // A Web Audio source has a fixed length: continue with a longer one.
             position.value = context.currentTime - startedAt;
             void play();
