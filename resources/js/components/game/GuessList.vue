@@ -47,9 +47,14 @@ defineProps<{
                 />
             </svg>
             <span class="min-w-0 break-words">
+                <span class="text-muted">Palpite:</span>
                 {{ guess ?? 'Pulou' }}
-                <span v-if="hints[index]" class="block text-xs text-muted">
-                    <strong>{{ hints[index].label }}:</strong>
+                <span
+                    v-if="hints[index]"
+                    class="mt-0.5 block text-xs text-muted"
+                >
+                    <strong>Dica:</strong>
+                    {{ hints[index].label }}
                     {{ hints[index].value }}
                 </span>
             </span>
