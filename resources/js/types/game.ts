@@ -50,3 +50,52 @@ export interface Day {
     number: number;
     date: string;
 }
+
+export interface RoomPlayer {
+    id: number;
+    nickname: string;
+    score: number;
+    host: boolean;
+    online: boolean;
+    /** Nothing outside a round, or for who joined during it. */
+    progress: { attempts: number; status: GameStatus } | null;
+    /** What the round paid, once it is over. */
+    gained: number | null;
+}
+
+export interface RoomState {
+    server_now: number;
+    code: string;
+    name: string;
+    visibility: 'public' | 'private';
+    category: Category;
+    genre: { key: string; label: string } | null;
+    seconds: number;
+    status: 'waiting' | 'playing' | 'finished';
+    round: number;
+    rounds: number;
+    wanted_rounds: number;
+    removed: boolean;
+    me: {
+        id: number;
+        nickname: string;
+        score: number;
+        host: boolean;
+        playing: boolean;
+    } | null;
+    players: RoomPlayer[];
+    current: {
+        number: number;
+        phase: 'guessing' | 'reveal';
+        ends_at: number;
+        next_at: number | null;
+        preview_url: string | null;
+        me:
+            | (Omit<RoundState, 'song'> & {
+                  guesses: Guess[];
+                  points: number;
+              })
+            | null;
+        song: Song | null;
+    } | null;
+}

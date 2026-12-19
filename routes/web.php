@@ -4,6 +4,7 @@ use App\Http\Controllers\DailyChallengeController;
 use App\Http\Controllers\DailyChallengeDaysController;
 use App\Http\Controllers\DailyChallengeStateController;
 use App\Http\Controllers\InfiniteController;
+use App\Http\Controllers\RoomController;
 use App\Http\Controllers\SongSearchController;
 use App\Models\DailyChallenge;
 use Illuminate\Support\Facades\Route;
@@ -25,3 +26,18 @@ Route::get('/play/animes', DailyChallengeController::class)->defaults('category'
 Route::get('/play/{dailyChallenge?}', DailyChallengeController::class)->name('daily-challenge');
 Route::get('/play/{dailyChallenge}/state', DailyChallengeStateController::class)->name('daily-challenge.state');
 Route::get('/songs/search', SongSearchController::class)->name('songs.search');
+
+Route::get('/salas', [RoomController::class, 'index'])->name('rooms');
+Route::post('/salas', [RoomController::class, 'store'])->middleware('throttle:10,1,rooms-create')->name('rooms.store');
+Route::prefix('/salas/{code}')->where(['code' => '[A-Za-z0-9]{6}'])->group(function () {
+    Route::get('/', [RoomController::class, 'show'])->middleware('throttle:60,1,rooms-show')->name('rooms.show');
+    // High enough for eight players behind one address, low enough to make guessing codes useless.
+    Route::get('/estado', [RoomController::class, 'state'])->middleware('throttle:600,1,rooms-state')->name('rooms.state');
+    Route::post('/entrar', [RoomController::class, 'join'])->middleware('throttle:30,1,rooms-join')->name('rooms.join');
+    Route::post('/iniciar', [RoomController::class, 'start'])->name('rooms.start');
+    // Six guesses a round for eight players behind one address fit in this.
+    Route::post('/palpite', [RoomController::class, 'guess'])->middleware('throttle:120,1,rooms-guess')->name('rooms.guess');
+    Route::post('/sair', [RoomController::class, 'leave'])->name('rooms.leave');
+    Route::post('/remover', [RoomController::class, 'kick'])->name('rooms.kick');
+    Route::post('/revanche', [RoomController::class, 'rematch'])->name('rooms.rematch');
+});
