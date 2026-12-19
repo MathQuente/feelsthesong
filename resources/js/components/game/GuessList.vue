@@ -53,8 +53,7 @@ defineProps<{
                     v-if="hints[index]"
                     class="mt-0.5 block text-xs text-muted"
                 >
-                    <strong>Dica:</strong>
-                    {{ hints[index].label }}
+                    <strong>{{ hints[index].label }}:</strong>
                     {{ hints[index].value }}
                 </span>
             </span>

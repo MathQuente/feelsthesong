@@ -231,6 +231,39 @@ class Song extends Model
         return trim((string) preg_replace($noise, '', $this->album));
     }
 
+    /** The album for the hint: an artist named in it would give the answer away. */
+    public function albumHint(): string
+    {
+        $album = $this->albumName();
+        $names = array_filter(array_map('trim', preg_split('/\s*(?:&|,|\bfeat\.|\bft\.)\s*/iu', $this->artist) ?: []));
+        $fold = fn (string $value) => Str::lower(Str::ascii(trim($value)));
+
+        if (collect($names)->contains(fn (string $name) => $fold($name) === $fold($album))) {
+            return 'Mesmo nome do artista';
+        }
+
+        foreach ($names as $name) {
+            // Accents are ignored when the folded text keeps its length, so offsets still line up.
+            $folded = Str::ascii($album);
+            $useFolded = mb_strlen($folded) === mb_strlen($album);
+            $text = $useFolded ? $folded : $album;
+            $needle = preg_quote($useFolded ? Str::ascii($name) : $name, '/');
+
+            foreach (["/\s*[-–—:|]\s*{$needle}\s*\$/iu", "/^\s*{$needle}\s*[-–—:|]\s*/iu", "/\s*[(\[]\s*{$needle}\s*[)\]]/iu"] as $pattern) {
+                if (preg_match($pattern, $text, $found, PREG_OFFSET_CAPTURE)) {
+                    $start = mb_strlen(substr($text, 0, $found[0][1]));
+                    $album = mb_substr($album, 0, $start).mb_substr($album, $start + mb_strlen($found[0][0]));
+
+                    break;
+                }
+            }
+        }
+
+        $album = trim((string) preg_replace('/^[\s\-–—:|]+|[\s\-–—:|]+$/u', '', $album));
+
+        return $album !== '' ? $album : 'Mesmo nome do artista';
+    }
+
     /** @return list<array{label: string, value: string}> */
     public function hints(): array
     {
@@ -257,7 +290,7 @@ class Song extends Model
         return [
             ['label' => 'Gênero', 'value' => GenreLabel::for($this->genre)],
             ['label' => 'Ano', 'value' => (string) ($this->releaseYear() ?? 'Não informado')],
-            ['label' => 'Álbum', 'value' => $this->albumName()],
+            ['label' => 'Álbum', 'value' => $this->albumHint()],
             ['label' => 'Duração', 'value' => sprintf('%d:%02d', intdiv($this->length, 60), $this->length % 60)],
             ['label' => 'Artista', 'value' => $this->artist],
         ];

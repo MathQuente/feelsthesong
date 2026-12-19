@@ -265,3 +265,25 @@ it('changes nothing on a dry run', function () {
 
     expect(DailyChallenge::orderBy('id')->get(['id', 'song_id', 'date'])->toArray())->toBe($before);
 });
+
+it('keeps the artist out of the album hint', function (string $artist, string $album, string $hint) {
+    $song = makeSong(9);
+    $song->artist = $artist;
+    $song->album = $album;
+
+    expect($song->hints()[2]['value'])->toBe($hint)
+        // The result card after the round still shows the album as it is.
+        ->and($song->albumName())->toBe($album);
+})->with([
+    'artist after a dash' => ['Biquini Cavadão', 'Fundamental - Biquini Cavadão', 'Fundamental'],
+    'artist before a dash' => ['Biquini Cavadão', 'Biquini Cavadão - Ao Vivo', 'Ao Vivo'],
+    'artist after a colon' => ['Grupo Farol', 'MTV Ao Vivo: Grupo Farol', 'MTV Ao Vivo'],
+    'case and accents do not matter' => ['Biquini Cavadão', 'Fundamental - BIQUINI CAVADAO', 'Fundamental'],
+    'in brackets' => ['Grupo Farol', 'Janelas (Grupo Farol)', 'Janelas'],
+    'one of several artists' => ['Grupo Farol & Banda Aurora', 'Janelas - Banda Aurora', 'Janelas'],
+    'self titled' => ['Grupo Farol', 'Grupo Farol', 'Mesmo nome do artista'],
+    'a longer name that only contains it' => ['Farol', 'Farol da Barra', 'Farol da Barra'],
+    'artist not in the album' => ['Grupo Farol', 'Janelas', 'Janelas'],
+    'followed by more words' => ['Farol', 'Janelas - Farol Ao Vivo', 'Janelas - Farol Ao Vivo'],
+    'in the middle of a name' => ['Farol', 'Janelas Farol - Ao Vivo', 'Janelas Farol - Ao Vivo'],
+]);
