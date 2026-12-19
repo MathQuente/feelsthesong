@@ -205,3 +205,63 @@ it('numbers the general days by date order, not by id', function () {
     $this->get('/play')->assertInertia(fn (Assert $page) => $page->where('number', 2));
     $this->get('/play/dias')->assertInertia(fn (Assert $page) => $page->where('days.1.number', 2)->where('days.1.id', 6151)->where('days.0.id', $old->id));
 });
+
+function scheduledDays(int $past, int $future): void
+{
+    foreach (range(-$past + 1, $future) as $i => $offset) {
+        $song = makeSong($i + 1);
+        $song->update(['artist' => "Artista {$i}", 'genre' => ['Rap', 'Samba', 'MPB', 'Pop'][$i % 4]]);
+        DailyChallenge::create(['song_id' => $song->id, 'date' => today()->addDays($offset)]);
+    }
+}
+
+it('releases random future days as past days and compacts the rest', function () {
+    scheduledDays(past: 3, future: 20);
+    $past = DailyChallenge::whereDate('date', '<=', today())->orderBy('date')->get(['id', 'song_id', 'date']);
+    $all = DailyChallenge::pluck('song_id')->sort()->values();
+
+    $this->artisan('app:release-daily-challenges', ['--count' => 5])->assertSuccessful();
+
+    $days = DailyChallenge::orderBy('date')->get();
+    $released = DailyChallenge::whereDate('date', '<=', today())->count();
+    $dates = $days->map(fn ($day) => $day->date->toDateString());
+
+    // Five more days are playable, the old ones kept their ids and dates, and nothing was lost.
+    expect($released)->toBe(3 + 5)
+        ->and($days->pluck('song_id')->sort()->values()->all())->toBe($all->all())
+        ->and($past->every(fn ($day) => DailyChallenge::find($day->id)?->date->eq($day->date)))->toBeTrue()
+        // Days stay consecutive: no gaps in the schedule.
+        ->and($dates->sliding(2)->every(fn ($pair) => Carbon\Carbon::parse($pair->last())->diffInDays($pair->first(), true) === 1.0))->toBeTrue()
+        // Drawn from all of the future, not just the next days (a 1 in 15,504 chance of failing by luck).
+        ->and(DailyChallenge::whereDate('date', '<=', today())->pluck('song_id')->sort()->values()->all())->not->toBe($past->pluck('song_id')->merge(range(4, 8))->sort()->values()->all())
+        // The new days come before the first one that existed.
+        ->and(DailyChallenge::whereDate('date', '<', $past->first()->date)->count())->toBe(5);
+});
+
+it('releases from a category without touching the others', function () {
+    scheduledDays(past: 2, future: 6);
+    $animes = DailyChallenge::create(['song_id' => makeSong(900)->id, 'date' => today()->addDays(3), 'category' => 'animes']);
+
+    $this->artisan('app:release-daily-challenges', ['--count' => 2])->assertSuccessful();
+
+    expect(DailyChallenge::find($animes->id)?->date->toDateString())->toBe(today()->addDays(3)->toDateString())
+        ->and(DailyChallenge::where('category', 'geral')->whereDate('date', '<=', today())->count())->toBe(4)
+        ->and(DailyChallenge::where('category', 'geral')->pluck('song_id'))->not->toContain($animes->song_id);
+});
+
+it('refuses to release more days than are scheduled', function () {
+    scheduledDays(past: 2, future: 3);
+
+    $this->artisan('app:release-daily-challenges', ['--count' => 4])->assertFailed();
+
+    expect(DailyChallenge::count())->toBe(5);
+});
+
+it('changes nothing on a dry run', function () {
+    scheduledDays(past: 2, future: 6);
+    $before = DailyChallenge::orderBy('id')->get(['id', 'song_id', 'date'])->toArray();
+
+    $this->artisan('app:release-daily-challenges', ['--count' => 3, '--dry-run' => true])->assertSuccessful();
+
+    expect(DailyChallenge::orderBy('id')->get(['id', 'song_id', 'date'])->toArray())->toBe($before);
+});
