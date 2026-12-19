@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import AttemptTracker from '@/components/game/AttemptTracker.vue';
 import AudioPlayer from '@/components/game/AudioPlayer.vue';
 import Celebration from '@/components/game/Celebration.vue';
@@ -17,6 +17,7 @@ import {
     MAX_ATTEMPTS,
     useGameState,
 } from '@/composables/useGameState';
+import { rememberDay } from '@/lib/lastDay';
 import { winMessage } from '@/lib/messages';
 import { MODES } from '@/lib/modes';
 import type { Category, DailyChallenge } from '@/types/game';
@@ -61,6 +62,19 @@ watch(
         showGuesses.value = false;
     },
     { immediate: true },
+);
+
+onMounted(() =>
+    watch(
+        () => props.challenge.id,
+        (id) =>
+            rememberDay(
+                props.category,
+                id,
+                props.challenge.date === props.today,
+            ),
+        { immediate: true },
+    ),
 );
 
 const limit = computed(() =>

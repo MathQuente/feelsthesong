@@ -20,6 +20,7 @@ class GenreGroups
         'kpop' => ['label' => 'K-Pop', 'genres' => ['K-Pop']],
         'mpb' => ['label' => 'MPB', 'genres' => ['MPB', 'Bossa Nova']],
         'forro' => ['label' => 'Forró', 'genres' => ['Forró']],
+        'brega' => ['label' => 'Brega', 'genres' => ['Brega']],
         'pagode' => ['label' => 'Pagode e Samba', 'genres' => ['Pagode', 'Samba']],
         'funk' => ['label' => 'Funk', 'genres' => ['Funk', 'Baile Funk']],
         'latina' => ['label' => 'Latina', 'genres' => ['Urbano latino', 'Latin', 'Pop Latino', 'Música tropical', 'Música Mexicana', 'Contemporary Latin', 'Latin Jazz']],

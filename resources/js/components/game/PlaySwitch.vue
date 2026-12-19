@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { dailyPath } from '@/lib/lastDay';
 import { MODES } from '@/lib/modes';
 import type { Category } from '@/types/game';
 
@@ -10,10 +11,15 @@ const props = defineProps<{
     rooms?: boolean;
 }>();
 
+// Read in the browser only, so the server's page and the first paint agree.
+const daily = ref(MODES[props.category].path);
+
+onMounted(() => (daily.value = dailyPath(props.category)));
+
 const options = computed(() => [
     {
         label: 'Diário',
-        href: MODES[props.category].path,
+        href: daily.value,
         on: !props.infinite && !props.rooms,
     },
     {
