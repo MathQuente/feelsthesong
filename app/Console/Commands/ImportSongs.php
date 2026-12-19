@@ -71,6 +71,10 @@ class ImportSongs extends Command
                 continue;
             }
 
+            if (Song::isAlternateVersion($track['trackName'] ?? '')) {
+                continue;
+            }
+
             if (! ArtistMatcher::matches($term, $track['artistName'])) {
                 continue;
             }

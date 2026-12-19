@@ -180,6 +180,12 @@ class Song extends Model
             ->orWhereHas('dailyChallenges', fn (Builder $days) => $days->scopes(['released'])));
     }
 
+    /** Instrumental, karaoke, sped up or remixed takes are not the song people know. */
+    public static function isAlternateVersion(string $title): bool
+    {
+        return (bool) preg_match('/\b(instrumental|karaoke|remix(?:ed)?|rmx|sped[\s-]?up|slowed)\b/iu', $title);
+    }
+
     /** True when a "title — artist" guess shares any performer with this song. */
     public function sharesArtistWith(string $guess): bool
     {
