@@ -188,7 +188,8 @@ class Song extends Model
         }
 
         $names = fn (string $artists) => array_filter(array_map(
-            fn (string $name) => Str::lower(trim($name)),
+            // "Os Barões da Pisadinha" and "Barões da Pisadinha" are the same act.
+            fn (string $name) => preg_replace('/^(?:the|os|as|o|a|los|las|el|la)\s+/', '', Str::lower(Str::ascii(trim($name)))),
             preg_split('/\s*(?:&|,|\bfeat\.|\bft\.)\s*/iu', $artists) ?: [],
         ));
 
