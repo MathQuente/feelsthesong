@@ -28,10 +28,14 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
-            ->brandName('Solta o Som')
+            ->brandName('FeelsTheSong')
+            ->brandLogo(asset('brand/logo.svg'))
+            ->darkModeBrandLogo(asset('brand/logo-dark.svg'))
+            ->brandLogoHeight('1.75rem')
+            ->favicon(asset('favicon.svg'))
             ->navigationGroups(['Animes', 'Games', 'Geral'])
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::hex('#2F5BEA'),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

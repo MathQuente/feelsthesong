@@ -1,4 +1,4 @@
-# GuessTheAudio
+# FeelsTheSong
 
 Adivinhe a música por trechos do iTunes: diário, infinito e salas com outros jogadores.
 

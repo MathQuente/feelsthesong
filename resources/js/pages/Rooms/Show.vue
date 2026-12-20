@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
+import BrandBar from '@/components/BrandBar.vue';
 import AttemptTracker from '@/components/game/AttemptTracker.vue';
 import AudioPlayer from '@/components/game/AudioPlayer.vue';
 import Celebration from '@/components/game/Celebration.vue';
@@ -112,7 +113,9 @@ const summary = computed(() => {
     />
 
     <main class="flex min-h-screen flex-col items-center bg-page p-6 text-ink">
-        <div class="w-full max-w-md space-y-5 py-12">
+        <div class="w-full max-w-md space-y-5 pb-12">
+            <BrandBar />
+
             <div
                 v-if="!found || gone || state?.removed"
                 class="space-y-3 py-16 text-center"

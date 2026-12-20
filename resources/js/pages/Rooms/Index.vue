@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+import BrandBar from '@/components/BrandBar.vue';
 import PlaySwitch from '@/components/game/PlaySwitch.vue';
 import CreateRoomForm from '@/components/room/CreateRoomForm.vue';
 import NicknameLine from '@/components/room/NicknameLine.vue';
@@ -92,7 +93,9 @@ function rename(next: string) {
     <Head title="Salas" />
 
     <main class="flex min-h-screen flex-col items-center bg-page p-6 text-ink">
-        <div class="w-full max-w-md space-y-6 py-12">
+        <div class="w-full max-w-md space-y-6 pb-12">
+            <BrandBar />
+
             <template v-if="creating">
                 <button
                     type="button"

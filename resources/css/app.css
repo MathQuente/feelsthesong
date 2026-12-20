@@ -21,6 +21,8 @@
     --bad: #dc2626;
     --good: #16a34a;
     --warn: #ca8a04;
+    --brand: #2f5bea;
+    --on-brand: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -34,6 +36,8 @@
         --bad: #f87171;
         --good: #4ade80;
         --warn: #facc15;
+        --brand: #7c9bff;
+        --on-brand: #0a0a0a;
     }
 }
 
@@ -48,6 +52,8 @@
     --color-bad: var(--bad);
     --color-good: var(--good);
     --color-warn: var(--warn);
+    --color-brand: var(--brand);
+    --color-on-brand: var(--on-brand);
 }
 
 .perfect {

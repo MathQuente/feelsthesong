@@ -18,7 +18,7 @@ const manual = ref('');
 
 async function share() {
     const text = [
-        `GuessTheAudio ${MODES[props.category].label} #${props.number}`,
+        `FeelsTheSong ${MODES[props.category].label} #${props.number}`,
         props.won
             ? `Acertei na ${props.misses + 1}ª de ${MAX_ATTEMPTS} tentativas`
             : 'Não acertei desta vez',

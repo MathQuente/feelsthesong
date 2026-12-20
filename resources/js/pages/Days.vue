@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
+import BrandBar from '@/components/BrandBar.vue';
 import ModeSwitch from '@/components/game/ModeSwitch.vue';
 import { savedResult } from '@/composables/useGameState';
 import { MODES } from '@/lib/modes';
@@ -106,7 +107,9 @@ const month = computed(() => {
     <Head title="Dias anteriores" />
 
     <main class="flex min-h-screen flex-col items-center bg-page p-5 text-ink">
-        <div class="w-full max-w-xl space-y-6 py-8">
+        <div class="w-full max-w-xl space-y-6 pb-8">
+            <BrandBar />
+
             <Link :href="MODES[category].path" class="text-sm text-muted">
                 ← Voltar ao jogo de hoje
             </Link>
