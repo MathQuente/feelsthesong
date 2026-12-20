@@ -170,7 +170,11 @@ const noData = computed(() =>
 </script>
 
 <template>
-    <button type="button" class="cursor-pointer" @click="open">
+    <button
+        type="button"
+        class="cursor-pointer hover:underline hover:underline-offset-4"
+        @click="open"
+    >
         Estatísticas
     </button>
 

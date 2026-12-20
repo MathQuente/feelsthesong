@@ -153,7 +153,7 @@ function onKeydown(event: KeyboardEvent) {
         <button
             type="submit"
             :disabled="busy || guess.trim() === ''"
-            class="cursor-pointer rounded bg-ink px-4 py-2 text-sm text-page disabled:cursor-not-allowed disabled:opacity-40"
+            class="cursor-pointer rounded bg-ink px-4 py-2 text-sm text-page transition-opacity enabled:hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40"
         >
             Enviar
         </button>
