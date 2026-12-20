@@ -5,7 +5,7 @@
         aria-hidden="true"
         class="h-[30px] w-auto"
     >
-        <g class="fill-brand" transform="translate(-16 0)">
+        <g class="brand-bars fill-brand" transform="translate(-16 0)">
             <rect x="16" y="108" width="16" height="40" rx="8" />
             <rect x="42" y="90" width="16" height="76" rx="8" />
             <rect x="68" y="66" width="16" height="124" rx="8" />

@@ -48,12 +48,104 @@
     --color-line: var(--line);
     --color-ink: var(--ink);
     --color-muted: var(--muted);
+    --color-hero-muted: color-mix(in oklab, var(--muted), var(--ink) 20%);
     --color-control: var(--control);
     --color-bad: var(--bad);
     --color-good: var(--good);
     --color-warn: var(--warn);
     --color-brand: var(--brand);
     --color-on-brand: var(--on-brand);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .brand-bars > rect {
+        transform-box: fill-box;
+        transform-origin: center;
+    }
+
+    .brand-link:hover .brand-bars > rect {
+        animation: brand-wave 0.9s ease-in-out infinite;
+    }
+
+    .brand-link:hover .brand-bars > rect:nth-child(2) {
+        animation-delay: 0.08s;
+    }
+    .brand-link:hover .brand-bars > rect:nth-child(3) {
+        animation-delay: 0.16s;
+    }
+    .brand-link:hover .brand-bars > rect:nth-child(4) {
+        animation-delay: 0.24s;
+    }
+    .brand-link:hover .brand-bars > rect:nth-child(5) {
+        animation-delay: 0.32s;
+    }
+    .brand-link:hover .brand-bars > circle {
+        animation: brand-dot 0.9s ease-in-out 0.32s infinite;
+    }
+    .brand-link:hover .brand-bars > rect:nth-child(7) {
+        animation-delay: 0.32s;
+    }
+    .brand-link:hover .brand-bars > rect:nth-child(8) {
+        animation-delay: 0.4s;
+    }
+    .brand-link:hover .brand-bars > rect:nth-child(9) {
+        animation-delay: 0.48s;
+    }
+    .brand-link:hover .brand-bars > rect:nth-child(10) {
+        animation-delay: 0.56s;
+    }
+
+    @keyframes brand-dot {
+        0%,
+        100% {
+            transform: translateY(0);
+        }
+        50% {
+            transform: translateY(-39.6px);
+        }
+    }
+
+    @keyframes brand-wave {
+        0%,
+        100% {
+            transform: scaleY(1);
+        }
+        50% {
+            transform: scaleY(0.45);
+        }
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .hero-wave > span {
+        animation: hero-wave 4s ease-in-out infinite;
+    }
+
+    @keyframes hero-wave {
+        0%,
+        100% {
+            transform: scaleY(1);
+        }
+        50% {
+            transform: scaleY(0.55);
+        }
+    }
+}
+
+.hero-wave {
+    mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        black 25%,
+        black 75%,
+        transparent 100%
+    );
+}
+
+@media (min-width: 96rem) {
+    html {
+        font-size: 112.5%;
+    }
 }
 
 .perfect {
