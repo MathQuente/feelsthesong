@@ -29,6 +29,14 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 5
+    ignore:
+      # eslint-plugin-import only supports up to ESLint 9, so npm cannot install ESLint 10.
+      - dependency-name: "eslint"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "@eslint/js"
+        update-types:
+          - "version-update:semver-major"
     groups:
       npm:
         update-types:
