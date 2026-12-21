@@ -100,3 +100,11 @@ it('logs the sign in and the sign out of an admin by id', function () {
     Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context) => $message === 'admin.login' && $context['user_id'] === $user->id && ! isset($context['email']))->once();
     Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context) => $message === 'admin.logout' && $context['user_id'] === $user->id)->once();
 });
+
+it('logs a sign out that has no user without failing', function () {
+    Log::spy();
+
+    event(new Logout('web', null));
+
+    Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context) => $message === 'admin.logout' && $context['user_id'] === null)->once();
+});

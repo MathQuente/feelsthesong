@@ -5,6 +5,7 @@ namespace App\Listeners;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -16,19 +17,23 @@ class LogAdminAuthentication
     public function handle(Login|Failed|Logout $event): void
     {
         if ($event instanceof Failed) {
-            Log::warning('admin.login_failed', $this->context($event->user?->getAuthIdentifier()) + [
+            Log::warning('admin.login_failed', $this->context($event->user) + [
                 'email_hash' => $event->user ? null : substr(hash('sha256', (string) ($event->credentials['email'] ?? '')), 0, 12),
             ]);
 
             return;
         }
 
-        Log::info($event instanceof Login ? 'admin.login' : 'admin.logout', $this->context($event->user->getAuthIdentifier()));
+        Log::info($event instanceof Login ? 'admin.login' : 'admin.logout', $this->context($event->user));
     }
 
-    /** @return array{user_id: mixed, ip: string|null} */
-    private function context(mixed $userId): array
+    /**
+     * A logout can reach the event without a resolved user, e.g. a session that already expired.
+     *
+     * @return array{user_id: mixed, ip: string|null}
+     */
+    private function context(?Authenticatable $user): array
     {
-        return ['user_id' => $userId, 'ip' => request()->ip()];
+        return ['user_id' => $user?->getAuthIdentifier(), 'ip' => request()->ip()];
     }
 }
