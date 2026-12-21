@@ -2,6 +2,10 @@
 import type { Song } from '@/types/game';
 
 defineProps<{ song: Song }>();
+
+// Empty parts are dropped, so a missing year leaves no dangling divider.
+const parts = (...items: (string | number | null | undefined)[]) =>
+    items.filter((item) => item !== null && item !== undefined && item !== '');
 </script>
 
 <template>
@@ -16,7 +20,20 @@ defineProps<{ song: Song }>();
             <template v-if="song.category === 'games'">
                 <p class="text-base font-semibold text-ink">{{ song.work }}</p>
                 <p class="text-ink">{{ song.title }} — {{ song.artist }}</p>
-                <p>{{ song.year }} · {{ song.genre }}</p>
+                <p>
+                    <template
+                        v-for="(part, index) in parts(song.year, song.genre)"
+                        :key="index"
+                        ><span :class="{ 'whitespace-nowrap': index }"
+                            ><span
+                                v-if="index"
+                                aria-hidden="true"
+                                class="mx-1.5 text-muted/50"
+                                >–</span
+                            >{{ part }}</span
+                        ></template
+                    >
+                </p>
                 <p>{{ song.platforms }}</p>
                 <p>{{ song.developer }}</p>
             </template>
@@ -25,16 +42,45 @@ defineProps<{ song: Song }>();
                 <p v-if="song.opening" class="text-ink">{{ song.opening }}</p>
                 <p>{{ song.title }} — {{ song.artist }}</p>
                 <p>
-                    {{ song.year }} · {{ song.genre }} · {{ song.status }} ·
-                    {{ song.episodes }} episódios
+                    <template
+                        v-for="(part, index) in parts(
+                            song.year,
+                            song.genre,
+                            song.status,
+                            `${song.episodes} episódios`,
+                        )"
+                        :key="index"
+                        ><span :class="{ 'whitespace-nowrap': index }"
+                            ><span
+                                v-if="index"
+                                aria-hidden="true"
+                                class="mx-1.5 text-muted/50"
+                                >–</span
+                            >{{ part }}</span
+                        ></template
+                    >
                 </p>
             </template>
             <template v-else>
                 <p class="text-base font-semibold text-ink">{{ song.title }}</p>
                 <p>{{ song.artist }}</p>
                 <p>
-                    {{ song.album }} · {{ song.genre
-                    }}<template v-if="song.year"> · {{ song.year }}</template>
+                    <template
+                        v-for="(part, index) in parts(
+                            song.album,
+                            song.genre,
+                            song.year,
+                        )"
+                        :key="index"
+                        ><span :class="{ 'whitespace-nowrap': index }"
+                            ><span
+                                v-if="index"
+                                aria-hidden="true"
+                                class="mx-1.5 text-muted/50"
+                                >–</span
+                            >{{ part }}</span
+                        ></template
+                    >
                 </p>
             </template>
         </div>
