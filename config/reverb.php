@@ -87,12 +87,14 @@ return [
                 'allowed_origins' => ReverbOrigins::from((string) env('REVERB_ALLOWED_ORIGINS'), (string) env('APP_URL'), env('APP_ENV', 'production') === 'production'),
                 'ping_interval' => env('REVERB_APP_PING_INTERVAL', 60),
                 'activity_timeout' => env('REVERB_APP_ACTIVITY_TIMEOUT', 30),
-                'max_connections' => env('REVERB_APP_MAX_CONNECTIONS'),
+                // One per open tab of a room. Past the limit a tab only polls; 0 removes it.
+                'max_connections' => ((int) (filled($max = env('REVERB_APP_MAX_CONNECTIONS')) ? $max : 500)) ?: null,
                 'max_message_size' => env('REVERB_APP_MAX_MESSAGE_SIZE', 10_000),
                 'max_channels_per_connection' => env('REVERB_APP_MAX_CHANNELS_PER_CONNECTION', 1000),
-                'accept_client_events_from' => env('REVERB_APP_ACCEPT_CLIENT_EVENTS_FROM', 'members'),
+                'accept_client_events_from' => env('REVERB_APP_ACCEPT_CLIENT_EVENTS_FROM', 'none'),
                 'rate_limiting' => [
-                    'enabled' => env('REVERB_APP_RATE_LIMITING_ENABLED', false),
+                    // Anything but an explicit off keeps it on, an empty variable included.
+                    'enabled' => ! in_array(env('REVERB_APP_RATE_LIMITING_ENABLED'), [false, '0'], true),
                     'max_attempts' => env('REVERB_APP_RATE_LIMIT_MAX_ATTEMPTS', 60),
                     'decay_seconds' => env('REVERB_APP_RATE_LIMIT_DECAY_SECONDS', 60),
                     'terminate_on_limit' => env('REVERB_APP_RATE_LIMIT_TERMINATE', false),
