@@ -106,6 +106,7 @@ const limit = computed(() =>
             <template v-if="!restoring">
                 <AudioPlayer
                     :url="challenge.preview_url"
+                    :start="challenge.preview_start"
                     :limit="limit"
                     :finished="status !== 'playing'"
                     :song="song"

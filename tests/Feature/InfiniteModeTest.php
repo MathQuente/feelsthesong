@@ -27,7 +27,7 @@ it('draws a playable song of the mode behind a token that hides it', function ()
     $round = $this->getJson('/infinite/next?category=geral')->assertOk()->json();
 
     expect($round['preview_url'])->toBe('https://example.com/1.m4a')
-        ->and(array_keys($round))->toBe(['token', 'preview_url'])
+        ->and(array_keys($round))->toBe(['token', 'preview_url', 'preview_start'])
         ->and(strlen($round['token']))->toBeGreaterThan(40);
 });
 

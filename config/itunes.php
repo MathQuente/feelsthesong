@@ -20,7 +20,7 @@ return [
             'Ludmilla', 'Sandy e Junior', 'Ana Vilela', 'Marina Sena', 'Priscilla Alcantara',
             'Vanessa da Mata', 'Wanessa Camargo', 'Tiago Iorc', 'Lucas Lucco', 'Giulia Be',
             'Gabriel Diniz', 'Baco Exu do Blues', 'Liniker', 'Restart', 'Cassia Eller',
-            'Roupa Nova', 'Biquini Cavadao', 'Nenhum de Nos',
+            'Roupa Nova', 'Biquini Cavadao', 'Nenhum de Nos', 'Avril Lavigne',
         ],
 
         'Rock' => [
@@ -37,7 +37,7 @@ return [
             'Los Hermanos', 'Raimundos', 'Pitty', 'Barao Vermelho', 'Engenheiros do Hawaii',
             'Ultraje a Rigor', 'Paralamas do Sucesso', 'Jota Quest', 'Kid Abelha', 'Detonautas',
             'RPM', 'Raul Seixas', 'Mutantes', 'Secos e Molhados', 'Angra',
-            'Sepultura', 'Ratos de Porao', 'Chico Science e Nacao Zumbi', 'Frejat', 'Cassia Eller',
+            'Dire Straits', 'Sepultura', 'Ratos de Porao', 'Chico Science e Nacao Zumbi', 'Frejat', 'Cassia Eller',
         ],
 
         'MPB' => [
@@ -71,6 +71,7 @@ return [
             'GOT7', 'Monsta X', 'Shinee', 'Super Junior', 'Girls Generation',
             '2NE1', 'Big Bang', 'Psy', 'iKON', 'Winner',
             'Mamamoo', 'Oh My Girl', 'GFriend', 'Le Sserafim', 'Treasure', '(G)I-DLE',
+            'ILLIT', 'Hearts2Hearts', 'LISA', 'JENNIE', 'NAYEON', 'CHUU', 'YUQI', 'MINNIE',
         ],
 
         'Forró' => [

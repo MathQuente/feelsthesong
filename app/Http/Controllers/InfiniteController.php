@@ -61,6 +61,7 @@ class InfiniteController extends Controller
             // Encrypted: the search results carry ids next to titles, so a bare id would be the answer.
             'token' => Crypt::encryptString(self::TOKEN_PREFIX.$song->id),
             'preview_url' => $song->preview_url,
+            'preview_start' => $song->previewStart(),
         ]);
     }
 

@@ -18,3 +18,12 @@ it('drops the article from the song side too', function () {
     expect($song->sharesArtistWith('Outra — Weeknd'))->toBeTrue()
         ->and($song->sharesArtistWith('Outra — Os Barões da Pisadinha'))->toBeFalse();
 });
+
+it('starts gospel songs 15 seconds in', function (string $genre, int $start) {
+    expect((new Song(['genre' => $genre]))->previewStart())->toBe($start);
+})->with([
+    'christian' => ['Christian', 15],
+    'gospel' => ['Gospel', 15],
+    'ccm' => ['CCM', 15],
+    'rock' => ['Rock', 0],
+]);

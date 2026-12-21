@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import SongCard from '@/components/game/SongCard.vue';
-import { useSnippetPlayer } from '@/composables/useSnippetPlayer';
+import {
+    PREVIEW_LENGTH,
+    useSnippetPlayer,
+} from '@/composables/useSnippetPlayer';
 import type { Song } from '@/types/game';
-
-const PREVIEW_LENGTH = 30;
 
 const props = defineProps<{
     url: string;
     limit: number;
     finished: boolean;
+    /** Seconds of the preview to skip, for songs with a long intro. */
+    start?: number;
     /** Known once the round ends: the player becomes the result card. */
     song?: Song | null;
 }>();
@@ -18,6 +21,7 @@ const { volume, position, isPlaying, state, toggle, seek, retry } =
         () => props.url,
         () => props.limit,
         () => props.finished,
+        () => props.start ?? 0,
     );
 
 const clock = (seconds: number) =>
@@ -55,7 +59,7 @@ const clock = (seconds: number) =>
                     <input
                         type="range"
                         min="0"
-                        :max="PREVIEW_LENGTH"
+                        :max="PREVIEW_LENGTH - (start ?? 0)"
                         step="0.01"
                         :value="position"
                         aria-label="Posição do áudio"

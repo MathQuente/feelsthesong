@@ -19,6 +19,7 @@ export interface Song {
 export interface DailyChallenge {
     id: number;
     preview_url: string;
+    preview_start: number;
     date: string;
 }
 
@@ -90,6 +91,7 @@ export interface RoomState {
         ends_at: number;
         next_at: number | null;
         preview_url: string | null;
+        preview_start: number;
         me:
             | (Omit<RoundState, 'song'> & {
                   guesses: Guess[];

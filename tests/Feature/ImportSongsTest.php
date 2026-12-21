@@ -38,6 +38,8 @@ it('does not import instrumental, karaoke or remixed versions', function (string
     'rmx' => 'Kiss Me More (Dj Joe RMX)',
     'sped up' => 'Kiss Me More (Sped Up)',
     'slowed' => 'Kiss Me More (Slowed + Reverb)',
+    'playback' => 'Kiss Me More (Playback)',
+    'playback with dash' => 'Kiss Me More - Playback',
 ]);
 
 it('keeps titles that only look similar', function () {
