@@ -78,8 +78,8 @@ class SongsTable
 
                         return match (true) {
                             $days === 0 => 'A música sai da busca e da agenda.',
-                            $days === 1 => 'O dia futuro desta música será liberado. Depois, Gerar agenda preenche o buraco.',
-                            default => "Os {$days} dias futuros desta música serão liberados. Depois, Gerar agenda preenche o buraco.",
+                            $days === 1 => 'O dia futuro desta música passa para outra música ainda sem dia. Sem nenhuma sobrando, o dia fica livre.',
+                            default => "Os {$days} dias futuros desta música passam para outras músicas ainda sem dia. Os que ficarem sem substituta ficam livres.",
                         };
                     })
                     ->action(function (Song $record) {
@@ -102,7 +102,7 @@ class SongsTable
                         ->label('Desativar')
                         ->icon(Heroicon::OutlinedEyeSlash)
                         ->requiresConfirmation()
-                        ->modalDescription('As músicas saem da busca e da agenda, e os dias futuros delas são liberados.')
+                        ->modalDescription('As músicas saem da busca e da agenda, e os dias futuros delas passam para outras músicas ainda sem dia.')
                         ->action(function (Collection $records) {
                             $records->each->update(['active' => false]);
                             Notification::make()->success()->title("{$records->count()} músicas desativadas.")->send();
