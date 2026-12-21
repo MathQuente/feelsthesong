@@ -8,8 +8,11 @@ use App\Http\Controllers\RoomController;
 use App\Http\Controllers\SongSearchController;
 use App\Models\DailyChallenge;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
-Route::inertia('/', 'Welcome')->name('home');
+Route::get('/', fn () => Inertia::render('Welcome', [
+    'challengeCount' => DailyChallenge::where('category', DailyChallenge::GENERAL)->whereDate('date', '<=', today())->count(),
+]))->name('home');
 Route::get('/play/dias', DailyChallengeDaysController::class)->name('days');
 Route::get('/play/animes/dias', DailyChallengeDaysController::class)->defaults('category', 'animes')->name('days.animes');
 Route::get('/play/games/dias', DailyChallengeDaysController::class)->defaults('category', 'games')->name('days.games');

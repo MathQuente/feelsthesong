@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
+import BrandBar from '@/components/BrandBar.vue';
 import ModeSwitch from '@/components/game/ModeSwitch.vue';
 import { savedResult } from '@/composables/useGameState';
 import { MODES } from '@/lib/modes';
@@ -106,7 +107,9 @@ const month = computed(() => {
     <Head title="Dias anteriores" />
 
     <main class="flex min-h-screen flex-col items-center bg-page p-5 text-ink">
-        <div class="w-full max-w-xl space-y-6 py-8">
+        <div class="w-full max-w-xl space-y-6 pb-8 2xl:max-w-2xl">
+            <BrandBar />
+
             <Link :href="MODES[category].path" class="text-sm text-muted">
                 ← Voltar ao jogo de hoje
             </Link>
@@ -135,24 +138,46 @@ const month = computed(() => {
                 <div class="flex items-center justify-between">
                     <button
                         type="button"
-                        class="cursor-pointer rounded-md border border-line px-3 py-1.5 disabled:cursor-default disabled:opacity-30"
+                        class="flex size-11 cursor-pointer items-center justify-center rounded-lg border border-line text-ink transition-colors hover:border-control hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default disabled:text-muted disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-transparent"
                         :disabled="index === 0"
                         aria-label="Mês anterior"
                         @click="index--"
                     >
-                        ‹
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            class="size-5"
+                        >
+                            <path d="m15 18-6-6 6-6" />
+                        </svg>
                     </button>
                     <h2 class="text-lg font-semibold" aria-live="polite">
                         {{ month.title }}
                     </h2>
                     <button
                         type="button"
-                        class="cursor-pointer rounded-md border border-line px-3 py-1.5 disabled:cursor-default disabled:opacity-30"
+                        class="flex size-11 cursor-pointer items-center justify-center rounded-lg border border-line text-ink transition-colors hover:border-control hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default disabled:text-muted disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-transparent"
                         :disabled="index === months.length - 1"
                         aria-label="Próximo mês"
                         @click="index++"
                     >
-                        ›
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            class="size-5"
+                        >
+                            <path d="m9 18 6-6-6-6" />
+                        </svg>
                     </button>
                 </div>
 

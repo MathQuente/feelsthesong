@@ -66,7 +66,7 @@ function tone(index: number) {
         <button
             v-if="status === 'playing'"
             type="button"
-            class="h-10 w-full cursor-pointer rounded border border-line px-4 text-sm sm:w-auto"
+            class="h-10 w-full cursor-pointer rounded border border-line px-4 text-sm transition-colors hover:border-control hover:bg-raised sm:w-auto"
             @click="$emit('skip')"
         >
             Pular

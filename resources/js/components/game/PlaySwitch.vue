@@ -42,8 +42,12 @@ const options = computed(() => [
             v-for="option in options"
             :key="option.label"
             :href="option.href"
-            class="rounded-full px-3.5 py-1.5"
-            :class="option.on ? 'bg-ink font-semibold text-page' : 'text-muted'"
+            class="rounded-full px-3.5 py-1.5 transition-colors"
+            :class="
+                option.on
+                    ? 'bg-ink font-semibold text-page'
+                    : 'text-muted hover:bg-raised hover:text-ink'
+            "
             :aria-current="option.on ? 'page' : undefined"
         >
             {{ option.label }}
