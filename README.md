@@ -19,6 +19,8 @@ Para jogar de outro aparelho na mesma rede, use `php artisan serve --host=0.0.0.
 
 Em produção o Reverb só aceita o host de `APP_URL`. Se o site for aberto por outro host (domínio próprio e `*.onrender.com`, por exemplo), liste todos em `REVERB_ALLOWED_ORIGINS`, ou o tempo real cai em silêncio para a atualização de 5 segundos. Os valores de produção do `.env.example` ficam comentados no fim do arquivo.
 
+Cada processo do Reverb aceita até 500 conexões simultâneas (uma por aba numa sala) e 60 mensagens por minuto em cada uma, e recusa eventos enviados pelo cliente. Acima do limite, a aba se atualiza só pela consulta periódica até ser recarregada. Ajuste com `REVERB_APP_MAX_CONNECTIONS` (`0` remove o limite) e reinicie o Reverb.
+
 ## Verificações
 
 ```bash
