@@ -7,6 +7,7 @@ use App\Models\Song;
 use App\Support\GenreGroups;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class SongSearchController extends Controller
 {
@@ -38,9 +39,14 @@ class SongSearchController extends Controller
             ]);
         }
 
+        // The same song often comes on a few compilations: it is one answer.
+        $songs = $matches->orderBy('title')->orderBy('id')->get()->unique(
+            fn (Song $song) => Str::lower($song->title.'|'.$song->artist),
+        )->values();
+
         return response()->json([
-            'total' => $matches->count(),
-            'results' => $matches->orderBy('title')->limit(50)->get(),
+            'total' => $songs->count(),
+            'results' => $songs->take(50),
         ]);
     }
 }

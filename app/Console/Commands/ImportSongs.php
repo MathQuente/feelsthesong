@@ -79,6 +79,13 @@ class ImportSongs extends Command
                 continue;
             }
 
+            // The same song comes on every compilation; one copy is one answer.
+            $known = Song::where('title', $track['trackName'])->where('artist', $track['artistName'])->where('itunes_id', '!=', $track['trackId'])->exists();
+
+            if ($known) {
+                continue;
+            }
+
             Song::updateOrCreate(
                 ['itunes_id' => $track['trackId']],
                 [

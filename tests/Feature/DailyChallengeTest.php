@@ -291,3 +291,13 @@ it('keeps the artist out of the album hint', function (string $artist, string $a
     'followed by more words' => ['Farol', 'Janelas - Farol Ao Vivo', 'Janelas - Farol Ao Vivo'],
     'in the middle of a name' => ['Farol', 'Janelas Farol - Ao Vivo', 'Janelas Farol - Ao Vivo'],
 ]);
+
+it('lists a song once when it comes on several albums', function () {
+    makeSong(1, 'Maré Alta');
+    makeSong(2, 'Maré Alta')->update(['album' => 'Os Maiores Sucessos']);
+    makeSong(3, 'Maré Baixa');
+
+    $this->getJson('/songs/search?q=mar')
+        ->assertJsonPath('total', 2)
+        ->assertJsonCount(2, 'results');
+});
