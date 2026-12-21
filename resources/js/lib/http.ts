@@ -9,6 +9,11 @@ export class RequestError extends Error {
 
 const UNREACHABLE = 'Não foi possível falar com o servidor.';
 
+const EXPLAINED: Record<number, string> = {
+    419: 'A sessão expirou. Recarregue a página.',
+    429: 'Muitas tentativas seguidas. Espere um pouco.',
+};
+
 /** What to tell the player about a request that failed. */
 export const errorMessage = (failure: unknown) =>
     failure instanceof RequestError ? failure.message : UNREACHABLE;
@@ -38,9 +43,8 @@ export async function request<T>(url: string, body?: object): Promise<T> {
 
         throw new RequestError(
             (errors && Object.values(errors)[0]?.[0]) ||
-                (response.status === 429
-                    ? 'Muitas tentativas seguidas. Espere um pouco.'
-                    : UNREACHABLE),
+                EXPLAINED[response.status] ||
+                UNREACHABLE,
             response.status,
         );
     }

@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\ReverbOrigins;
+
 return [
 
     /*
@@ -82,7 +84,7 @@ return [
                     'scheme' => env('REVERB_SCHEME', 'https'),
                     'useTLS' => env('REVERB_SCHEME', 'https') === 'https',
                 ],
-                'allowed_origins' => ['*'],
+                'allowed_origins' => ReverbOrigins::from((string) env('REVERB_ALLOWED_ORIGINS'), (string) env('APP_URL'), env('APP_ENV', 'production') === 'production'),
                 'ping_interval' => env('REVERB_APP_PING_INTERVAL', 60),
                 'activity_timeout' => env('REVERB_APP_ACTIVITY_TIMEOUT', 30),
                 'max_connections' => env('REVERB_APP_MAX_CONNECTIONS'),
