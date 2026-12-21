@@ -49,6 +49,7 @@ watch(guess, (value) => {
     timeout = setTimeout(async () => {
         const response = await fetch(
             `/songs/search?category=${props.category}&q=${encodeURIComponent(query)}${props.genre ? `&genero=${props.genre.key}` : ''}`,
+            { headers: { Accept: 'application/json' } },
         );
 
         if (!response.ok || current !== latest) {

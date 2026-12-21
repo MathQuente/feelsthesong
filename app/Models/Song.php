@@ -86,6 +86,36 @@ class Song extends Model
             || (Str::contains($guess, ' — ') && Str::beforeLast($guess, ' — ') === $title);
     }
 
+    /**
+     * The searchable columns, as SQL for SQLite-like engines and for Postgres. Written out in full
+     * because a raw clause may only be built from literals; ESCAPE is explicit since SQLite has
+     * no default escape character.
+     */
+    private const MATCHABLE = [
+        'title' => ['"title" LIKE ? ESCAPE \'\\\'', '"title"::text ILIKE ? ESCAPE \'\\\''],
+        'artist' => ['"artist" LIKE ? ESCAPE \'\\\'', '"artist"::text ILIKE ? ESCAPE \'\\\''],
+        'work' => ['"work" LIKE ? ESCAPE \'\\\'', '"work"::text ILIKE ? ESCAPE \'\\\''],
+        'work_aliases' => ['"work_aliases" LIKE ? ESCAPE \'\\\'', '"work_aliases"::text ILIKE ? ESCAPE \'\\\''],
+    ];
+
+    /**
+     * Songs where any column contains the term, ignoring case. `%`, `_` and `\` in the term are literal.
+     *
+     * @param  Builder<Song>  $query
+     * @param  list<'title'|'artist'|'work'|'work_aliases'>  $columns
+     */
+    public function scopeMatching(Builder $query, array $columns, string $term): void
+    {
+        $pattern = '%'.addcslashes($term, '%_\\').'%';
+        $postgres = $query->getModel()->getConnection()->getDriverName() === 'pgsql';
+
+        $query->where(function (Builder $matches) use ($columns, $pattern, $postgres) {
+            foreach ($columns as $column) {
+                $matches->orWhereRaw(self::MATCHABLE[$column][$postgres ? 1 : 0], [$pattern]);
+            }
+        });
+    }
+
     /** Whether the game would use this song, or it is missing information. */
     public function isPlayable(): bool
     {

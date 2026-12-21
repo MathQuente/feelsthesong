@@ -22,25 +22,25 @@ Route::get('/play/estatisticas/dias', fn () => response()->json([
 Route::get('/play/infinito', [InfiniteController::class, 'show'])->name('infinite');
 Route::get('/play/animes/infinito', [InfiniteController::class, 'show'])->defaults('category', 'animes')->name('infinite.animes');
 Route::get('/play/games/infinito', [InfiniteController::class, 'show'])->defaults('category', 'games')->name('infinite.games');
-Route::get('/infinite/next', [InfiniteController::class, 'next'])->name('infinite.next');
-Route::get('/infinite/state', [InfiniteController::class, 'state'])->name('infinite.state');
+Route::get('/infinite/next', [InfiniteController::class, 'next'])->middleware('throttle:infinite-next')->name('infinite.next');
+Route::get('/infinite/state', [InfiniteController::class, 'state'])->middleware('throttle:judge')->name('infinite.state');
 Route::get('/play/games', DailyChallengeController::class)->defaults('category', 'games')->name('daily-challenge.games');
 Route::get('/play/animes', DailyChallengeController::class)->defaults('category', 'animes')->name('daily-challenge.animes');
 Route::get('/play/{dailyChallenge?}', DailyChallengeController::class)->name('daily-challenge');
-Route::get('/play/{dailyChallenge}/state', DailyChallengeStateController::class)->name('daily-challenge.state');
-Route::get('/songs/search', SongSearchController::class)->name('songs.search');
+Route::get('/play/{dailyChallenge}/state', DailyChallengeStateController::class)->middleware('throttle:judge')->name('daily-challenge.state');
+Route::get('/songs/search', SongSearchController::class)->middleware('throttle:search')->name('songs.search');
 
-Route::get('/salas', [RoomController::class, 'index'])->name('rooms');
+Route::get('/salas', [RoomController::class, 'index'])->middleware('throttle:rooms-list')->name('rooms');
 Route::post('/salas', [RoomController::class, 'store'])->middleware('throttle:10,1,rooms-create')->name('rooms.store');
 Route::prefix('/salas/{code}')->where(['code' => '[A-Za-z0-9]{6}'])->group(function () {
     Route::get('/', [RoomController::class, 'show'])->middleware('throttle:60,1,rooms-show')->name('rooms.show');
     // High enough for eight players behind one address, low enough to make guessing codes useless.
     Route::get('/estado', [RoomController::class, 'state'])->middleware('throttle:600,1,rooms-state')->name('rooms.state');
     Route::post('/entrar', [RoomController::class, 'join'])->middleware('throttle:30,1,rooms-join')->name('rooms.join');
-    Route::post('/iniciar', [RoomController::class, 'start'])->name('rooms.start');
+    Route::post('/iniciar', [RoomController::class, 'start'])->middleware('throttle:rooms-action')->name('rooms.start');
     // Six guesses a round for eight players behind one address fit in this.
     Route::post('/palpite', [RoomController::class, 'guess'])->middleware('throttle:120,1,rooms-guess')->name('rooms.guess');
-    Route::post('/sair', [RoomController::class, 'leave'])->name('rooms.leave');
-    Route::post('/remover', [RoomController::class, 'kick'])->name('rooms.kick');
-    Route::post('/revanche', [RoomController::class, 'rematch'])->name('rooms.rematch');
+    Route::post('/sair', [RoomController::class, 'leave'])->middleware('throttle:rooms-action')->name('rooms.leave');
+    Route::post('/remover', [RoomController::class, 'kick'])->middleware('throttle:rooms-action')->name('rooms.kick');
+    Route::post('/revanche', [RoomController::class, 'rematch'])->middleware('throttle:rooms-action')->name('rooms.rematch');
 });

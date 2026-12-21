@@ -12,7 +12,7 @@ class SongSearchController extends Controller
 {
     public function __invoke(Request $request): JsonResponse
     {
-        $query = trim((string) $request->query('q', ''));
+        $query = trim($request->validate(['q' => ['nullable', 'string', 'max:200']])['q'] ?? '');
 
         if ($query === '') {
             return response()->json(['total' => 0, 'results' => []]);
@@ -26,7 +26,7 @@ class SongSearchController extends Controller
 
         $matches = Song::guessable($category)
             ->inGroup(GenreGroups::from($request, $category))
-            ->whereAny($columns, 'like', "%{$query}%")
+            ->matching($columns, $query)
             ->select('id', 'title', 'artist', 'work');
 
         if ($isWork) {
