@@ -53,3 +53,18 @@ it('keeps titles that only look similar', function () {
 
     expect(Song::count())->toBe(3);
 });
+
+it('does not import the same song again from another album', function () {
+    Song::create([
+        'itunes_id' => 1, 'title' => 'Kiss Me More', 'artist' => 'Doja Cat', 'album' => 'Planet Her', 'genre' => 'Pop',
+        'length' => 200, 'release_date' => '2021-06-25', 'preview_url' => 'https://example.com/preview.m4a',
+    ]);
+
+    $again = itunesTrack(2, 'Kiss Me More');
+    $again['collectionName'] = 'Greatest Hits';
+    Http::fake(['itunes.apple.com/*' => Http::response(['results' => [$again, itunesTrack(3, 'Say So')]])]);
+
+    $this->artisan('app:import-songs', ['artist' => 'Doja Cat'])->assertSuccessful();
+
+    expect(Song::pluck('itunes_id')->sort()->values()->all())->toBe([1, 3]);
+});
