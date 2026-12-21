@@ -133,7 +133,7 @@ const clock = (seconds: number) =>
             :href="song.apple_url"
             target="_blank"
             rel="noopener noreferrer"
-            class="block rounded-lg border border-line py-2 text-center text-sm"
+            class="block rounded-lg border border-line py-2 text-center text-sm transition-colors hover:border-control hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
             Ouvir na Apple Music
         </a>

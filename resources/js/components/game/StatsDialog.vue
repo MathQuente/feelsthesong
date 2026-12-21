@@ -189,7 +189,7 @@ const noData = computed(() =>
             <button
                 type="button"
                 aria-label="Fechar"
-                class="grid h-10 w-10 cursor-pointer place-items-center rounded-md border border-line"
+                class="grid h-10 w-10 cursor-pointer place-items-center rounded-md border border-line text-muted transition-colors hover:border-control hover:bg-raised hover:text-ink focus-visible:border-control focus-visible:text-ink"
                 @click="dialog?.close()"
             >
                 <svg

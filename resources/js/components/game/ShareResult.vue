@@ -38,7 +38,7 @@ async function share() {
     <div class="space-y-1.5">
         <button
             type="button"
-            class="w-full cursor-pointer rounded-md bg-ink py-3 font-semibold text-page"
+            class="w-full cursor-pointer rounded-md bg-ink py-3 font-semibold text-page transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             @click="share"
         >
             Compartilhar resultado
