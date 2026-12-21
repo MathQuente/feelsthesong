@@ -6,6 +6,7 @@ use App\Models\DailyChallenge;
 use App\Models\Room;
 use App\Models\RoomPlayer;
 use App\Support\GenreGroups;
+use App\Support\PageMeta;
 use App\Support\RoomEngine;
 use App\Support\RoomView;
 use App\Support\RoundJudge;
@@ -21,6 +22,8 @@ class RoomController extends Controller
 {
     private const PAGE = 20;
 
+    private const LAST_PAGE = 10;
+
     private const NICKNAME = ['required', 'string', 'min:2', 'max:20'];
 
     public function __construct(private readonly RoomEngine $engine, private readonly RoomView $view) {}
@@ -28,7 +31,8 @@ class RoomController extends Controller
     public function index(Request $request): Response
     {
         $theme = $request->string('tema')->value();
-        $limit = self::PAGE * max(1, min(10, $request->integer('pagina', 1)));
+        $page = max(1, min(self::LAST_PAGE, $request->integer('pagina', 1)));
+        $limit = self::PAGE * $page;
         $online = fn ($players) => $players->whereNull('left_at')->whereNull('kicked_at')
             ->where('last_seen_at', '>=', now()->subSeconds(RoomPlayer::ONLINE));
 
@@ -51,10 +55,10 @@ class RoomController extends Controller
                 'round' => $room->status === Room::PLAYING ? $room->current_round : null,
                 'players' => $room->seated->count(),
             ])->values(),
-            'more' => $rooms->count() > $limit,
+            'more' => $rooms->count() > $limit && $page < self::LAST_PAGE,
             'category' => in_array($theme, DailyChallenge::CATEGORIES, true) ? $theme : DailyChallenge::GENERAL,
             'genres' => GenreGroups::options(null),
-        ]);
+        ])->withViewData('meta', PageMeta::make('Salas', 'Crie uma sala e dispute com seus amigos quem adivinha primeiro.', 'sala'));
     }
 
     public function store(Request $request): JsonResponse
@@ -81,10 +85,12 @@ class RoomController extends Controller
 
     public function show(string $code): Response
     {
+        $room = Room::with('seated')->where('code', Str::upper($code))->first();
+
         return inertia('Rooms/Show', [
             'code' => Str::upper($code),
-            'found' => Room::where('code', Str::upper($code))->exists(),
-        ]);
+            'found' => $room !== null,
+        ])->withViewData('meta', PageMeta::room($room));
     }
 
     public function state(Request $request, string $code): JsonResponse

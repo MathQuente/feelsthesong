@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\DailyChallenge;
 use App\Models\Song;
 use App\Support\GenreGroups;
+use App\Support\PageMeta;
 use App\Support\RoundJudge;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
@@ -30,7 +31,7 @@ class InfiniteController extends Controller
             'category' => $category,
             'genre' => $genre,
             'genres' => $category === DailyChallenge::GENERAL ? GenreGroups::options($genre) : [],
-        ]);
+        ])->withViewData('meta', PageMeta::mode('Modo infinito', $category));
     }
 
     public function next(Request $request): JsonResponse

@@ -46,7 +46,7 @@ const clock = (seconds: number) =>
                     O áudio não carregou.
                     <button
                         type="button"
-                        class="ml-2 cursor-pointer text-ink underline"
+                        class="ml-2 btn-secondary text-ink"
                         @click="retry"
                     >
                         Tentar de novo

@@ -57,6 +57,14 @@
     --color-on-brand: var(--on-brand);
 }
 
+@utility btn-secondary {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-line px-4 text-sm transition-colors hover:border-control hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait disabled:opacity-40;
+}
+
+@utility btn-quiet {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md px-4 text-sm transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand;
+}
+
 @media (prefers-reduced-motion: no-preference) {
     .brand-bars > rect {
         transform-box: fill-box;

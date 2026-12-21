@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\DailyChallenge;
+use App\Support\PageMeta;
 use Illuminate\Http\Request;
 use Inertia\Response;
 
@@ -24,6 +25,7 @@ class DailyChallengeController extends Controller
 
         $previous = $days()->whereDate('date', '<', $date)->orderByDesc('date')->first();
         $next = $days()->whereDate('date', '>', $date)->whereDate('date', '<=', today())->orderBy('date')->first();
+        $number = $days()->whereDate('date', '<=', $date)->count();
 
         return inertia('Game', [
             // The song itself stays on the server until the round ends.
@@ -35,10 +37,12 @@ class DailyChallengeController extends Controller
             ],
             'today' => today()->toDateString(),
             'category' => $category,
-            'number' => $days()->whereDate('date', '<=', $date)->count(),
+            'number' => $number,
             'previousId' => $previous?->id,
             'nextId' => $next?->id,
             'nextResetAt' => today()->addDay()->toIso8601String(),
-        ]);
+        ])->withViewData('meta', $dailyChallenge
+            ? PageMeta::day($category, $number)
+            : PageMeta::mode('Desafio do dia', $category));
     }
 }

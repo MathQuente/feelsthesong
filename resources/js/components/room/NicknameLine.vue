@@ -41,10 +41,14 @@ function save() {
         </span>
         <button
             type="button"
-            class="min-h-11 cursor-pointer text-ink underline"
+            class="group flex min-h-11 shrink-0 cursor-pointer items-center focus-visible:outline-none"
             @click="edit"
         >
-            Alterar
+            <span
+                class="rounded-md border border-line px-2.5 py-0.5 text-xs text-ink transition-colors group-hover:border-control group-hover:bg-raised group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-brand"
+            >
+                Alterar
+            </span>
         </button>
     </p>
 </template>

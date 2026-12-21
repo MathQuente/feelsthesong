@@ -163,6 +163,8 @@ const limit = computed(() =>
                         :challenge-id="challenge.id"
                         :won="status === 'won'"
                         :misses="attempts"
+                        :guesses="guesses"
+                        :near="near"
                     />
                     <button
                         v-if="guesses.length"

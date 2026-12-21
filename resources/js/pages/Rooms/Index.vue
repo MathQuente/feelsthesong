@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import BrandBar from '@/components/BrandBar.vue';
 import PlaySwitch from '@/components/game/PlaySwitch.vue';
@@ -33,7 +33,11 @@ const nickname = ref('');
 const asking = ref<{ code: string; name: string } | null>(null);
 const typed = ref('');
 const error = ref('');
-const page = ref(1);
+const page = ref(
+    Number(new URL(usePage().url, 'http://local').searchParams.get('pagina')) ||
+        1,
+);
+const loading = ref(false);
 
 let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -80,7 +84,12 @@ function openByCode() {
 
 function showMore() {
     page.value++;
-    router.reload({ only: ['rooms', 'more'], data: { pagina: page.value } });
+    router.reload({
+        only: ['rooms', 'more'],
+        data: { pagina: page.value },
+        onStart: () => (loading.value = true),
+        onFinish: () => (loading.value = false),
+    });
 }
 
 function rename(next: string) {
@@ -99,7 +108,7 @@ function rename(next: string) {
             <template v-if="creating">
                 <button
                     type="button"
-                    class="min-h-11 cursor-pointer text-sm underline"
+                    class="-ml-4 btn-quiet self-start"
                     @click="creating = false"
                 >
                     Voltar
@@ -149,7 +158,7 @@ function rename(next: string) {
                     </button>
                     <button
                         type="button"
-                        class="min-h-11 w-full cursor-pointer text-sm underline"
+                        class="btn-quiet w-full"
                         @click="
                             asking = null;
                             error = '';
@@ -238,7 +247,8 @@ function rename(next: string) {
                     <button
                         v-if="more"
                         type="button"
-                        class="min-h-11 cursor-pointer text-sm underline"
+                        :disabled="loading"
+                        class="btn-secondary w-full"
                         @click="showMore"
                     >
                         Ver mais
@@ -246,7 +256,7 @@ function rename(next: string) {
                 </section>
 
                 <p class="text-center text-sm">
-                    <Link :href="MODES[props.category].path">
+                    <Link :href="MODES[props.category].path" class="btn-quiet">
                         Voltar ao jogo
                     </Link>
                 </p>
