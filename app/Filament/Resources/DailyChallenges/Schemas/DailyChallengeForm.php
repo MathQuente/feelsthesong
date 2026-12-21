@@ -24,10 +24,7 @@ class DailyChallengeForm
                 ->label('Música')
                 ->required()
                 ->searchable()
-                ->getSearchResultsUsing(fn (string $search): array => Song::playable($category)->whereDoesntHave('dailyChallenges')
-                    ->where(fn ($query) => $query->where('title', 'like', "%{$search}%")->orWhere('work', 'like', "%{$search}%")->orWhere('artist', 'like', "%{$search}%"))
-                    ->limit(50)->get()
-                    ->mapWithKeys(fn (Song $song) => [$song->id => self::label($song)])->all())
+                ->getSearchResultsUsing(fn (string $search): array => self::search($category, $search))
                 ->getOptionLabelUsing(fn ($value): ?string => ($song = Song::whereKey($value)->first()) ? self::label($song) : null)
                 ->rules([
                     fn (): Closure => function (string $attribute, mixed $value, Closure $fail) use ($category) {
@@ -40,6 +37,19 @@ class DailyChallengeForm
                 ->validationMessages(['unique' => 'Esta música já tem um dia marcado.'])
                 ->helperText('Só músicas completas deste modo, que ainda não têm dia.'),
         ])->columns(1);
+    }
+
+    /**
+     * Songs of the mode that still have no day, matching the title, work or artist.
+     *
+     * @return array<int, string>
+     */
+    public static function search(string $category, string $term): array
+    {
+        return Song::playable($category)->whereDoesntHave('dailyChallenges')
+            ->matching(['title', 'work', 'artist'], $term)
+            ->limit(50)->get()
+            ->mapWithKeys(fn (Song $song) => [$song->id => self::label($song)])->all();
     }
 
     public static function label(Song $song): string

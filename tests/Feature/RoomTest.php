@@ -6,6 +6,7 @@ use App\Models\Song;
 use App\Support\RoomEngine;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
@@ -361,6 +362,20 @@ it('lets only the host remove a player, who cannot return', function () {
 
     expect(roomState($code, 'bia')['removed'])->toBeTrue();
     joinRoom($code, 'bia')->assertForbidden();
+});
+
+it('logs who was removed without the nicknames', function () {
+    roomSong(1);
+    $code = openRoom();
+    joinRoom($code, 'bia');
+    $bia = roomState($code, 'bia')['me']['id'];
+    $ana = roomState($code, 'ana')['me']['id'];
+    Log::spy();
+
+    asPlayer('ana')->postJson("/salas/{$code}/remover", ['player' => $bia])->assertOk();
+
+    Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context) => $message === 'room.player_removed'
+        && $context === ['room' => $code, 'by' => $ana, 'player' => $bia])->once();
 });
 
 it('finishes after the last round and starts over with zeroed scores', function () {
