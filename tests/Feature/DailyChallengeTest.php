@@ -132,13 +132,17 @@ it('reorders only future days and spaces out genres', function () {
         ->and($future->take(6)->sliding(2)->every(fn ($pair) => $pair->unique()->count() === 2))->toBeTrue();
 });
 
-it('replaces only the generic Brazilian genre with the one of the artist', function (string $genre, string $artist, string $expected) {
+it('replaces only the generic Brazilian and Pop genres with the one of the artist', function (string $genre, string $artist, string $expected) {
     expect(GenreResolver::resolve($genre, $artist))->toBe($expected);
 })->with([
     ['Brazilian', 'Zeca Pagodinho & Alcione', 'Pagode'],
     ['Brazilian', 'Barões da Pisadinha', 'Forró'],
     ['Brazilian', 'Luiza Sem Cadastro', 'Brazilian'],
-    ['Pop', 'Zeca Pagodinho', 'Pop'],
+    ['Pop', 'Zeca Pagodinho', 'Pagode'],
+    ['Pop', 'Raul Seixas', 'Rock'],
+    ['Pop', 'Taylor Swift', 'Pop'],
+    ['Samba', 'Zeca Pagodinho', 'Samba'],
+    ['Alternative', 'Raul Seixas', 'Alternative'],
 ]);
 
 it('shows genres in Portuguese', function () {
