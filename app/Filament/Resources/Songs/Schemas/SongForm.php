@@ -86,7 +86,7 @@ class SongForm
                 TextInput::make('artist')
                     ->label($category === DailyChallenge::GAMES ? 'Compositor' : 'Artista')
                     ->required()
-                    ->maxLength(255),
+                    ->maxLength(1000),
                 TextInput::make('album')->label('Álbum')->required()->maxLength(255),
                 TextInput::make('genre')->label('Gênero do iTunes')->required()->maxLength(255),
                 TextInput::make('length')->label('Duração (s)')->required()->numeric()->minValue(1),

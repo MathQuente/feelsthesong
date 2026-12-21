@@ -21,6 +21,33 @@ Em produção o Reverb só aceita o host de `APP_URL`. Se o site for aberto por 
 
 Cada processo do Reverb aceita até 500 conexões simultâneas (uma por aba numa sala) e 60 mensagens por minuto em cada uma, e recusa eventos enviados pelo cliente. Acima do limite, a aba se atualiza só pela consulta periódica até ser recarregada. Ajuste com `REVERB_APP_MAX_CONNECTIONS` (`0` remove o limite) e reinicie o Reverb.
 
+## Deploy (Render + Neon)
+
+O `Dockerfile` sobe nginx, PHP e Reverb num container só, e o `render.yaml` descreve o serviço no plano gratuito. Nesse plano o serviço dorme após 15 minutos sem acesso, e o primeiro depois disso leva cerca de 1 minuto.
+
+1. **Banco:** crie um projeto no Neon na região `us-east-1`, perto da `virginia` usada no `render.yaml` (a região do Render não muda depois). Copie a conexão **direta** (sem `-pooler` no endereço), com `?sslmode=require`.
+2. **Segredos:** `APP_KEY` sai de `php artisan key:generate --show` (com o `base64:`). Para `REVERB_APP_ID`, `REVERB_APP_KEY` e `REVERB_APP_SECRET` use `openssl rand -hex 16`, um para cada. A chave vai no endereço do websocket, então não use base64.
+3. **Serviço:** no Render, crie um Blueprint apontando para o repositório e preencha as variáveis pedidas. `ADMIN_EMAILS` é o seu e-mail. O endereço `*.onrender.com` vira o `APP_URL` sozinho; com domínio próprio, defina `APP_URL`. O primeiro deploy cria as tabelas.
+4. **Conteúdo e admin:** o plano gratuito não tem terminal, então rode da sua máquina. Crie um `.env.producao` (ignorado pelo git) com `DB_URL=...` e `DB_SSLMODE=require`, sem aspas, e execute:
+
+```bash
+docker build -t feelsthesong --build-arg REVERB_APP_KEY=local .
+docker run --rm --env-file .env.producao -v "$PWD/database/database.sqlite:/data/catalogue.sqlite:ro" feelsthesong php artisan app:copy-catalogue /data/catalogue.sqlite
+docker run --rm -it --env-file .env.producao feelsthesong php artisan make:filament-user
+```
+
+A cópia leva músicas e desafios diários e só roda num banco sem músicas. Use no admin o mesmo e-mail de `ADMIN_EMAILS` e uma senha forte; o segundo fator é pedido no primeiro login.
+
+5. **Depois de subir:** abra o site com o console do navegador e, se a CSP não acusar nada, defina `CSP_ENFORCE=true`. Entre numa sala em dois aparelhos para ver o tempo real, e configure o backup do banco.
+
+Os limites por IP confiam no `CF-Connecting-IP`, que o Cloudflare na frente do Render define. Confirme que o visitante não consegue forjar, mandando 35 pedidos com um IP diferente em cada:
+
+```bash
+for i in $(seq 35); do curl -s -o /dev/null -w '%{http_code}\n' -H "CF-Connecting-IP: 10.0.0.$i" "https://SEU-APP.onrender.com/infinite/next?category=geral"; done
+```
+
+Os últimos devem ser recusados (429, ou 403 pelo Cloudflare). Se todos derem 200, os limites podem ser burlados e o `docker/nginx.conf` precisa mudar.
+
 ## Verificações
 
 ```bash
@@ -34,7 +61,7 @@ npm run lint:check && npm run format:check && npm run types:check
 
 O acesso exige o e-mail em `ADMIN_EMAILS` **e** um segundo fator (app autenticador). No primeiro login o painel pede para configurar o app e mostra os códigos de recuperação; a página de perfil troca o autenticador e gera novos códigos. Mudar o e-mail do perfil tira o acesso, porque `ADMIN_EMAILS` usa o e-mail.
 
-Depois do deploy rode `php artisan migrate --force` **antes** do primeiro login (a migration cria as colunas do segundo fator).
+No deploy as migrations rodam na inicialização do container, inclusive a que cria as colunas do segundo fator.
 
 O segredo fica criptografado com o `APP_KEY`. Ao trocar o `APP_KEY`, ponha o antigo em `APP_PREVIOUS_KEYS`, senão o segredo fica ilegível e o admin fica trancado.
 
