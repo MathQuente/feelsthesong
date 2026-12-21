@@ -167,7 +167,7 @@ const limit = computed(() =>
                     <button
                         v-if="guesses.length"
                         type="button"
-                        class="cursor-pointer text-sm underline"
+                        class="cursor-pointer rounded border border-line px-4 py-2 text-sm transition-colors hover:border-control hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                         @click="showGuesses = !showGuesses"
                     >
                         {{
