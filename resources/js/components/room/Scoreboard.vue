@@ -18,6 +18,13 @@ const rows = computed(() =>
         : [...props.players].sort((a, b) => b.score - a.score),
 );
 
+/** Once a round is scored, equal scores share a place. */
+function place(player: RoomPlayer, index: number): number {
+    return props.view === 'reveal' || props.view === 'final'
+        ? rows.value.findIndex((other) => other.score === player.score) + 1
+        : index + 1;
+}
+
 function status(player: RoomPlayer): { text: string; tone: string } {
     if (!player.online) {
         return { text: 'desconectado', tone: 'text-warn' };
@@ -66,7 +73,9 @@ function status(player: RoomPlayer): { text: string; tone: string } {
             :key="player.id"
             class="flex min-h-11 items-center gap-2.5 text-sm"
         >
-            <span class="w-4 text-muted tabular-nums">{{ index + 1 }}</span>
+            <span class="w-4 text-muted tabular-nums">{{
+                place(player, index)
+            }}</span>
             <span
                 class="min-w-0 flex-1 truncate"
                 :class="player.id === meId && 'font-bold'"
@@ -85,7 +94,7 @@ function status(player: RoomPlayer): { text: string; tone: string } {
             <button
                 v-else-if="canKick && player.id !== meId"
                 type="button"
-                class="min-h-11 cursor-pointer underline"
+                class="btn-quiet"
                 :aria-label="`Remover ${player.nickname}`"
                 @click="$emit('kick', player.id)"
             >

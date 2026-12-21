@@ -10,11 +10,23 @@
         <link rel="manifest" href="/site.webmanifest">
         <meta name="theme-color" content="#2F5BEA">
 
+        @php($meta ??= \App\Support\PageMeta::make())
+        <meta name="description" content="{{ $meta['description'] }}">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="{{ config('app.name') }}">
+        <meta property="og:title" content="{{ $meta['title'] }}">
+        <meta property="og:description" content="{{ $meta['description'] }}">
+        <meta property="og:url" content="{{ url()->current() }}">
+        <meta property="og:image" content="{{ $meta['image'] }}">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta name="twitter:card" content="summary_large_image">
+
         @fonts
 
         @vite(['resources/css/app.css', 'resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'FeelsTheSong') }}</title>
+            <title>{{ $meta['title'] }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

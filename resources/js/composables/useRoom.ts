@@ -65,7 +65,7 @@ export function useRoom(code: string) {
 
     // A refusal is about the screen it happened on.
     watch(
-        () => [state.value?.status, state.value?.round],
+        [() => state.value?.status, () => state.value?.round],
         () => (refused.value = ''),
     );
 

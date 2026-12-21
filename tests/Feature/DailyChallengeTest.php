@@ -286,10 +286,24 @@ it('keeps the artist out of the album hint', function (string $artist, string $a
     'in brackets' => ['Grupo Farol', 'Janelas (Grupo Farol)', 'Janelas'],
     'one of several artists' => ['Grupo Farol & Banda Aurora', 'Janelas - Banda Aurora', 'Janelas'],
     'self titled' => ['Grupo Farol', 'Grupo Farol', 'Mesmo nome do artista'],
-    'a longer name that only contains it' => ['Farol', 'Farol da Barra', 'Farol da Barra'],
+    'inside a longer name' => ['Farol', 'Farol da Barra', '___ da Barra'],
     'artist not in the album' => ['Grupo Farol', 'Janelas', 'Janelas'],
-    'followed by more words' => ['Farol', 'Janelas - Farol Ao Vivo', 'Janelas - Farol Ao Vivo'],
-    'in the middle of a name' => ['Farol', 'Janelas Farol - Ao Vivo', 'Janelas Farol - Ao Vivo'],
+    'followed by more words' => ['Farol', 'Janelas - Farol Ao Vivo', 'Janelas - ___ Ao Vivo'],
+    'in the middle of a name' => ['Farol', 'Janelas Farol - Ao Vivo', 'Janelas ___ - Ao Vivo'],
+    'inside a phrase' => ['Michael Jackson', 'The Essential Michael Jackson', 'The Essential ___'],
+    'only part of the name' => ['Harry Styles', "Harry's House", "___'s House"],
+    'nothing left but the name' => ['Camila Cabello', 'Camila', 'Mesmo nome do artista'],
+    'two artists and nothing else' => ['Zezé Di Camargo & Luciano', 'Camargo & Luciano', 'Mesmo nome do artista'],
+    'written without the space' => ['CPM 22', 'CPM22 Acústico', '___ Acústico'],
+    'without its leading article' => ['O Rappa', 'Rappa-Mundi', '___-Mundi'],
+    'known nickname' => ['Eminem', 'The Marshall Mathers LP', 'The ___ LP'],
+    'nickname inside a word' => ['Feid', 'FERXXOCALIPSIS', 'Mesmo nome do artista'],
+    'generic word of a name stays' => ['Grupo Farol', 'Grupo Aurora', 'Grupo Aurora'],
+    'short name is not a substring' => ['Sia', 'Ansiada', 'Ansiada'],
+    'a title made of a symbol' => ['Ed Sheeran', '÷', '÷'],
+    'an album that is only the name in brackets' => ['Grupo Farol', '(Grupo Farol)', 'Mesmo nome do artista'],
+    'short name left after the article' => ['The Who', "Who's Next", "___'s Next"],
+    'three letter word of a longer name stays' => ['Jorge Ben', 'Big Ben', 'Big Ben'],
 ]);
 
 it('lists a song once when it comes on several albums', function () {
@@ -300,4 +314,19 @@ it('lists a song once when it comes on several albums', function () {
     $this->getJson('/songs/search?q=mar')
         ->assertJsonPath('total', 2)
         ->assertJsonCount(2, 'results');
+});
+
+it('hides a guest named only in the title from the album hint', function () {
+    $song = makeSong(9, 'Maré Alta (feat. Banda Aurora)');
+    $song->album = 'Noites de Aurora';
+
+    expect($song->hints()[2]['value'])->toBe('Noites de ___');
+});
+
+it('keeps an album named after its song even when the song names the artist', function () {
+    $song = makeSong(9, 'Farol Aceso');
+    $song->artist = 'Farol';
+    $song->album = 'Farol Aceso - Single';
+
+    expect($song->hints()[2]['value'])->toBe('Mesmo nome da música');
 });

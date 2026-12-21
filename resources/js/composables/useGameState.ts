@@ -31,6 +31,7 @@ export interface SavedRound {
     guesses?: Guess[];
     status?: GameStatus;
     attempts?: number;
+    near?: Near[];
     genre?: string;
     year?: number | null;
     date?: string;
@@ -76,6 +77,7 @@ export function saveRound(
                 guesses,
                 status: state.status,
                 attempts: state.attempts,
+                near: state.near,
                 ...(state.song && {
                     genre: state.song.genre,
                     year: state.song.year,

@@ -80,10 +80,20 @@ const stillPlaying = computed(
         ).length ?? 0,
 );
 
-const winner = computed(
-    () =>
-        [...(state.value?.players ?? [])].sort((a, b) => b.score - a.score)[0],
-);
+/** Everyone sharing the best score; nobody when no one scored. */
+const leaders = computed(() => {
+    const players = state.value?.players ?? [];
+    const score = Math.max(0, ...players.map((player) => player.score));
+    const names = score
+        ? players.filter((p) => p.score === score).map((p) => p.nickname)
+        : [];
+
+    return {
+        score,
+        count: names.length,
+        names: new Intl.ListFormat('pt-BR').format(names),
+    };
+});
 
 const summary = computed(() => {
     const room = state.value;
@@ -114,7 +124,17 @@ const summary = computed(() => {
 
     <main class="flex min-h-screen flex-col items-center bg-page p-6 text-ink">
         <div class="w-full max-w-md space-y-5 pb-12 lg:max-w-lg 2xl:max-w-xl">
-            <BrandBar />
+            <div class="flex items-center justify-between gap-2">
+                <BrandBar />
+                <button
+                    v-if="found && !gone && state?.me && !state.removed"
+                    type="button"
+                    class="btn-secondary shrink-0"
+                    @click="leave"
+                >
+                    Sair da sala
+                </button>
+            </div>
 
             <div
                 v-if="!found || gone || state?.removed"
@@ -127,7 +147,7 @@ const summary = computed(() => {
                             : 'Nenhuma sala com esse código.'
                     }}
                 </p>
-                <Link href="/salas" class="underline">Voltar às salas</Link>
+                <Link href="/salas" class="btn-quiet">Voltar às salas</Link>
             </div>
 
             <p
@@ -177,7 +197,9 @@ const summary = computed(() => {
                         </button>
                     </form>
                     <p class="text-center text-sm">
-                        <Link href="/salas">Voltar às salas</Link>
+                        <Link href="/salas" class="btn-quiet">
+                            Voltar às salas
+                        </Link>
                     </p>
                 </template>
 
@@ -361,17 +383,25 @@ const summary = computed(() => {
 
                 <template v-else-if="state.status === 'finished'">
                     <h1 class="text-2xl font-semibold">Fim da partida</h1>
-                    <div
-                        v-if="winner"
-                        class="rounded-xl bg-surface p-4 text-center shadow"
-                    >
-                        <p class="text-sm text-muted">Vencedor</p>
-                        <p class="text-3xl font-bold break-words">
-                            {{ winner.nickname }}
-                        </p>
-                        <p class="text-sm text-muted">
-                            {{ winner.score.toLocaleString('pt-BR') }} pontos
-                        </p>
+                    <div class="rounded-xl bg-surface p-4 text-center shadow">
+                        <template v-if="leaders.count">
+                            <p class="text-sm text-muted">
+                                {{ leaders.count > 1 ? 'Empate' : 'Vencedor' }}
+                            </p>
+                            <p
+                                class="font-bold break-words"
+                                :class="
+                                    leaders.count > 2 ? 'text-base' : 'text-3xl'
+                                "
+                            >
+                                {{ leaders.names }}
+                            </p>
+                            <p class="text-sm text-muted">
+                                {{ leaders.score.toLocaleString('pt-BR') }}
+                                pontos{{ leaders.count > 1 ? ' cada' : '' }}
+                            </p>
+                        </template>
+                        <p v-else class="text-3xl font-bold">Ninguém pontuou</p>
                     </div>
                     <Scoreboard
                         view="final"
@@ -404,20 +434,10 @@ const summary = computed(() => {
                     Não foi possível falar com o servidor.
                     <button
                         type="button"
-                        class="ml-2 cursor-pointer text-ink underline"
+                        class="ml-2 btn-secondary text-ink"
                         @click="reload"
                     >
                         Tentar de novo
-                    </button>
-                </p>
-
-                <p v-if="state.me" class="text-center">
-                    <button
-                        type="button"
-                        class="min-h-11 cursor-pointer text-sm underline"
-                        @click="leave"
-                    >
-                        Sair da sala
                     </button>
                 </p>
             </template>

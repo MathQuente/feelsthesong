@@ -9,8 +9,9 @@ import {
     saveRound,
     stateUrlFor,
 } from '@/composables/useGameState';
+import type { SavedRound } from '@/composables/useGameState';
 import { computeStats, TITLES } from '@/lib/stats';
-import type { Result, Stats, StatsDay } from '@/lib/stats';
+import type { Stats, StatsDay } from '@/lib/stats';
 import type { RoundState } from '@/types/game';
 
 /** How many old results are completed at once. */
@@ -22,7 +23,9 @@ const dialog = useTemplateRef<HTMLDialogElement>('dialog');
 const titleList = useTemplateRef<HTMLUListElement>('titleList');
 const stats = ref<Stats | null>(null);
 /** Today's round, once it has ended. */
-const finished = ref<(Result & { id: number; number: number }) | null>(null);
+const finished = ref<(SavedRound & { id: number; number: number }) | null>(
+    null,
+);
 const showTitles = ref(false);
 const loading = ref(false);
 /** The list of days did not arrive. */
@@ -65,17 +68,19 @@ async function load() {
         const { days } = await json<{ days: StatsDay[] }>(
             '/play/estatisticas/dias',
         );
-        const results = new Map<number, Result>();
+        const results = new Map<number, SavedRound>();
         const pending: number[] = [];
 
-        for (const { id } of days) {
+        for (const { id, date } of days) {
             const round = readRound(dailySource(id).key);
             results.set(id, round);
 
             if (
                 round.guesses?.length &&
                 round.status !== 'playing' &&
-                round.genre === undefined
+                (round.genre === undefined ||
+                    // Today's result is shared from here, with its squares.
+                    (date === props.today && round.near === undefined))
             ) {
                 pending.push(id);
             }
@@ -405,6 +410,8 @@ const noData = computed(() =>
                 :challenge-id="finished.id"
                 :won="finished.status === 'won'"
                 :misses="finished.attempts ?? 0"
+                :guesses="finished.guesses ?? []"
+                :near="finished.near ?? []"
             />
         </template>
     </dialog>

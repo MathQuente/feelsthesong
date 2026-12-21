@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\GenreGroups;
 use App\Support\GenreLabel;
+use App\Support\NameMask;
 use App\Support\ScheduleGenerator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -57,6 +58,16 @@ class Song extends Model
     }
 
     private const EXCLUDED_GENRES = ['Islamic'];
+
+    /** Other names an artist puts on records; a trailing "*" also hides the word containing it. */
+    private const ARTIST_ALIASES = [
+        'Eminem' => ['Marshall Mathers', 'Marshall'],
+        'Lil Wayne' => ['Carter'],
+        'Feid' => ['Ferxxo*'],
+        'Beyoncé' => ['Sasha Fierce'],
+    ];
+
+    private const WORK_ALIASES = ['League of Legends' => ['Arcane']];
 
     protected function casts(): array
     {
@@ -250,17 +261,20 @@ class Song extends Model
             preg_split('/\s*(?:&|,|\bfeat\.|\bft\.)\s*/iu', $artists) ?: [],
         ));
 
-        // Guests often appear only in the title: "Song (feat. X)".
-        $performers = function (string $title, string $artist) use ($names): array {
-            preg_match('/[(\[]\s*(?:feat|ft|part)\b\.?\s*([^)\]]+)/iu', $title, $guests);
-
-            return $names($artist.(isset($guests[1]) ? ' & '.$guests[1] : ''));
-        };
+        $performers = fn (string $title, string $artist) => $names(self::withGuests($title, $artist));
 
         return array_intersect(
             $performers(Str::beforeLast($guess, ' — '), Str::afterLast($guess, ' — ')),
             $performers($this->title, $this->artist),
         ) !== [];
+    }
+
+    /** Guests often appear only in the title: "Song (feat. X)". */
+    private static function withGuests(string $title, string $artist): string
+    {
+        preg_match('/[(\[]\s*(?:feat|ft|part)\b\.?\s*([^)\]]+)/iu', $title, $guests);
+
+        return $artist.(isset($guests[1]) ? ' & '.$guests[1] : '');
     }
 
     /** iTunes uses 1900 when it does not know the date. */
@@ -319,7 +333,21 @@ class Song extends Model
             return 'Mesmo nome da música';
         }
 
-        return $album !== '' ? $album : 'Mesmo nome do artista';
+        $performers = preg_split('/\s*(?:&|,|\bfeat\.|\bft\.|\s[ex]\s)\s*/iu', self::withGuests($this->title, $this->artist)) ?: [];
+        $aliases = array_merge([], ...array_values(array_intersect_key(self::ARTIST_ALIASES, array_flip($performers))));
+        $masked = NameMask::apply($album, $performers, $aliases);
+
+        return $masked !== '' && ($masked === $album || NameMask::hasWords($masked))
+            ? $masked
+            : 'Mesmo nome do artista';
+    }
+
+    /** A studio or composer named after the game would give it away. */
+    private function hideWork(string $value): string
+    {
+        $names = array_values(array_filter([...$this->workNames(), $this->franchise]));
+
+        return NameMask::apply($value, $names, self::WORK_ALIASES[$this->work] ?? []);
     }
 
     /** @return list<array{label: string, value: string}> */
@@ -340,8 +368,8 @@ class Song extends Model
                 ['label' => 'Ano', 'value' => (string) $this->work_year],
                 ['label' => 'Gênero', 'value' => (string) $this->work_genre],
                 ['label' => 'Plataformas', 'value' => (string) ($this->details['platforms'] ?? '')],
-                ['label' => 'Desenvolvedora', 'value' => (string) ($this->details['developer'] ?? '')],
-                ['label' => 'Compositor', 'value' => $this->artist],
+                ['label' => 'Desenvolvedora', 'value' => $this->hideWork((string) ($this->details['developer'] ?? ''))],
+                ['label' => 'Compositor', 'value' => $this->hideWork($this->artist)],
             ];
         }
 

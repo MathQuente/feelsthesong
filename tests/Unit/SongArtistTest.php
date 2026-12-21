@@ -39,3 +39,16 @@ it('keeps the title out of the album hint', function (string $title, string $alb
     'guest only in the title' => ['Kiss Me More (feat. SZA)', 'Kiss Me More - Single', 'Mesmo nome da música'],
     'other album' => ['Kiss Me More', 'Planet Her', 'Planet Her'],
 ]);
+
+it('keeps the game out of the developer and composer hints', function (string $work, string $developer, string $composer, array $shown) {
+    $song = new Song([
+        'category' => 'games', 'work' => $work, 'artist' => $composer, 'details' => ['developer' => $developer],
+    ]);
+    $hints = array_column($song->hints(), 'value', 'label');
+
+    expect([$hints['Desenvolvedora'], $hints['Compositor']])->toBe($shown);
+})->with([
+    'name inside the studio' => ['Sonic the Hedgehog 2', 'Sonic Team', 'Masato Nakamura', ['___ Team', 'Masato Nakamura']],
+    'whole name and its series' => ['League of Legends', 'Riot Games', 'Woodkid, Arcane & League of Legends Music', ['Riot Games', 'Woodkid, ___ & ___ Music']],
+    'nothing to hide' => ['Hades', 'Supergiant Games', 'Darren Korb', ['Supergiant Games', 'Darren Korb']],
+]);

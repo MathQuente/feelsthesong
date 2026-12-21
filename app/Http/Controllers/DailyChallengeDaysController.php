@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\DailyChallenge;
+use App\Support\PageMeta;
 use Illuminate\Http\Request;
 use Inertia\Response;
 
@@ -15,6 +16,6 @@ class DailyChallengeDaysController extends Controller
         return inertia('Days', [
             'category' => $category,
             'days' => DailyChallenge::released($category)->all(),
-        ]);
+        ])->withViewData('meta', PageMeta::mode('Dias anteriores', $category));
     }
 }

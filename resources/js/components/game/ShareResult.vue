@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { MAX_ATTEMPTS } from '@/composables/useGameState';
 import { MODES } from '@/lib/modes';
-import type { Category } from '@/types/game';
+import type { Category, Guess, Near } from '@/types/game';
 
 const props = defineProps<{
     category: Category;
@@ -10,11 +10,26 @@ const props = defineProps<{
     challengeId: number;
     won: boolean;
     misses: number;
+    guesses: Guess[];
+    near: Near[];
 }>();
 
 const copied = ref(false);
 /** Shown to copy by hand when the browser refuses the clipboard. */
 const manual = ref('');
+
+/** One square per attempt, telling how the round went without naming the song. */
+function square(index: number): string {
+    if (index < props.misses) {
+        if (props.near[index]) {
+            return '🟨';
+        }
+
+        return props.guesses[index] ? '🟥' : '⬛';
+    }
+
+    return props.won && index === props.misses ? '🟩' : '⬜';
+}
 
 async function share() {
     const text = [
@@ -22,8 +37,24 @@ async function share() {
         props.won
             ? `Acertei na ${props.misses + 1}ª de ${MAX_ATTEMPTS} tentativas`
             : 'Não acertei desta vez',
+        Array.from({ length: MAX_ATTEMPTS }, (_, index) => square(index)).join(
+            '',
+        ),
         `${window.location.origin}/play/${props.challengeId}`,
     ].join('\n');
+
+    // Phones get their share menu; a desktop one is clumsier than the clipboard.
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+        try {
+            await navigator.share({ text });
+
+            return;
+        } catch (failure) {
+            if ((failure as Error).name === 'AbortError') {
+                return;
+            }
+        }
+    }
 
     try {
         await navigator.clipboard.writeText(text);

@@ -459,3 +459,24 @@ it('keeps the seat of a lobby player for three minutes of silence', function () 
     asPlayer('bia')->getJson("/salas/{$code}/estado");
     asPlayer('bia')->getJson("/salas/{$code}/estado")->assertNotFound();
 });
+
+it('explains a refused nickname in Portuguese', function () {
+    asPlayer('ana')->postJson('/salas', [
+        'nickname' => str_repeat('a', 30), 'visibility' => 'public', 'category' => 'geral', 'rounds' => 5, 'seconds' => 60,
+    ])->assertJsonValidationErrors(['nickname' => 'O campo apelido não pode ter mais de 20 caracteres.']);
+});
+
+it('offers no more rooms past the last page', function () {
+    roomSong(1);
+    $code = openRoom();
+    $room = Room::where('code', $code)->firstOrFail();
+
+    foreach (range(1, 200) as $i) {
+        $copy = $room->replicate()->fill(['code' => sprintf('X%05d', $i)]);
+        $copy->save();
+        $copy->players()->create(['session_key' => "p{$i}", 'nickname' => 'Teste', 'last_seen_at' => now()]);
+    }
+
+    $this->get('/salas?pagina=9')->assertInertia(fn (Assert $page) => $page->where('more', true));
+    $this->get('/salas?pagina=10')->assertInertia(fn (Assert $page) => $page->has('rooms', 200)->where('more', false));
+});
