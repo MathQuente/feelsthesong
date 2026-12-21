@@ -101,7 +101,7 @@ it('hides guest artists in the album hint', function (string $title, string $alb
 
     expect($song->hints()[2]['value'])->toBe($hint);
 })->with([
-    'single' => ['Tuas Águas (feat. Gabriela Rocha)', 'Tuas Águas (feat. Gabriela Rocha) - Single', 'Tuas Águas'],
+    'single' => ['Tuas Águas (feat. Gabriela Rocha)', 'Tuas Águas (feat. Gabriela Rocha) - Single', 'Mesmo nome da música'],
     'EP' => ['Outra', 'Janelas - EP', 'Janelas'],
     'edition label' => ['Outra', 'Janelas (Deluxe Edition) - Single', 'Janelas'],
     'live album keeps its name' => ['Outra', 'Janelas (Ao Vivo)', 'Janelas (Ao Vivo)'],

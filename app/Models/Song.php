@@ -298,6 +298,13 @@ class Song extends Model
 
         $album = trim((string) preg_replace('/^[\s\-–—:|]+|[\s\-–—:|]+$/u', '', $album));
 
+        // A single is named after its song.
+        $title = trim((string) preg_replace('/\s*[(\[]\s*(feat|ft|with)\b[^)\]]*[)\]]/iu', '', $this->title));
+
+        if ($album !== '' && in_array($fold($album), [$fold($this->title), $fold($title)], true)) {
+            return 'Mesmo nome da música';
+        }
+
         return $album !== '' ? $album : 'Mesmo nome do artista';
     }
 
