@@ -218,11 +218,17 @@ class Song extends Model
             ->orWhereHas('dailyChallenges', fn (Builder $days) => $days->scopes(['released'])));
     }
 
-    /** Instrumental, karaoke, playback, sped up or remixed takes are not the song people know. */
+    /** Words that mark a take of a song, not the song itself, when they sit in a tag of the title. */
+    private const ALTERNATE_TAGS = 'live|ao vivo|en vivo|en directo|dal vivo|radio|single|extended|club|short|edit|stereo|mix|acoustic|ac[úu]stic[oa]|unplugged|stripped|demo|sessions?|rehearsal';
+
+    /** Instrumental, karaoke, playback, live, edited, acoustic, sped up or remixed takes are not the song people know. */
     public static function isAlternateVersion(string $title, string $album = ''): bool
     {
+        $tags = '(?:[(\[][^)\]]*|\s[-–]\s+[^()\[\]]*)\b(?:'.self::ALTERNATE_TAGS.')\b';
+
         return (bool) preg_match('/\b(instrumental|karaoke|playback|remix(?:ed)?|rmx|sped[\s-]?up|slowed)\b/iu', $title)
-            || (bool) preg_match('/\bplayback\b/iu', $album);
+            || (bool) preg_match("/{$tags}/iu", $title)
+            || (bool) preg_match('/\b(playback|ao vivo|en vivo)\b|\(live\b|\s[-–]\s+live\b|\blive\s+(at|in|from|on)\b|\blive\)/iu', $album);
     }
 
     /** Seconds of the preview to skip: gospel songs tend to open with a long intro. */

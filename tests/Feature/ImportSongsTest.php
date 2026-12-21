@@ -40,6 +40,16 @@ it('does not import instrumental, karaoke or remixed versions', function (string
     'slowed' => 'Kiss Me More (Slowed + Reverb)',
     'playback' => 'Kiss Me More (Playback)',
     'playback with dash' => 'Kiss Me More - Playback',
+    'radio edit' => 'Kiss Me More (Radio Edit)',
+    'single version' => 'Kiss Me More - Single Version',
+    'extended' => 'Kiss Me More (Extended Mix)',
+    'live' => 'Kiss Me More (Live)',
+    'live at' => 'Kiss Me More (Live at Wembley)',
+    'ao vivo' => 'Kiss Me More (Ao Vivo)',
+    'acoustic' => 'Kiss Me More [Acoustic]',
+    'acustico' => 'Kiss Me More - Acústico',
+    'demo' => 'Kiss Me More (Demo)',
+    'session' => 'Kiss Me More (BBC Session)',
 ]);
 
 it('keeps titles that only look similar', function () {
@@ -67,4 +77,29 @@ it('does not import the same song again from another album', function () {
     $this->artisan('app:import-songs', ['artist' => 'Doja Cat'])->assertSuccessful();
 
     expect(Song::pluck('itunes_id')->sort()->values()->all())->toBe([1, 3]);
+});
+
+it('does not import songs from a live album', function (string $album) {
+    $track = itunesTrack(2, 'Kiss Me More');
+    $track['collectionName'] = $album;
+    Http::fake(['itunes.apple.com/*' => Http::response(['results' => [itunesTrack(1, 'Say So'), $track]])]);
+
+    $this->artisan('app:import-songs', ['artist' => 'Doja Cat'])->assertSuccessful();
+
+    expect(Song::pluck('itunes_id')->all())->toBe([1]);
+})->with(['Planet Her (Ao Vivo)', 'Seresta Ao Vivo Vol. 14', 'Planet Her - Live', 'Live at Wembley', 'En Vivo']);
+
+it('keeps titles and albums that only mention these words', function () {
+    $other = itunesTrack(2, 'Live and Let Die');
+    $other['collectionName'] = 'Live Forever';
+    Http::fake(['itunes.apple.com/*' => Http::response(['results' => [
+        $other,
+        itunesTrack(3, 'Single Ladies (Put a Ring on It)'),
+        itunesTrack(4, 'Alive'),
+        itunesTrack(5, 'Edit Me'),
+    ]])]);
+
+    $this->artisan('app:import-songs', ['artist' => 'Doja Cat'])->assertSuccessful();
+
+    expect(Song::count())->toBe(4);
 });
