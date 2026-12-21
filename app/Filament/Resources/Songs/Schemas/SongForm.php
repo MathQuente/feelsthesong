@@ -75,7 +75,7 @@ class SongForm
                 Toggle::make('active')
                     ->label('Ativa')
                     ->default(true)
-                    ->helperText('Desativada, a música sai da busca e da agenda. Os dias futuros dela são liberados; os que já foram ao ar ficam.')
+                    ->helperText('Desativada, a música sai da busca e da agenda. Os dias futuros dela passam para outra música ainda sem dia; os que já foram ao ar ficam.')
                     ->columnSpanFull(),
                 TextInput::make('itunes_id')
                     ->label('Id do iTunes')

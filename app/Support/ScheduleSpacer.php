@@ -9,9 +9,9 @@ use Illuminate\Support\Collection;
 /** Orders songs so that neighbouring days differ in genre and artist. */
 class ScheduleSpacer
 {
-    private const GENRE_GAP = 3;
+    public const GENRE_GAP = 3;
 
-    private const ARTIST_GAP = 14;
+    public const ARTIST_GAP = 14;
 
     // iTunes names the same style in several ways.
     private const GROUPS = [

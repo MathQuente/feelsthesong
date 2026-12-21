@@ -58,6 +58,33 @@ class ScheduleGenerator
             : fn (Song $song) => (string) ($song->franchise ?? $song->work);
     }
 
+    /**
+     * A song for a day whose song was taken out: one still without a day, far enough from the
+     * days around it. When none keeps the distance, the closest fit; null when nothing is left.
+     */
+    public static function replacementFor(DailyChallenge $day): ?Song
+    {
+        $category = $day->category;
+        $key = self::spacingKey($category) ?? fn (Song $song) => ScheduleSpacer::group($song->genre);
+        $date = Carbon::parse($day->date);
+
+        $around = DailyChallenge::with('song')
+            ->where('category', $category)
+            ->whereKeyNot($day->id)
+            ->whereBetween('date', [$date->copy()->subDays(ScheduleSpacer::ARTIST_GAP)->toDateString(), $date->copy()->addDays(ScheduleSpacer::ARTIST_GAP)->toDateString()])
+            ->get();
+
+        $near = $around->filter(fn (DailyChallenge $other) => abs($date->diffInDays(Carbon::parse($other->date))) <= ScheduleSpacer::GENRE_GAP);
+        $groups = $near->map(fn (DailyChallenge $other) => $key($other->song))->all();
+        $artists = $around->map(fn (DailyChallenge $other) => $other->song->artist)->all();
+
+        $candidates = Song::playable($category)->whereDoesntHave('dailyChallenges')->get()->shuffle();
+
+        return $candidates->first(fn (Song $song) => ! in_array($key($song), $groups, true) && ! in_array($song->artist, $artists, true))
+            ?? $candidates->first(fn (Song $song) => ! in_array($key($song), $groups, true))
+            ?? $candidates->first();
+    }
+
     private static function nextAvailableDate(string $category): Carbon
     {
         $lastDate = DailyChallenge::where('category', $category)->max('date');

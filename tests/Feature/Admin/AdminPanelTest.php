@@ -331,6 +331,39 @@ it('takes a song out of the game and frees only its upcoming days', function () 
     expect($song->fresh()->active)->toBeTrue();
 });
 
+it('puts another song on the day of a song that is taken out', function () {
+    $this->actingAs(admin());
+    $song = adminSong(['franchise' => 'A']);
+    $neighbour = adminSong(['franchise' => 'B']);
+    $unscheduled = adminSong(['franchise' => 'C']);
+    $broken = adminSong(['franchise' => 'D', 'artwork_url' => null]);
+    $inactive = adminSong(['franchise' => 'E', 'active' => false]);
+    $past = gameDay($song, today()->subDay());
+    gameDay($neighbour, today()->addDay());
+    $day = gameDay($song, today()->addDays(2));
+    $sameFranchise = adminSong(['franchise' => 'B']);
+
+    Livewire::test(ListGameSongs::class)->callTableAction('deactivate', $song)->assertNotified();
+
+    expect(DailyChallenge::find($day->id)?->song_id)->toBe($unscheduled->id)
+        ->and(DailyChallenge::find($past->id)?->song_id)->toBe($song->id)
+        ->and(DailyChallenge::where('song_id', $sameFranchise->id)->exists())->toBeFalse()
+        ->and(DailyChallenge::whereIn('song_id', [$broken->id, $inactive->id])->exists())->toBeFalse();
+});
+
+it('prefers a song that does not repeat the franchise of the neighbouring days', function () {
+    $this->actingAs(admin());
+    $song = adminSong(['franchise' => 'A']);
+    gameDay(adminSong(['franchise' => 'B']), today()->addDay());
+    $day = gameDay($song, today()->addDays(2));
+    adminSong(['franchise' => 'B']);
+    $different = adminSong(['franchise' => 'C']);
+
+    Livewire::test(ListGameSongs::class)->callTableAction('deactivate', $song)->assertNotified();
+
+    expect(DailyChallenge::find($day->id)?->song_id)->toBe($different->id);
+});
+
 it('shuffles only the upcoming days of active songs', function () {
     $this->actingAs(admin());
     $past = gameDay(adminSong(), today()->subDay());

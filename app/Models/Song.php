@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\GenreGroups;
 use App\Support\GenreLabel;
+use App\Support\ScheduleGenerator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -40,10 +41,17 @@ class Song extends Model
 
     protected static function booted(): void
     {
-        // Taking a song out frees the days still to come; the ones on air stay as players saw them.
+        // Taking a song out hands its days still to come to another song, or frees them when none is
+        // left; the ones on air stay as players saw them.
         static::updated(function (Song $song) {
-            if ($song->wasChanged('active') && ! $song->active) {
-                $song->dailyChallenges()->upcoming()->delete();
+            if (! $song->wasChanged('active') || $song->active) {
+                return;
+            }
+
+            foreach ($song->dailyChallenges()->upcoming()->get() as $day) {
+                $replacement = ScheduleGenerator::replacementFor($day);
+
+                $replacement ? $day->update(['song_id' => $replacement->id]) : $day->delete();
             }
         });
     }
