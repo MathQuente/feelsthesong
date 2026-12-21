@@ -112,13 +112,11 @@ function onKeydown(event: KeyboardEvent) {
                 v-model="guess"
                 type="text"
                 :placeholder="
-                    genre
-                        ? `Busque em ${genre.label}: música ou artista`
-                        : MODES[category].search
+                    genre ? `Busque em ${genre.label}` : MODES[category].search
                 "
                 aria-label="Seu palpite"
                 autocomplete="off"
-                class="w-full rounded border border-line bg-surface px-3 py-2 text-sm"
+                class="min-h-11 w-full rounded border border-line bg-surface px-3"
                 @keydown="onKeydown"
                 @focus="open = suggestions.length > 0"
                 @blur="open = false"
@@ -141,7 +139,7 @@ function onKeydown(event: KeyboardEvent) {
                     v-for="(song, index) in suggestions"
                     :key="song.id"
                     type="button"
-                    class="block w-full cursor-pointer px-3 py-2 text-left text-sm break-words"
+                    class="block min-h-11 w-full cursor-pointer px-3 py-2 text-left text-sm break-words"
                     :class="index === highlighted ? 'bg-raised' : ''"
                     @mousedown.prevent="select(song)"
                     @mouseenter="highlighted = index"

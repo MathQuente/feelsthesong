@@ -110,7 +110,7 @@ const limit = computed(() =>
                     <p>Ainda não há músicas de {{ chosen.label }}.</p>
                     <Link
                         :href="`${MODES[category].path}/infinito`"
-                        class="mt-2 inline-block text-ink underline"
+                        class="mt-2 inline-flex min-h-11 items-center text-ink underline"
                     >
                         Jogar Todos
                     </Link>
@@ -207,7 +207,7 @@ const limit = computed(() =>
                         <button
                             v-if="guesses.length"
                             type="button"
-                            class="cursor-pointer rounded border border-line px-4 py-2 text-sm transition-colors hover:border-control hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                            class="btn-secondary"
                             @click="showGuesses = !showGuesses"
                         >
                             {{
@@ -243,7 +243,7 @@ const limit = computed(() =>
                     Não foi possível falar com o servidor.
                     <button
                         type="button"
-                        class="ml-2 cursor-pointer text-ink underline"
+                        class="ml-2 btn-secondary text-ink"
                         :disabled="loading"
                         @click="rounds.failed.value ? rounds.draw() : retry()"
                     >

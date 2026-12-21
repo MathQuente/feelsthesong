@@ -80,7 +80,7 @@ async function create() {
                 required
                 minlength="2"
                 maxlength="20"
-                class="min-h-11 w-full rounded-md border border-line bg-surface px-3 text-sm"
+                class="min-h-11 w-full rounded-md border border-line bg-surface px-3"
             />
         </label>
 
@@ -91,7 +91,7 @@ async function create() {
                     <label
                         v-for="option in choice.options"
                         :key="option.value"
-                        class="cursor-pointer rounded-full px-3.5 py-2 text-sm has-focus-visible:outline-2 has-focus-visible:outline-ink"
+                        class="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-3.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-ink"
                         :class="
                             form[choice.field] === option.value
                                 ? 'bg-ink font-semibold text-page'
@@ -117,7 +117,7 @@ async function create() {
                 <span class="text-sm text-muted">Gênero</span>
                 <select
                     v-model="form.genre"
-                    class="block min-h-11 rounded-lg border border-line bg-surface px-3 text-sm scheme-light-dark"
+                    class="block min-h-11 rounded-lg border border-line bg-surface px-3 scheme-light-dark"
                 >
                     <option value="">Todos</option>
                     <option

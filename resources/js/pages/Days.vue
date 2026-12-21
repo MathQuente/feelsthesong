@@ -110,7 +110,10 @@ const month = computed(() => {
         <div class="w-full max-w-xl space-y-6 pb-8 2xl:max-w-2xl">
             <BrandBar />
 
-            <Link :href="MODES[category].path" class="text-sm text-muted">
+            <Link
+                :href="MODES[category].path"
+                class="-ml-4 btn-quiet self-start text-muted"
+            >
                 ← Voltar ao jogo de hoje
             </Link>
 

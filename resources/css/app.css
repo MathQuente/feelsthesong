@@ -19,8 +19,8 @@
     --muted: #706f6c;
     --control: #a1a09a;
     --bad: #dc2626;
-    --good: #16a34a;
-    --warn: #ca8a04;
+    --good: #15803d;
+    --warn: #a16207;
     --brand: #2f5bea;
     --on-brand: #ffffff;
 }
@@ -55,6 +55,15 @@
     --color-warn: var(--warn);
     --color-brand: var(--brand);
     --color-on-brand: var(--on-brand);
+}
+
+/* Under 16px, iOS zooms the page when a field takes focus. */
+@layer base {
+    input,
+    select,
+    textarea {
+        font-size: 1rem;
+    }
 }
 
 @utility btn-secondary {
@@ -158,6 +167,7 @@
 
 .perfect {
     --control: var(--good);
+    --brand: var(--good);
     box-shadow: 0 0 0 1px var(--good);
 }
 
