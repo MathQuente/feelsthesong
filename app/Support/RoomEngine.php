@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -193,7 +194,9 @@ class RoomEngine
         $this->requireHost($room, $me);
         $this->require($room->status === Room::WAITING && $playerId !== $me?->id, 'Não dá para remover agora.');
 
-        $room->players()->whereKey($playerId)->update(['kicked_at' => now()]);
+        if ($room->players()->whereKey($playerId)->update(['kicked_at' => now()]) > 0) {
+            Log::info('room.player_removed', ['room' => $room->code, 'by' => $me?->id, 'player' => $playerId]);
+        }
     }
 
     public function rematch(Room $room, ?RoomPlayer $me): void

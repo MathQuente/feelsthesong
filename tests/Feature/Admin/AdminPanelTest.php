@@ -1,6 +1,7 @@
 <?php
 
 use App\Filament\Resources\DailyChallenges\Games\ListGameDailyChallenges;
+use App\Filament\Resources\DailyChallenges\Schemas\DailyChallengeForm;
 use App\Filament\Resources\Songs\Animes\CreateAnimeSong;
 use App\Filament\Resources\Songs\Games\CreateGameSong;
 use App\Filament\Resources\Songs\Games\EditGameSong;
@@ -415,4 +416,13 @@ it('starts with the anti-spoiler on: every day is hidden, and one row can be rev
     Livewire::test(ListGameDailyChallenges::class)->callAction('antiSpoiler')
         ->assertSee('Resposta de ontem')->assertSee('Resposta de amanha')->assertTableActionHidden('reveal', $past);
     Livewire::test(ListGameDailyChallenges::class)->assertSee('Resposta de hoje');
+});
+
+it('searches the songs to schedule ignoring case and treating wildcards as text', function () {
+    $song = adminSong(['title' => 'Farol', 'work' => 'Jogo Um']);
+    adminSong(['title' => '100% Real', 'work' => 'Jogo Dois']);
+
+    expect(DailyChallengeForm::search('games', 'farol'))->toHaveKey($song->id)->toHaveCount(1)
+        ->and(DailyChallengeForm::search('games', '%'))->toHaveCount(1)
+        ->and(DailyChallengeForm::search('games', 'f_rol'))->toBeEmpty();
 });
