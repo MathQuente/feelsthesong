@@ -23,7 +23,7 @@ beforeEach(function () {
 
 function admin(): User
 {
-    return User::factory()->create(['email' => 'dona@example.com']);
+    return User::factory()->create(['email' => 'dona@example.com', 'app_authentication_secret' => 'JBSWY3DPEHPK3PXP']);
 }
 
 function adminSong(array $attributes = []): Song

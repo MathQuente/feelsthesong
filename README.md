@@ -27,3 +27,19 @@ vendor/bin/pint
 vendor/bin/phpstan analyse --memory-limit=1G
 npm run lint:check && npm run format:check && npm run types:check
 ```
+
+## Painel `/admin`
+
+O acesso exige o e-mail em `ADMIN_EMAILS` **e** um segundo fator (app autenticador). No primeiro login o painel pede para configurar o app e mostra os códigos de recuperação; a página de perfil troca o autenticador e gera novos códigos. Mudar o e-mail do perfil tira o acesso, porque `ADMIN_EMAILS` usa o e-mail.
+
+Depois do deploy rode `php artisan migrate --force` **antes** do primeiro login (a migration cria as colunas do segundo fator).
+
+O segredo fica criptografado com o `APP_KEY`. Ao trocar o `APP_KEY`, ponha o antigo em `APP_PREVIOUS_KEYS`, senão o segredo fica ilegível e o admin fica trancado.
+
+Perdeu o celular e os códigos? Zere o segundo fator e entre de novo para configurar outro:
+
+```bash
+php artisan tinker --execute="App\\Models\\User::where('email', 'voce@example.com')->update(['app_authentication_secret' => null, 'app_authentication_recovery_codes' => null]);"
+```
+
+Login, falha de login e logout do painel vão para o log (`admin.login`, `admin.login_failed`, `admin.logout`) com o id do usuário e o IP. Um código do segundo fator errado e o bloqueio por excesso de tentativas não geram evento.
