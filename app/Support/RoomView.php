@@ -92,6 +92,7 @@ class RoomView
             'ends_at' => $round->ends_at?->getTimestampMs(),
             'next_at' => $round->ended_at?->addSeconds(RoomRound::REVEAL)->getTimestampMs(),
             'preview_url' => $plays || $revealed ? $round->song->preview_url : null,
+            'preview_start' => $round->song->previewStart(),
             'me' => $result ? [
                 'guesses' => $guesses,
                 'status' => $result['status'],

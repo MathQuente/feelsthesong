@@ -210,10 +210,17 @@ class Song extends Model
             ->orWhereHas('dailyChallenges', fn (Builder $days) => $days->scopes(['released'])));
     }
 
-    /** Instrumental, karaoke, sped up or remixed takes are not the song people know. */
-    public static function isAlternateVersion(string $title): bool
+    /** Instrumental, karaoke, playback, sped up or remixed takes are not the song people know. */
+    public static function isAlternateVersion(string $title, string $album = ''): bool
     {
-        return (bool) preg_match('/\b(instrumental|karaoke|remix(?:ed)?|rmx|sped[\s-]?up|slowed)\b/iu', $title);
+        return (bool) preg_match('/\b(instrumental|karaoke|playback|remix(?:ed)?|rmx|sped[\s-]?up|slowed)\b/iu', $title)
+            || (bool) preg_match('/\bplayback\b/iu', $album);
+    }
+
+    /** Seconds of the preview to skip: gospel songs tend to open with a long intro. */
+    public function previewStart(): int
+    {
+        return in_array($this->genre, [...GenreGroups::ALL['gospel']['genres'], 'CCM'], true) ? 15 : 0;
     }
 
     /** True when a "title — artist" guess shares any performer with this song. */
@@ -290,6 +297,13 @@ class Song extends Model
         }
 
         $album = trim((string) preg_replace('/^[\s\-–—:|]+|[\s\-–—:|]+$/u', '', $album));
+
+        // A single is named after its song.
+        $title = trim((string) preg_replace('/\s*[(\[]\s*(feat|ft|with)\b[^)\]]*[)\]]/iu', '', $this->title));
+
+        if ($album !== '' && in_array($fold($album), [$fold($this->title), $fold($title)], true)) {
+            return 'Mesmo nome da música';
+        }
 
         return $album !== '' ? $album : 'Mesmo nome do artista';
     }

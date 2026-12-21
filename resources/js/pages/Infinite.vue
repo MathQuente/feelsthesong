@@ -139,6 +139,7 @@ const limit = computed(() =>
                     <AudioPlayer
                         :key="round.token"
                         :url="round.preview_url"
+                        :start="round.preview_start"
                         :limit="limit"
                         :finished="status !== 'playing'"
                         :song="song"

@@ -1,5 +1,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
+export const PREVIEW_LENGTH = 30;
+
 const VOLUME_KEY = 'guess-the-audio:volume';
 
 function loadVolume(): number {
@@ -13,14 +15,17 @@ function loadVolume(): number {
 }
 
 /**
- * Plays the first `limit` seconds of a preview. Web Audio stops on the exact
+ * Plays the first `limit` seconds of a preview, counted from `start`. Web Audio stops on the exact
  * sample; the <audio> fallback is used when the file cannot be decoded.
  */
 export function useSnippetPlayer(
     url: () => string,
-    limit: () => number,
+    rawLimit: () => number,
     finished: () => boolean,
+    start: () => number = () => 0,
 ) {
+    // A preview has PREVIEW_LENGTH seconds, so skipping the intro shortens what is left.
+    const limit = () => Math.min(rawLimit(), PREVIEW_LENGTH - start());
     const volume = ref(loadVolume());
     const position = ref(0);
     const isPlaying = ref(false);
@@ -55,7 +60,7 @@ export function useSnippetPlayer(
 
     function tick() {
         const current = element
-            ? element.currentTime
+            ? element.currentTime - start()
             : context!.currentTime - startedAt;
 
         if (current >= limit()) {
@@ -76,7 +81,7 @@ export function useSnippetPlayer(
         const from = position.value < limit() ? position.value : 0;
 
         if (element) {
-            element.currentTime = from;
+            element.currentTime = start() + from;
             element.volume = volume.value;
             await element.play();
         } else if (context && gain && buffer) {
@@ -87,7 +92,7 @@ export function useSnippetPlayer(
             source.connect(gain);
             source.onended = rewind;
             startedAt = context.currentTime - from;
-            source.start(0, from, limit() - from);
+            source.start(0, start() + from, limit() - from);
         }
 
         isPlaying.value = true;

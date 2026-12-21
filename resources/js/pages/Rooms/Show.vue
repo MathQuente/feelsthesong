@@ -275,6 +275,7 @@ const summary = computed(() => {
                         v-if="current.preview_url"
                         :key="current.number"
                         :url="current.preview_url"
+                        :start="current.preview_start"
                         :limit="limit ?? 30"
                         :finished="finished"
                         :song="current.song"

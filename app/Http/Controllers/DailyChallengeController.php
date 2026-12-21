@@ -30,6 +30,7 @@ class DailyChallengeController extends Controller
             'challenge' => [
                 'id' => $challenge->id,
                 'preview_url' => $challenge->song->preview_url,
+                'preview_start' => $challenge->song->previewStart(),
                 'date' => $date,
             ],
             'today' => today()->toDateString(),

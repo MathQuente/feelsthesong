@@ -71,7 +71,7 @@ class ImportSongs extends Command
                 continue;
             }
 
-            if (Song::isAlternateVersion($track['trackName'] ?? '')) {
+            if (Song::isAlternateVersion($track['trackName'] ?? '', $track['collectionName'] ?? '')) {
                 continue;
             }
 

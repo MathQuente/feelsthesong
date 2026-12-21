@@ -5,6 +5,7 @@ import type { Category, GameStatus } from '@/types/game';
 interface Round {
     token: string;
     preview_url: string;
+    preview_start?: number;
     /** The streak already took this round into account. */
     counted?: boolean;
     /** Set when this round was lost: how many wins in a row it ended. */

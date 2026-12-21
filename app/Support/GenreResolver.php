@@ -4,14 +4,15 @@ namespace App\Support;
 
 use Illuminate\Support\Str;
 
-/** Replaces the catch-all genre iTunes gives to Brazilian music. */
+/** Replaces the catch-all genres iTunes gives to Brazilian and older catalogue music. */
 class GenreResolver
 {
-    private const GENERIC = 'Brazilian';
+    /** iTunes files songs it cannot place under these, e.g. Raul Seixas as Pop. */
+    private const GENERIC = ['Brazilian', 'Pop'];
 
     public static function resolve(string $genre, string $artist): string
     {
-        if ($genre !== self::GENERIC) {
+        if (! in_array($genre, self::GENERIC, true)) {
             return $genre;
         }
 

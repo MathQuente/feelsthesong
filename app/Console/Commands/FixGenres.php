@@ -9,7 +9,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('app:fix-genres')]
-#[Description('Give songs marked as "Brazilian" the genre of their artist in config/itunes.php')]
+#[Description('Give songs marked as "Brazilian" or "Pop" the genre of their artist in config/itunes.php')]
 class FixGenres extends Command
 {
     public function handle(): int
@@ -17,11 +17,13 @@ class FixGenres extends Command
         $updated = 0;
         $unknown = [];
 
-        foreach (Song::where('genre', 'Brazilian')->get() as $song) {
+        foreach (Song::whereIn('genre', ['Brazilian', 'Pop'])->get() as $song) {
             $genre = GenreResolver::resolve($song->genre, $song->artist);
 
             if ($genre === $song->genre) {
-                $unknown[] = $song->artist;
+                if ($song->genre === 'Brazilian') {
+                    $unknown[] = $song->artist;
+                }
 
                 continue;
             }
@@ -30,7 +32,7 @@ class FixGenres extends Command
             $updated++;
         }
 
-        $this->info("Updated {$updated} songs. Left as Brazilian: ".count($unknown).'.');
+        $this->info("Updated {$updated} songs. Left as is: ".count($unknown).'.');
 
         foreach (array_count_values($unknown) as $artist => $count) {
             $this->line("  {$artist} ({$count})");

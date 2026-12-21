@@ -18,3 +18,24 @@ it('drops the article from the song side too', function () {
     expect($song->sharesArtistWith('Outra — Weeknd'))->toBeTrue()
         ->and($song->sharesArtistWith('Outra — Os Barões da Pisadinha'))->toBeFalse();
 });
+
+it('starts gospel songs 15 seconds in', function (string $genre, int $start) {
+    expect((new Song(['genre' => $genre]))->previewStart())->toBe($start);
+})->with([
+    'christian' => ['Christian', 15],
+    'gospel' => ['Gospel', 15],
+    'ccm' => ['CCM', 15],
+    'rock' => ['Rock', 0],
+]);
+
+it('keeps the title out of the album hint', function (string $title, string $album, string $hint) {
+    $song = new Song(['title' => $title, 'artist' => 'Doja Cat', 'album' => $album]);
+
+    expect($song->albumHint())->toBe($hint);
+})->with([
+    'same name' => ['Kiss Me More', 'Kiss Me More', 'Mesmo nome da música'],
+    'single' => ['Kiss Me More', 'Kiss Me More - Single', 'Mesmo nome da música'],
+    'ep with other case and accents' => ['Bebê', 'BEBE - EP', 'Mesmo nome da música'],
+    'guest only in the title' => ['Kiss Me More (feat. SZA)', 'Kiss Me More - Single', 'Mesmo nome da música'],
+    'other album' => ['Kiss Me More', 'Planet Her', 'Planet Her'],
+]);
