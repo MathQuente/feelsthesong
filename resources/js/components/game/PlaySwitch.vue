@@ -42,7 +42,7 @@ const options = computed(() => [
             v-for="option in options"
             :key="option.label"
             :href="option.href"
-            class="rounded-full px-3.5 py-1.5 transition-colors"
+            class="flex min-h-11 items-center rounded-full px-3.5 transition-colors"
             :class="
                 option.on
                     ? 'bg-ink font-semibold text-page'

@@ -31,7 +31,7 @@ const visit = (id: number) => router.visit(`/play/${id}`);
         <button
             v-if="previousId"
             type="button"
-            class="cursor-pointer justify-self-start rounded border border-line px-4 py-2 text-sm transition-colors hover:border-control hover:bg-raised"
+            class="btn-secondary justify-self-start"
             @click="visit(previousId)"
         >
             Anterior
@@ -46,7 +46,7 @@ const visit = (id: number) => router.visit(`/play/${id}`);
         <button
             v-if="nextId"
             type="button"
-            class="cursor-pointer justify-self-end rounded border border-line px-4 py-2 text-sm transition-colors hover:border-control hover:bg-raised"
+            class="btn-secondary justify-self-end"
             @click="visit(nextId)"
         >
             Próximo

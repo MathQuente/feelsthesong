@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import SongCard from '@/components/game/SongCard.vue';
+import { formatSeconds } from '@/composables/useGameState';
 import {
     PREVIEW_LENGTH,
     useSnippetPlayer,
@@ -23,6 +25,9 @@ const { volume, position, isPlaying, state, toggle, seek, retry } =
         () => props.finished,
         () => props.start ?? 0,
     );
+
+// The template re-renders on every frame of playback.
+const unlocked = computed(() => formatSeconds(props.limit));
 
 const clock = (seconds: number) =>
     `0:${String(Math.floor(seconds)).padStart(2, '0')}`;
@@ -63,7 +68,7 @@ const clock = (seconds: number) =>
                         step="0.01"
                         :value="position"
                         aria-label="Posição do áudio"
-                        class="h-1 flex-1 accent-control"
+                        class="-my-3 h-11 flex-1 accent-control"
                         @input="
                             seek(
                                 Number(
@@ -81,7 +86,7 @@ const clock = (seconds: number) =>
             <div class="flex justify-center">
                 <button
                     type="button"
-                    class="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-control text-white disabled:cursor-default disabled:opacity-50"
+                    class="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-brand text-on-brand transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand enabled:hover:opacity-85 disabled:cursor-default disabled:opacity-50"
                     :disabled="state !== 'ready'"
                     :aria-label="isPlaying ? 'Pausar' : 'Tocar'"
                     @click="toggle"
@@ -107,6 +112,9 @@ const clock = (seconds: number) =>
         </div>
 
         <div class="flex items-center justify-end gap-2">
+            <p v-if="!finished" class="mr-auto text-xs text-muted tabular-nums">
+                Trecho liberado: {{ unlocked }}
+            </p>
             <svg
                 viewBox="0 0 24 24"
                 fill="currentColor"
@@ -124,7 +132,7 @@ const clock = (seconds: number) =>
                 max="1"
                 step="0.01"
                 aria-label="Volume"
-                class="h-1 w-24 accent-control"
+                class="-my-3 h-11 w-24 accent-control"
             />
         </div>
 
@@ -133,7 +141,7 @@ const clock = (seconds: number) =>
             :href="song.apple_url"
             target="_blank"
             rel="noopener noreferrer"
-            class="block rounded-lg border border-line py-2 text-center text-sm transition-colors hover:border-control hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            class="btn-secondary w-full"
         >
             Ouvir na Apple Music
         </a>

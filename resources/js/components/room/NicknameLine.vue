@@ -26,7 +26,7 @@ function save() {
             minlength="2"
             maxlength="20"
             aria-label="Seu apelido"
-            class="min-h-11 min-w-0 flex-1 rounded-md border border-line bg-surface px-3 text-sm"
+            class="min-h-11 min-w-0 flex-1 rounded-md border border-line bg-surface px-3"
         />
         <button
             type="submit"

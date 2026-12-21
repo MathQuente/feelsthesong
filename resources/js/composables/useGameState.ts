@@ -11,6 +11,9 @@ import type {
 export const DURATIONS = [0.5, 1, 2, 5, 7, 9];
 export const MAX_ATTEMPTS = DURATIONS.length;
 
+export const formatSeconds = (seconds: number) =>
+    `${seconds.toLocaleString('pt-BR')} s`;
+
 const resultKey = (id: number) => `guess-the-audio:result:${id}`;
 
 /** Where a round is saved in the browser and where its guesses are judged. */

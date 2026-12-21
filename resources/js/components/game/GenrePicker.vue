@@ -56,7 +56,7 @@ function leave(event: FocusEvent) {
             ref="button"
             type="button"
             :aria-expanded="open"
-            class="flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-2 text-sm"
+            class="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-3.5 text-sm"
             @click="toggle"
         >
             <span class="text-[13px] text-muted">Gênero</span>
@@ -95,7 +95,7 @@ function leave(event: FocusEvent) {
                         ? 'true'
                         : undefined
                 "
-                class="flex min-h-10 items-center justify-between gap-2.5 rounded-md px-2.5"
+                class="flex min-h-11 items-center justify-between gap-2.5 rounded-md px-2.5"
                 :class="
                     (option.key ?? undefined) === chosen?.key
                         ? 'bg-ink font-semibold text-page'

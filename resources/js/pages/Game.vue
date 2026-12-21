@@ -169,7 +169,7 @@ const limit = computed(() =>
                     <button
                         v-if="guesses.length"
                         type="button"
-                        class="cursor-pointer rounded border border-line px-4 py-2 text-sm transition-colors hover:border-control hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                        class="btn-secondary"
                         @click="showGuesses = !showGuesses"
                     >
                         {{
@@ -205,7 +205,7 @@ const limit = computed(() =>
                 Não foi possível falar com o servidor.
                 <button
                     type="button"
-                    class="ml-2 cursor-pointer text-ink underline"
+                    class="ml-2 btn-secondary text-ink"
                     @click="retry"
                 >
                     Tentar de novo
@@ -218,10 +218,10 @@ const limit = computed(() =>
                 :next-reset-at="nextResetAt"
             />
 
-            <div class="flex justify-center gap-5 text-sm">
+            <div class="flex justify-center gap-1 text-sm">
                 <Link
                     :href="`${MODES[category].path}/dias?dia=${challenge.id}`"
-                    class="hover:underline hover:underline-offset-4"
+                    class="btn-quiet"
                 >
                     Dias anteriores
                 </Link>

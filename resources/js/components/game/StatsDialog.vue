@@ -175,13 +175,7 @@ const noData = computed(() =>
 </script>
 
 <template>
-    <button
-        type="button"
-        class="cursor-pointer hover:underline hover:underline-offset-4"
-        @click="open"
-    >
-        Estatísticas
-    </button>
+    <button type="button" class="btn-quiet" @click="open">Estatísticas</button>
 
     <dialog
         ref="dialog"
@@ -194,7 +188,7 @@ const noData = computed(() =>
             <button
                 type="button"
                 aria-label="Fechar"
-                class="grid h-10 w-10 cursor-pointer place-items-center rounded-md border border-line text-muted transition-colors hover:border-control hover:bg-raised hover:text-ink focus-visible:border-control focus-visible:text-ink"
+                class="grid size-11 cursor-pointer place-items-center rounded-md border border-line text-muted transition-colors hover:border-control hover:bg-raised hover:text-ink focus-visible:border-control focus-visible:text-ink"
                 @click="dialog?.close()"
             >
                 <svg
@@ -216,7 +210,7 @@ const noData = computed(() =>
         </p>
         <p v-else-if="offline" role="alert" class="py-12 text-center">
             Não foi possível falar com o servidor.
-            <button type="button" class="ml-2 underline" @click="load">
+            <button type="button" class="ml-2 btn-secondary" @click="load">
                 Tentar de novo
             </button>
         </p>
@@ -229,7 +223,7 @@ const noData = computed(() =>
         <template v-else-if="stats">
             <p v-if="incomplete" role="alert" class="mt-3 text-xs text-muted">
                 Não foi possível completar os dados antigos.
-                <button type="button" class="ml-2 underline" @click="load">
+                <button type="button" class="ml-2 btn-secondary" @click="load">
                     Tentar de novo
                 </button>
             </p>
@@ -254,7 +248,7 @@ const noData = computed(() =>
                     type="button"
                     :disabled="!earned.length"
                     :aria-expanded="showTitles"
-                    class="inline-flex cursor-pointer items-center gap-1.5 text-[17px] font-bold disabled:cursor-default"
+                    class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-[17px] font-bold disabled:cursor-default"
                     @click="toggleTitles"
                 >
                     Título

@@ -15,7 +15,7 @@ export const MODES: Record<
         label: 'Geral',
         title: 'Música',
         path: '/play',
-        search: 'Busque a música ou o artista',
+        search: 'Música ou artista',
         artist: 'Artista certo',
     },
     animes: {

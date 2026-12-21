@@ -1,17 +1,35 @@
 <script setup lang="ts">
-import { MAX_ATTEMPTS } from '@/composables/useGameState';
+import { computed } from 'vue';
+import {
+    DURATIONS,
+    formatSeconds,
+    MAX_ATTEMPTS,
+} from '@/composables/useGameState';
 import { FLASH_STAGGER_MS } from '@/lib/animation';
 import type { GameStatus, Near } from '@/types/game';
 
-const props = defineProps<{
-    attempts: number;
-    status: GameStatus;
-    perfect: boolean;
-    celebrate: boolean;
-    near: Near[];
-}>();
+const props = withDefaults(
+    defineProps<{
+        attempts: number;
+        status: GameStatus;
+        perfect: boolean;
+        celebrate: boolean;
+        near: Near[];
+        /** What skipping the last attempt does. */
+        lastLabel?: string;
+    }>(),
+    { lastLabel: 'Revelar resposta' },
+);
 
 defineEmits<{ skip: [] }>();
+
+const skipLabel = computed(() => {
+    const next = DURATIONS[props.attempts + 1];
+
+    return next === undefined
+        ? props.lastLabel
+        : `Pular (+${formatSeconds(next - DURATIONS[props.attempts])})`;
+});
 
 function tone(index: number) {
     // A first-try win leaves only its own box lit.
@@ -66,10 +84,10 @@ function tone(index: number) {
         <button
             v-if="status === 'playing'"
             type="button"
-            class="h-10 w-full cursor-pointer rounded border border-line px-4 text-sm transition-colors hover:border-control hover:bg-raised sm:w-auto"
+            class="btn-secondary w-full"
             @click="$emit('skip')"
         >
-            Pular
+            {{ skipLabel }}
         </button>
     </div>
 </template>

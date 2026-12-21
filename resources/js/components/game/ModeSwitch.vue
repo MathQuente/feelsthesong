@@ -12,7 +12,7 @@ defineProps<{ category: Category; suffix?: string }>();
             v-for="(mode, key) in MODES"
             :key="key"
             :href="mode.path + (suffix ?? '')"
-            class="rounded-full px-3.5 py-1.5 transition-colors"
+            class="flex min-h-11 items-center rounded-full px-3.5 transition-colors"
             :class="
                 key === category
                     ? 'bg-ink font-semibold text-page'
