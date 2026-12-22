@@ -102,7 +102,7 @@ function rename(next: string) {
 <template>
     <Head title="Salas" />
 
-    <main class="flex min-h-screen flex-col items-center bg-page p-6 text-ink">
+    <main class="flex min-h-screen flex-col items-center p-6 text-ink">
         <div class="w-full max-w-md space-y-6 pb-12 lg:max-w-lg 2xl:max-w-xl">
             <BrandBar />
 

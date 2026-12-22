@@ -5,7 +5,12 @@ import BrandBar from '@/components/BrandBar.vue';
 import ModeSwitch from '@/components/game/ModeSwitch.vue';
 import PlaySwitch from '@/components/game/PlaySwitch.vue';
 import ResultIcon from '@/components/game/ResultIcon.vue';
-import { savedResult } from '@/composables/useGameState';
+import {
+    dailySource,
+    readRound,
+    savedResult,
+} from '@/composables/useGameState';
+import { computeStats, STREAK_RULE } from '@/lib/stats';
 import type { Category, Day } from '@/types/game';
 
 const props = defineProps<{ category: Category; days: Day[] }>();
@@ -40,16 +45,16 @@ const stats = computed(() => {
     const finished = started.filter((day) => day.result !== 'playing');
     const won = finished.filter((day) => day.result === 'won').length;
 
-    // Wins in a row up to the latest day; today still open does not break it.
-    let streak = 0;
-
-    for (const [index, day] of [...played.value].reverse().entries()) {
-        if (day.result === 'won') {
-            streak++;
-        } else if (index > 0 || day.result === 'lost') {
-            break;
-        }
-    }
+    // The same rule as the statistics dialog: only wins on their own day count.
+    const { streak } = computeStats(
+        props.days,
+        new Map(
+            props.days.map((day) => [
+                day.id,
+                readRound(dailySource(day.id).key),
+            ]),
+        ),
+    );
 
     return [
         { label: 'jogados', value: started.length },
@@ -121,7 +126,7 @@ const month = computed(() => {
 <template>
     <Head title="Dias anteriores" />
 
-    <main class="flex min-h-screen flex-col items-center bg-page p-6 text-ink">
+    <main class="flex min-h-screen flex-col items-center p-6 text-ink">
         <div class="w-full max-w-md space-y-6 pb-12 lg:max-w-lg 2xl:max-w-xl">
             <BrandBar />
 
@@ -146,6 +151,9 @@ const month = computed(() => {
                     </dd>
                 </div>
             </dl>
+            <p class="-mt-4 text-center text-xs text-muted">
+                {{ STREAK_RULE }}
+            </p>
 
             <template v-if="month">
                 <div class="flex items-center justify-between">

@@ -132,16 +132,15 @@ const summary = computed(() => {
         :big="mine.attempts === 0"
     />
 
-    <main class="flex min-h-screen flex-col items-center bg-page p-6 text-ink">
+    <main class="flex min-h-screen flex-col items-center p-6 text-ink">
         <div class="w-full max-w-md space-y-5 pb-12 lg:max-w-lg 2xl:max-w-xl">
-            <div class="flex items-center justify-between gap-2">
-                <BrandBar />
-                <button
-                    v-if="found && !gone && state?.me && !state.removed"
-                    type="button"
-                    class="btn-secondary shrink-0"
-                    @click="leave"
-                >
+            <BrandBar />
+
+            <div
+                v-if="found && !gone && state?.me && !state.removed"
+                class="flex justify-end"
+            >
+                <button type="button" class="btn-secondary" @click="leave">
                     Sair da sala
                 </button>
             </div>

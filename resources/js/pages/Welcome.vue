@@ -36,7 +36,7 @@ const countLine = computed(() =>
     <Head title="Ouça um trecho, adivinhe a música" />
 
     <main
-        class="relative isolate flex min-h-screen flex-col overflow-x-clip bg-page p-6 text-ink"
+        class="festive-full relative isolate flex min-h-screen flex-col overflow-x-clip p-6 text-ink"
     >
         <div
             class="hero-wave pointer-events-none absolute inset-0 -z-10 flex items-center justify-between gap-1 overflow-hidden px-6"
@@ -71,7 +71,7 @@ const countLine = computed(() =>
             </p>
             <Link
                 :href="MODES.geral.path"
-                class="press mt-8 inline-flex min-h-13 items-center rounded-xl bg-brand px-7 font-semibold whitespace-nowrap text-on-brand hover:bg-[color-mix(in_oklab,var(--brand),var(--ink)_14%)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand xl:mt-9 xl:min-h-16 xl:px-9 xl:text-xl"
+                class="press mt-8 inline-flex min-h-13 items-center rounded-xl bg-action px-7 font-semibold whitespace-nowrap text-on-action hover:bg-[color-mix(in_oklab,var(--action),var(--ink)_14%)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand xl:mt-9 xl:min-h-16 xl:px-9 xl:text-xl"
             >
                 Jogar o desafio de hoje
             </Link>

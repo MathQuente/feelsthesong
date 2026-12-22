@@ -11,7 +11,7 @@ import {
     stateUrlFor,
 } from '@/composables/useGameState';
 import type { SavedRound } from '@/composables/useGameState';
-import { computeStats, TITLES } from '@/lib/stats';
+import { computeStats, STREAK_RULE, TITLES } from '@/lib/stats';
 import type { Stats, StatsDay } from '@/lib/stats';
 import type { RoundState } from '@/types/game';
 
@@ -237,6 +237,7 @@ const noData = computed(() =>
                     </dd>
                 </div>
             </dl>
+            <p class="mt-2 text-center text-xs text-muted">{{ STREAK_RULE }}</p>
 
             <div class="mt-3.5 text-center">
                 <button

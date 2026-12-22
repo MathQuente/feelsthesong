@@ -95,7 +95,7 @@ async function create() {
                         class="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-3.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-ink"
                         :class="
                             form[choice.field] === option.value
-                                ? 'bg-ink font-semibold text-page'
+                                ? 'bg-primary font-semibold text-on-primary'
                                 : 'text-muted'
                         "
                     >
@@ -116,10 +116,7 @@ async function create() {
                 class="block space-y-1"
             >
                 <span class="text-sm text-muted">Gênero</span>
-                <select
-                    v-model="form.genre"
-                    class="block field scheme-light-dark"
-                >
+                <select v-model="form.genre" class="block field">
                     <option value="">Todos</option>
                     <option
                         v-for="genre in genres"

@@ -45,7 +45,7 @@ const options = computed(() => [
             class="-mb-px flex min-h-11 items-center border-b-2 px-3 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
             :class="
                 option.on
-                    ? 'border-brand font-semibold text-ink'
+                    ? 'border-accent font-semibold text-ink'
                     : 'border-transparent text-muted hover:border-line hover:text-ink'
             "
             :aria-current="option.on ? 'page' : undefined"

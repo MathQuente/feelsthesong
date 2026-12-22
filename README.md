@@ -48,14 +48,29 @@ for i in $(seq 35); do curl -s -o /dev/null -w '%{http_code}\n' -H "CF-Connectin
 
 Os últimos devem ser recusados (429, ou 403 pelo Cloudflare). Se todos derem 200, os limites podem ser burlados e o `docker/nginx.conf` precisa mudar.
 
+## Temas
+
+O seletor no topo grava a escolha no cookie `theme`. Quem nunca escolheu vê o tema da época (`app/Support/Theme.php`, horário de Brasília):
+
+| Tema | Quando |
+|---|---|
+| Natal | 1 a 26 de dezembro |
+| Ano Novo | 27 de dezembro a 2 de janeiro |
+| Carnaval | os 11 dias antes da Quarta de Cinzas e ela mesma |
+| Sistema (claro ou escuro do aparelho) | resto do ano |
+
+As cores e os efeitos das três datas ficam em `resources/css/festive.css`.
+
 ## Verificações
 
 ```bash
 php artisan test
 vendor/bin/pint
 vendor/bin/phpstan analyse --memory-limit=1G
-npm run lint:check && npm run format:check && npm run types:check
+npm run lint:check && npm run format:check && npm run types:check && npm run test:js
 ```
+
+O `test:js` importa TypeScript direto no Node e pede a versão 22.18 ou mais nova.
 
 ## Painel `/admin`
 

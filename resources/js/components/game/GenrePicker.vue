@@ -79,7 +79,7 @@ function leave(event: FocusEvent) {
         <nav
             v-if="open"
             aria-label="Gênero"
-            class="absolute top-full left-0 z-10 mt-1 max-h-80 w-64 overflow-auto rounded-xl border border-line bg-surface p-1 text-sm scheme-light-dark shadow-lg"
+            class="absolute top-full left-0 z-10 mt-1 max-h-80 w-64 overflow-auto rounded-xl border border-line bg-surface p-1 text-sm shadow-lg"
         >
             <!-- Keeps the focus on the link while pressed: Safari does not focus clicked links. -->
             <Link
@@ -98,7 +98,7 @@ function leave(event: FocusEvent) {
                 class="flex min-h-11 items-center justify-between gap-2.5 rounded-md px-2.5"
                 :class="
                     (option.key ?? undefined) === chosen?.key
-                        ? 'bg-ink font-semibold text-page'
+                        ? 'bg-primary font-semibold text-on-primary'
                         : 'hover:bg-raised'
                 "
                 preserve-state

@@ -78,7 +78,7 @@ const clock = (seconds: number) =>
             <div class="flex justify-center">
                 <button
                     type="button"
-                    class="press flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-brand text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand enabled:hover:opacity-85 disabled:cursor-default disabled:opacity-50"
+                    class="press flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-action text-on-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand enabled:hover:opacity-85 disabled:cursor-default disabled:opacity-50"
                     :disabled="state !== 'ready'"
                     :aria-label="isPlaying ? 'Pausar' : 'Tocar'"
                     @click="toggle"
