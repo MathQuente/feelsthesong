@@ -71,7 +71,7 @@ const countLine = computed(() =>
             </p>
             <Link
                 :href="MODES.geral.path"
-                class="mt-8 inline-flex min-h-13 items-center rounded-xl bg-brand px-7 font-semibold whitespace-nowrap text-on-brand transition-[background-color,transform] duration-150 hover:bg-[color-mix(in_oklab,var(--brand),var(--ink)_14%)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 xl:mt-9 xl:min-h-16 xl:px-9 xl:text-xl"
+                class="press mt-8 inline-flex min-h-13 items-center rounded-xl bg-brand px-7 font-semibold whitespace-nowrap text-on-brand hover:bg-[color-mix(in_oklab,var(--brand),var(--ink)_14%)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand xl:mt-9 xl:min-h-16 xl:px-9 xl:text-xl"
             >
                 Jogar o desafio de hoje
             </Link>

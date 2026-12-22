@@ -189,7 +189,7 @@ const noData = computed(() =>
             <button
                 type="button"
                 aria-label="Fechar"
-                class="grid size-11 cursor-pointer place-items-center rounded-md border border-line text-muted transition-colors hover:border-control hover:bg-raised hover:text-ink focus-visible:border-control focus-visible:text-ink"
+                class="btn-icon text-muted hover:text-ink"
                 @click="dialog?.close()"
             >
                 <svg
@@ -243,7 +243,7 @@ const noData = computed(() =>
                     type="button"
                     :disabled="!earned.length"
                     :aria-expanded="showTitles"
-                    class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-[17px] font-bold disabled:cursor-default"
+                    class="press inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-[17px] font-bold disabled:cursor-default"
                     @click="toggleTitles"
                 >
                     Título

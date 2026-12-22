@@ -109,7 +109,7 @@ function rename(next: string) {
             <template v-if="creating">
                 <button
                     type="button"
-                    class="-ml-4 btn-quiet self-start"
+                    class="btn-quiet -ml-4 self-start"
                     @click="creating = false"
                 >
                     Voltar
@@ -145,7 +145,7 @@ function rename(next: string) {
                             minlength="2"
                             maxlength="20"
                             placeholder="Como os outros vão te ver"
-                            class="min-h-11 w-full rounded-md border border-line bg-surface px-3"
+                            class="min-h-11 w-full rounded-md border border-edge bg-surface px-3"
                         />
                     </label>
                     <ErrorNotice v-if="error">
@@ -182,7 +182,7 @@ function rename(next: string) {
                             maxlength="6"
                             placeholder="Ex.: K7P2QX"
                             autocomplete="off"
-                            class="min-h-11 w-full rounded-md border border-line bg-surface px-3 uppercase placeholder:normal-case"
+                            class="min-h-11 w-full rounded-md border border-edge bg-surface px-3 uppercase placeholder:normal-case"
                         />
                     </label>
                     <button type="submit" class="btn-secondary">Entrar</button>

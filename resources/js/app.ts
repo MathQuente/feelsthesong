@@ -7,6 +7,9 @@ import type { DefineComponent } from 'vue';
 
 const appName = import.meta.env.VITE_APP_NAME || 'FeelsTheSong';
 
+// Safari on iOS only applies :active on a page that listens for touches.
+document.addEventListener('touchstart', () => {}, { passive: true });
+
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     resolve: (name) =>

@@ -79,7 +79,7 @@ async function share() {
             readonly
             rows="3"
             aria-label="Texto para copiar"
-            class="w-full rounded-md border border-line bg-surface p-2"
+            class="w-full rounded-md border border-edge bg-surface p-2"
             @focus="($event.target as HTMLTextAreaElement).select()"
         />
     </div>

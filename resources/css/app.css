@@ -15,6 +15,7 @@
     --surface: #ffffff;
     --raised: #f5f5f4;
     --line: #e3e3e0;
+    --edge: #8f8e89;
     --ink: #1b1b18;
     --muted: #706f6c;
     --control: #a1a09a;
@@ -31,6 +32,7 @@
         --surface: #161615;
         --raised: #262626;
         --line: #3e3e3a;
+        --edge: #6a6a64;
         --ink: #ededec;
         --muted: #a1a09a;
         --bad: #f87171;
@@ -46,6 +48,7 @@
     --color-surface: var(--surface);
     --color-raised: var(--raised);
     --color-line: var(--line);
+    --color-edge: var(--edge);
     --color-ink: var(--ink);
     --color-muted: var(--muted);
     --color-hero-muted: color-mix(in oklab, var(--muted), var(--ink) 20%);
@@ -66,16 +69,41 @@
     }
 }
 
+/* The shrink that answers a touch. Replaces any other transition utility. */
+@utility press {
+    transition-property: color, background-color, border-color, opacity, scale;
+    transition-duration: 150ms;
+
+    position: relative;
+
+    @media (prefers-reduced-motion: no-preference) {
+        &:active:not(:disabled) {
+            scale: 0.98;
+
+            /* Keeps the hit area: a release at the edge would miss the shrunk box. */
+            &::after {
+                content: '';
+                position: absolute;
+                inset: -2%;
+            }
+        }
+    }
+}
+
 @utility btn-primary {
-    @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-md bg-ink px-4 text-base font-semibold text-page transition-opacity not-disabled:hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-40;
+    @apply press inline-flex min-h-12 cursor-pointer items-center justify-center rounded-md bg-ink px-4 text-base font-semibold text-page not-disabled:hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-40;
 }
 
 @utility btn-secondary {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-line px-4 text-sm transition-colors hover:border-control hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait disabled:opacity-40;
+    @apply press inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-edge px-4 text-sm hover:border-muted hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait disabled:opacity-40;
 }
 
 @utility btn-quiet {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md px-4 text-sm transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand;
+    @apply press inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md px-4 text-sm hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand;
+}
+
+@utility btn-icon {
+    @apply press inline-flex size-11 cursor-pointer items-center justify-center rounded-md border border-edge text-ink hover:border-muted hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default disabled:text-muted disabled:opacity-40 disabled:hover:border-edge disabled:hover:bg-transparent;
 }
 
 @media (prefers-reduced-motion: no-preference) {
