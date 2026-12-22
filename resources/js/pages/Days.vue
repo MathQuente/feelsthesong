@@ -3,18 +3,33 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import BrandBar from '@/components/BrandBar.vue';
 import ModeSwitch from '@/components/game/ModeSwitch.vue';
+import ResultIcon from '@/components/game/ResultIcon.vue';
 import { savedResult } from '@/composables/useGameState';
 import { MODES } from '@/lib/modes';
 import type { Category, Day } from '@/types/game';
 
 const props = defineProps<{ category: Category; days: Day[] }>();
 
-const tones = {
-    won: 'bg-good text-page',
-    lost: 'bg-bad text-page',
-    playing: 'bg-surface ring-2 ring-warn ring-inset',
-};
-const names = { won: 'acertou', lost: 'errou', playing: 'em andamento' };
+const results = {
+    won: {
+        name: 'acertou',
+        tone: 'bg-good text-page',
+        mark: 'check',
+        markTone: '',
+    },
+    lost: {
+        name: 'errou',
+        tone: 'bg-bad text-page',
+        mark: 'cross',
+        markTone: '',
+    },
+    playing: {
+        name: 'em andamento',
+        tone: 'bg-surface ring-2 ring-warn ring-inset',
+        mark: 'dots',
+        markTone: 'text-warn',
+    },
+} as const;
 
 const played = computed(() =>
     props.days.map((day) => ({ ...day, result: savedResult(day.id) })),
@@ -208,32 +223,60 @@ const month = computed(() => {
                         <Link
                             v-if="cell.day"
                             :href="`/play/${cell.day.id}`"
-                            class="flex aspect-square flex-col rounded-lg p-1.5"
+                            class="flex min-h-12 min-w-0 flex-col rounded-lg px-[3px] py-1 sm:aspect-square sm:p-1.5"
                             :class="[
                                 cell.day.result
-                                    ? tones[cell.day.result]
+                                    ? results[cell.day.result].tone
                                     : 'bg-surface',
                                 cell.day.id === selected?.id &&
                                     'outline-2 outline-offset-2 outline-ink',
                             ]"
-                            :aria-label="`Dia ${cell.date}, desafio ${cell.day.number}${cell.day.result ? `, ${names[cell.day.result]}` : ''}`"
+                            :aria-label="`Dia ${cell.date}, desafio ${cell.day.number}${cell.day.result ? `, ${results[cell.day.result].name}` : ''}`"
                         >
-                            <span class="text-[11px] opacity-70">{{
-                                cell.date
-                            }}</span>
+                            <span class="flex items-center justify-between">
+                                <span class="text-[11px] opacity-70">{{
+                                    cell.date
+                                }}</span>
+                                <ResultIcon
+                                    v-if="cell.day.result"
+                                    :kind="results[cell.day.result].mark"
+                                    class="size-2.5"
+                                    :class="results[cell.day.result].markTone"
+                                />
+                            </span>
                             <strong
-                                class="m-auto text-sm tabular-nums sm:text-lg"
-                                >#{{ cell.day.number }}</strong
+                                class="m-auto text-xs tracking-tight tabular-nums sm:text-lg sm:tracking-normal"
+                                ><span class="hidden sm:inline">#</span
+                                >{{ cell.day.number }}</strong
                             >
                         </Link>
                         <span
                             v-else
-                            class="aspect-square p-1.5 text-[11px] text-muted opacity-30"
+                            class="min-h-12 min-w-0 px-[3px] py-1 text-[11px] text-muted opacity-30 sm:aspect-square sm:p-1.5"
                         >
                             {{ cell.date }}
                         </span>
                     </template>
                 </div>
+
+                <ul
+                    aria-label="Legenda"
+                    class="flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-xs text-muted"
+                >
+                    <li
+                        v-for="(item, result) in results"
+                        :key="result"
+                        class="flex items-center gap-1.5"
+                    >
+                        <span
+                            class="flex size-4.5 items-center justify-center rounded"
+                            :class="[item.tone, item.markTone]"
+                        >
+                            <ResultIcon :kind="item.mark" class="size-2.5" />
+                        </span>
+                        {{ item.name }}
+                    </li>
+                </ul>
             </template>
             <p v-else class="text-center text-muted">
                 Nenhum desafio liberado ainda.

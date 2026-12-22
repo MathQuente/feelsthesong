@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import ResultIcon from '@/components/game/ResultIcon.vue';
 import {
     DURATIONS,
     formatSeconds,
     MAX_ATTEMPTS,
 } from '@/composables/useGameState';
 import { FLASH_STAGGER_MS } from '@/lib/animation';
-import type { GameStatus, Near } from '@/types/game';
+import type { GameStatus, Guess, Near } from '@/types/game';
 
 const props = withDefaults(
     defineProps<{
@@ -15,6 +16,7 @@ const props = withDefaults(
         perfect: boolean;
         celebrate: boolean;
         near: Near[];
+        guesses: Guess[];
         /** What skipping the last attempt does. */
         lastLabel?: string;
     }>(),
@@ -31,6 +33,11 @@ const skipLabel = computed(() => {
         : `Pular (+${formatSeconds(next - DURATIONS[props.attempts])})`;
 });
 
+// During the round a used box says nothing about what it was spent on.
+function skipped(index: number) {
+    return props.status !== 'playing' && props.guesses[index] === null;
+}
+
 function tone(index: number) {
     // A first-try win leaves only its own box lit.
     if (props.perfect && index > 0) {
@@ -43,6 +50,10 @@ function tone(index: number) {
 
     if (props.near[index]) {
         return 'border-warn bg-warn text-page';
+    }
+
+    if (skipped(index)) {
+        return 'border-muted bg-muted text-page';
     }
 
     if (props.status !== 'playing') {
@@ -79,7 +90,11 @@ function tone(index: number) {
                         : '0ms',
             }"
         >
-            {{ number }}
+            <template v-if="skipped(number - 1)">
+                <ResultIcon kind="skip" class="size-4" />
+                <span class="sr-only">{{ number }}, pulou</span>
+            </template>
+            <template v-else>{{ number }}</template>
         </span>
         <button
             v-if="status === 'playing'"

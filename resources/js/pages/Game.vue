@@ -114,6 +114,7 @@ const limit = computed(() =>
                 />
 
                 <AttemptTracker
+                    :guesses="guesses"
                     :near="near"
                     :perfect="perfect"
                     :celebrate="status === 'won'"
