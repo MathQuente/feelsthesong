@@ -102,6 +102,10 @@
     @apply press inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md px-4 text-sm hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand;
 }
 
+@utility field {
+    @apply min-h-11 rounded-md border border-edge bg-surface px-3;
+}
+
 @utility btn-icon {
     @apply press inline-flex size-11 cursor-pointer items-center justify-center rounded-md border border-edge text-ink hover:border-muted hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default disabled:text-muted disabled:opacity-40 disabled:hover:border-edge disabled:hover:bg-transparent;
 }

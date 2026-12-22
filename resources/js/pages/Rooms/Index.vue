@@ -145,7 +145,7 @@ function rename(next: string) {
                             minlength="2"
                             maxlength="20"
                             placeholder="Como os outros vão te ver"
-                            class="min-h-11 w-full rounded-md border border-edge bg-surface px-3"
+                            class="field w-full"
                         />
                     </label>
                     <ErrorNotice v-if="error">
@@ -182,7 +182,7 @@ function rename(next: string) {
                             maxlength="6"
                             placeholder="Ex.: K7P2QX"
                             autocomplete="off"
-                            class="min-h-11 w-full rounded-md border border-edge bg-surface px-3 uppercase placeholder:normal-case"
+                            class="field w-full uppercase placeholder:normal-case"
                         />
                     </label>
                     <button type="submit" class="btn-secondary">Entrar</button>
