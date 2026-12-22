@@ -308,6 +308,7 @@ const summary = computed(() => {
                             :attempts="mine.attempts"
                             :status="mine.status"
                             :near="mine.near"
+                            :guesses="mine.guesses"
                             :perfect="
                                 mine.status === 'won' && mine.attempts === 0
                             "

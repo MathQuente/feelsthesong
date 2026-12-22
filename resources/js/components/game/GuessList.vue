@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import ResultIcon from '@/components/game/ResultIcon.vue';
 import { MODES } from '@/lib/modes';
 import type { Category, Guess, Hint, Near } from '@/types/game';
 
 // When the round was won, the last guess is the correct one.
-defineProps<{
+const props = defineProps<{
     guesses: Guess[];
     near: Near[];
     category: Category;
@@ -11,6 +12,9 @@ defineProps<{
     hints: Hint[];
     won?: boolean;
 }>();
+
+const correct = (index: number) =>
+    props.won && index === props.guesses.length - 1;
 </script>
 
 <template>
@@ -21,34 +25,30 @@ defineProps<{
             class="flex gap-2.5 rounded border px-3 py-2"
             :class="near[index] ? 'border-warn' : 'border-line'"
         >
-            <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="3"
+            <ResultIcon
+                v-if="guess === null"
+                kind="skip"
+                class="mt-0.5 h-4 w-4 shrink-0 text-muted"
+            />
+            <ResultIcon
+                v-else
+                :kind="correct(index) ? 'check' : 'cross'"
                 class="mt-0.5 h-4 w-4 shrink-0"
                 :class="
-                    won && index === guesses.length - 1
+                    correct(index)
                         ? 'text-good'
                         : near[index]
                           ? 'text-warn'
                           : 'text-bad'
                 "
-                :aria-label="
-                    won && index === guesses.length - 1 ? 'Certo' : 'Errado'
-                "
-            >
-                <path
-                    :d="
-                        won && index === guesses.length - 1
-                            ? 'M5 13l5 5L19 7'
-                            : 'M6 6l12 12M18 6L6 18'
-                    "
-                />
-            </svg>
+                :label="correct(index) ? 'Certo' : 'Errado'"
+            />
             <span class="min-w-0 break-words">
-                <span class="text-muted">Palpite:</span>
-                {{ guess ?? 'Pulou' }}
+                <span v-if="guess === null" class="text-muted">Pulou</span>
+                <template v-else>
+                    <span class="text-muted">Palpite:</span>
+                    {{ guess }}
+                </template>
                 <span
                     v-if="hints[index]"
                     class="mt-0.5 block text-xs text-muted"

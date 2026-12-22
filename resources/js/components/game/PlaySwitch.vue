@@ -37,16 +37,16 @@ const options = computed(() => [
 </script>
 
 <template>
-    <nav class="flex w-fit rounded-full bg-surface p-1 text-sm">
+    <nav class="flex border-b border-line text-sm">
         <Link
             v-for="option in options"
             :key="option.label"
             :href="option.href"
-            class="flex min-h-11 items-center rounded-full px-3.5 transition-colors"
+            class="-mb-px flex min-h-11 items-center border-b-2 px-3 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
             :class="
                 option.on
-                    ? 'bg-ink font-semibold text-page'
-                    : 'text-muted hover:bg-raised hover:text-ink'
+                    ? 'border-brand font-semibold text-ink'
+                    : 'border-transparent text-muted hover:border-line hover:text-ink'
             "
             :aria-current="option.on ? 'page' : undefined"
         >
