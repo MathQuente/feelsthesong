@@ -116,7 +116,7 @@ function onKeydown(event: KeyboardEvent) {
                 "
                 aria-label="Seu palpite"
                 autocomplete="off"
-                class="min-h-11 w-full rounded border border-line bg-surface px-3"
+                class="min-h-11 w-full rounded-md border border-line bg-surface px-3"
                 @keydown="onKeydown"
                 @focus="open = suggestions.length > 0"
                 @blur="open = false"
@@ -124,7 +124,7 @@ function onKeydown(event: KeyboardEvent) {
 
             <div
                 v-if="open"
-                class="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded border border-line bg-surface shadow-lg"
+                class="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-line bg-surface shadow-lg"
             >
                 <p class="px-3 py-2 text-xs text-muted">
                     {{
@@ -152,7 +152,7 @@ function onKeydown(event: KeyboardEvent) {
         <button
             type="submit"
             :disabled="busy || guess.trim() === ''"
-            class="cursor-pointer rounded bg-ink px-4 py-2 text-sm text-page transition-opacity enabled:hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40"
+            class="btn-primary min-h-11 text-sm font-normal"
         >
             Enviar
         </button>

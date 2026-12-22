@@ -2,6 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
 import BrandBar from '@/components/BrandBar.vue';
+import ErrorNotice from '@/components/ErrorNotice.vue';
 import AttemptTracker from '@/components/game/AttemptTracker.vue';
 import AudioPlayer from '@/components/game/AudioPlayer.vue';
 import Celebration from '@/components/game/Celebration.vue';
@@ -198,20 +199,9 @@ const limit = computed(() =>
                 Carregando…
             </p>
 
-            <p
-                v-if="failed"
-                role="alert"
-                class="text-center text-xs text-muted"
-            >
+            <ErrorNotice v-if="failed" retryable @retry="retry">
                 Não foi possível falar com o servidor.
-                <button
-                    type="button"
-                    class="ml-2 btn-secondary text-ink"
-                    @click="retry"
-                >
-                    Tentar de novo
-                </button>
-            </p>
+            </ErrorNotice>
 
             <DayNav
                 :previous-id="previousId"

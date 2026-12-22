@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import ErrorNotice from '@/components/ErrorNotice.vue';
 import SongCard from '@/components/game/SongCard.vue';
 import { formatSeconds } from '@/composables/useGameState';
 import {
@@ -39,24 +40,15 @@ const clock = (seconds: number) =>
 
         <div
             :class="
-                song ? 'flex flex-row-reverse items-center gap-3' : 'space-y-3'
+                song && state !== 'error'
+                    ? 'flex flex-row-reverse items-center gap-3'
+                    : 'space-y-3'
             "
         >
             <div class="min-w-0 flex-1">
-                <p
-                    v-if="state === 'error'"
-                    role="alert"
-                    class="text-center text-xs text-muted"
-                >
+                <ErrorNotice v-if="state === 'error'" retryable @retry="retry">
                     O áudio não carregou.
-                    <button
-                        type="button"
-                        class="ml-2 btn-secondary text-ink"
-                        @click="retry"
-                    >
-                        Tentar de novo
-                    </button>
-                </p>
+                </ErrorNotice>
                 <div v-else class="flex items-center gap-3">
                     <span class="shrink-0 text-xs text-muted tabular-nums">{{
                         clock(position)

@@ -156,7 +156,7 @@ const month = computed(() => {
                 <div class="flex items-center justify-between">
                     <button
                         type="button"
-                        class="flex size-11 cursor-pointer items-center justify-center rounded-lg border border-line text-ink transition-colors hover:border-control hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default disabled:text-muted disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-transparent"
+                        class="flex size-11 cursor-pointer items-center justify-center rounded-md border border-line text-ink transition-colors hover:border-control hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default disabled:text-muted disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-transparent"
                         :disabled="index === 0"
                         aria-label="Mês anterior"
                         @click="index--"
@@ -179,7 +179,7 @@ const month = computed(() => {
                     </h2>
                     <button
                         type="button"
-                        class="flex size-11 cursor-pointer items-center justify-center rounded-lg border border-line text-ink transition-colors hover:border-control hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default disabled:text-muted disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-transparent"
+                        class="flex size-11 cursor-pointer items-center justify-center rounded-md border border-line text-ink transition-colors hover:border-control hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default disabled:text-muted disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-transparent"
                         :disabled="index === months.length - 1"
                         aria-label="Próximo mês"
                         @click="index++"

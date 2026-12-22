@@ -67,11 +67,7 @@ async function share() {
 
 <template>
     <div class="space-y-1.5">
-        <button
-            type="button"
-            class="w-full cursor-pointer rounded-md bg-ink py-3 font-semibold text-page transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-            @click="share"
-        >
+        <button type="button" class="btn-primary w-full" @click="share">
             Compartilhar resultado
         </button>
         <p role="status" class="text-xs text-muted">

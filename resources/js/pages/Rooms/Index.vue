@@ -2,6 +2,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import BrandBar from '@/components/BrandBar.vue';
+import ErrorNotice from '@/components/ErrorNotice.vue';
 import PlaySwitch from '@/components/game/PlaySwitch.vue';
 import CreateRoomForm from '@/components/room/CreateRoomForm.vue';
 import NicknameLine from '@/components/room/NicknameLine.vue';
@@ -147,13 +148,10 @@ function rename(next: string) {
                             class="min-h-11 w-full rounded-md border border-line bg-surface px-3"
                         />
                     </label>
-                    <p v-if="error" role="alert" class="text-sm text-bad">
+                    <ErrorNotice v-if="error">
                         {{ error }}
-                    </p>
-                    <button
-                        type="submit"
-                        class="w-full cursor-pointer rounded-md bg-ink py-3 font-semibold text-page"
-                    >
+                    </ErrorNotice>
+                    <button type="submit" class="btn-primary w-full">
                         Entrar na sala
                     </button>
                     <button
@@ -170,7 +168,7 @@ function rename(next: string) {
 
                 <button
                     type="button"
-                    class="w-full cursor-pointer rounded-md bg-ink py-3 font-semibold text-page"
+                    class="btn-primary w-full"
                     @click="creating = true"
                 >
                     Criar sala
@@ -187,20 +185,11 @@ function rename(next: string) {
                             class="min-h-11 w-full rounded-md border border-line bg-surface px-3 uppercase placeholder:normal-case"
                         />
                     </label>
-                    <button
-                        type="submit"
-                        class="min-h-11 cursor-pointer rounded-md border border-line bg-surface px-4 text-sm"
-                    >
-                        Entrar
-                    </button>
+                    <button type="submit" class="btn-secondary">Entrar</button>
                 </form>
-                <p
-                    v-if="error && !asking"
-                    role="alert"
-                    class="text-sm text-bad"
-                >
+                <ErrorNotice v-if="error && !asking">
                     {{ error }}
-                </p>
+                </ErrorNotice>
 
                 <section class="space-y-2">
                     <h2 class="text-[15px] font-semibold">Salas públicas</h2>
@@ -236,7 +225,7 @@ function rename(next: string) {
                             </span>
                             <button
                                 type="button"
-                                class="min-h-11 cursor-pointer rounded-md border border-line px-4 text-sm"
+                                class="btn-secondary"
                                 :aria-label="`Entrar na ${room.name}`"
                                 @click="enter(room, nickname)"
                             >
