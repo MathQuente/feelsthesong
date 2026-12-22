@@ -3,9 +3,9 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import BrandBar from '@/components/BrandBar.vue';
 import ModeSwitch from '@/components/game/ModeSwitch.vue';
+import PlaySwitch from '@/components/game/PlaySwitch.vue';
 import ResultIcon from '@/components/game/ResultIcon.vue';
 import { savedResult } from '@/composables/useGameState';
-import { MODES } from '@/lib/modes';
 import type { Category, Day } from '@/types/game';
 
 const props = defineProps<{ category: Category; days: Day[] }>();
@@ -121,21 +121,16 @@ const month = computed(() => {
 <template>
     <Head title="Dias anteriores" />
 
-    <main class="flex min-h-screen flex-col items-center bg-page p-5 text-ink">
-        <div class="w-full max-w-xl space-y-6 pb-8 2xl:max-w-2xl">
+    <main class="flex min-h-screen flex-col items-center bg-page p-6 text-ink">
+        <div class="w-full max-w-md space-y-6 pb-12 lg:max-w-lg 2xl:max-w-xl">
             <BrandBar />
 
-            <Link
-                :href="MODES[category].path"
-                class="-ml-4 btn-quiet self-start text-muted"
-            >
-                ← Voltar ao jogo de hoje
-            </Link>
-
             <header class="flex flex-wrap items-center justify-between gap-3">
-                <h1 class="text-3xl font-bold">Dias anteriores</h1>
+                <h1 class="text-2xl font-semibold">Dias anteriores</h1>
                 <ModeSwitch :category="category" suffix="/dias" />
             </header>
+
+            <PlaySwitch :category="category" />
 
             <dl
                 class="grid grid-cols-4 rounded-2xl bg-surface py-4 text-center"
@@ -223,7 +218,7 @@ const month = computed(() => {
                         <Link
                             v-if="cell.day"
                             :href="`/play/${cell.day.id}`"
-                            class="flex min-h-12 min-w-0 flex-col rounded-lg px-[3px] py-1 sm:aspect-square sm:p-1.5"
+                            class="flex min-h-12 min-w-0 flex-col rounded-lg px-0.5 py-1 sm:aspect-square sm:p-1.5"
                             :class="[
                                 cell.day.result
                                     ? results[cell.day.result].tone
@@ -246,13 +241,12 @@ const month = computed(() => {
                             </span>
                             <strong
                                 class="m-auto text-xs tracking-tight tabular-nums sm:text-lg sm:tracking-normal"
-                                ><span class="hidden sm:inline">#</span
                                 >{{ cell.day.number }}</strong
                             >
                         </Link>
                         <span
                             v-else
-                            class="min-h-12 min-w-0 px-[3px] py-1 text-[11px] text-muted opacity-30 sm:aspect-square sm:p-1.5"
+                            class="min-h-12 min-w-0 px-0.5 py-1 text-[11px] text-muted opacity-30 sm:aspect-square sm:p-1.5"
                         >
                             {{ cell.date }}
                         </span>
