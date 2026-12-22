@@ -28,10 +28,7 @@ function save() {
             aria-label="Seu apelido"
             class="min-h-11 min-w-0 flex-1 rounded-md border border-line bg-surface px-3"
         />
-        <button
-            type="submit"
-            class="cursor-pointer rounded-md bg-ink px-4 text-sm text-page"
-        >
+        <button type="submit" class="btn-primary min-h-11 text-sm font-normal">
             Salvar
         </button>
     </form>

@@ -56,7 +56,7 @@ function leave(event: FocusEvent) {
             ref="button"
             type="button"
             :aria-expanded="open"
-            class="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-3.5 text-sm"
+            class="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line bg-surface px-3.5 text-sm"
             @click="toggle"
         >
             <span class="text-[13px] text-muted">Gênero</span>

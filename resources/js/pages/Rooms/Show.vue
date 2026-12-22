@@ -2,6 +2,7 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
 import BrandBar from '@/components/BrandBar.vue';
+import ErrorNotice from '@/components/ErrorNotice.vue';
 import AttemptTracker from '@/components/game/AttemptTracker.vue';
 import AudioPlayer from '@/components/game/AudioPlayer.vue';
 import Celebration from '@/components/game/Celebration.vue';
@@ -162,9 +163,9 @@ const summary = computed(() => {
                 <p v-if="notice" role="status" class="text-sm font-semibold">
                     {{ notice }}
                 </p>
-                <p v-if="refused" role="alert" class="text-sm text-bad">
+                <ErrorNotice v-if="refused">
                     {{ refused }}
-                </p>
+                </ErrorNotice>
 
                 <template v-if="!state.me">
                     <h1 class="text-2xl font-semibold break-words">
@@ -191,7 +192,7 @@ const summary = computed(() => {
                         <button
                             type="submit"
                             :disabled="busy"
-                            class="w-full cursor-pointer rounded-md bg-ink py-3 font-semibold text-page disabled:opacity-40"
+                            class="btn-primary w-full"
                         >
                             Entrar na sala
                         </button>
@@ -222,7 +223,7 @@ const summary = computed(() => {
                         </p>
                         <button
                             type="button"
-                            class="min-h-11 cursor-pointer rounded-md border border-line px-4 text-sm"
+                            class="btn-secondary"
                             @click="copyLink"
                         >
                             {{ copied ? 'Link copiado' : 'Copiar link' }}
@@ -254,7 +255,7 @@ const summary = computed(() => {
                                 busy ||
                                 state.players.filter((p) => p.online).length < 2
                             "
-                            class="w-full cursor-pointer rounded-md bg-ink py-3 font-semibold text-page disabled:cursor-not-allowed disabled:opacity-40"
+                            class="btn-primary w-full"
                             @click="send('iniciar')"
                         >
                             Iniciar partida
@@ -414,7 +415,7 @@ const summary = computed(() => {
                         v-if="state.me.host"
                         type="button"
                         :disabled="busy"
-                        class="w-full cursor-pointer rounded-md bg-ink py-3 font-semibold text-page disabled:opacity-40"
+                        class="btn-primary w-full"
                         @click="send('revanche')"
                     >
                         Jogar de novo
@@ -428,20 +429,9 @@ const summary = computed(() => {
                     </p>
                 </template>
 
-                <p
-                    v-if="offline"
-                    role="alert"
-                    class="text-center text-xs text-muted"
-                >
+                <ErrorNotice v-if="offline" retryable @retry="reload">
                     Não foi possível falar com o servidor.
-                    <button
-                        type="button"
-                        class="ml-2 btn-secondary text-ink"
-                        @click="reload"
-                    >
-                        Tentar de novo
-                    </button>
-                </p>
+                </ErrorNotice>
             </template>
         </div>
     </main>

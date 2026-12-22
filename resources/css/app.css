@@ -66,6 +66,10 @@
     }
 }
 
+@utility btn-primary {
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-md bg-ink px-4 text-base font-semibold text-page transition-opacity not-disabled:hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-40;
+}
+
 @utility btn-secondary {
     @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-line px-4 text-sm transition-colors hover:border-control hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait disabled:opacity-40;
 }

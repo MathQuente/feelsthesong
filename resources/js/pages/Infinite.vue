@@ -2,6 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import BrandBar from '@/components/BrandBar.vue';
+import ErrorNotice from '@/components/ErrorNotice.vue';
 import AttemptTracker from '@/components/game/AttemptTracker.vue';
 import AudioPlayer from '@/components/game/AudioPlayer.vue';
 import Celebration from '@/components/game/Celebration.vue';
@@ -196,7 +197,7 @@ const limit = computed(() =>
                         </p>
                         <button
                             type="button"
-                            class="w-full cursor-pointer rounded-md bg-ink py-3 font-semibold text-page"
+                            class="btn-primary w-full"
                             @click="rounds.draw(status === 'lost')"
                         >
                             {{
@@ -236,21 +237,14 @@ const limit = computed(() =>
                     Carregando…
                 </p>
 
-                <p
+                <ErrorNotice
                     v-if="offline"
-                    role="alert"
-                    class="text-center text-xs text-muted"
+                    :busy="loading"
+                    retryable
+                    @retry="rounds.failed.value ? rounds.draw() : retry()"
                 >
                     Não foi possível falar com o servidor.
-                    <button
-                        type="button"
-                        class="ml-2 btn-secondary text-ink"
-                        :disabled="loading"
-                        @click="rounds.failed.value ? rounds.draw() : retry()"
-                    >
-                        Tentar de novo
-                    </button>
-                </p>
+                </ErrorNotice>
             </template>
         </div>
     </main>

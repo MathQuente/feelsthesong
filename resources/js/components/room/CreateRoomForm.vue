@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { reactive, ref } from 'vue';
+import ErrorNotice from '@/components/ErrorNotice.vue';
 import { errorMessage, request } from '@/lib/http';
 import { MODES } from '@/lib/modes';
 import { savedNickname, saveNickname } from '@/lib/nickname';
@@ -117,7 +118,7 @@ async function create() {
                 <span class="text-sm text-muted">Gênero</span>
                 <select
                     v-model="form.genre"
-                    class="block min-h-11 rounded-lg border border-line bg-surface px-3 scheme-light-dark"
+                    class="block min-h-11 rounded-md border border-line bg-surface px-3 scheme-light-dark"
                 >
                     <option value="">Todos</option>
                     <option
@@ -131,13 +132,9 @@ async function create() {
             </label>
         </template>
 
-        <p v-if="error" role="alert" class="text-sm text-bad">{{ error }}</p>
+        <ErrorNotice v-if="error">{{ error }}</ErrorNotice>
 
-        <button
-            type="submit"
-            :disabled="busy"
-            class="w-full cursor-pointer rounded-md bg-ink py-3 font-semibold text-page disabled:opacity-40"
-        >
+        <button type="submit" :disabled="busy" class="btn-primary w-full">
             Criar sala
         </button>
     </form>

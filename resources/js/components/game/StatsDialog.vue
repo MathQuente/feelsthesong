@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef } from 'vue';
+import ErrorNotice from '@/components/ErrorNotice.vue';
 import EarIcon from '@/components/game/EarIcon.vue';
 import RadarChart from '@/components/game/RadarChart.vue';
 import ShareResult from '@/components/game/ShareResult.vue';
@@ -208,12 +209,9 @@ const noData = computed(() =>
         <p v-if="loading" role="status" class="py-16 text-center text-muted">
             Juntando seus resultados…
         </p>
-        <p v-else-if="offline" role="alert" class="py-12 text-center">
+        <ErrorNotice v-else-if="offline" class="py-12" retryable @retry="load">
             Não foi possível falar com o servidor.
-            <button type="button" class="ml-2 btn-secondary" @click="load">
-                Tentar de novo
-            </button>
-        </p>
+        </ErrorNotice>
         <p v-else-if="stats && !stats.played" class="py-12 text-center">
             Nenhuma partida ainda.<br />
             <span class="text-muted"
@@ -221,12 +219,9 @@ const noData = computed(() =>
             >
         </p>
         <template v-else-if="stats">
-            <p v-if="incomplete" role="alert" class="mt-3 text-xs text-muted">
+            <ErrorNotice v-if="incomplete" class="mt-3" retryable @retry="load">
                 Não foi possível completar os dados antigos.
-                <button type="button" class="ml-2 btn-secondary" @click="load">
-                    Tentar de novo
-                </button>
-            </p>
+            </ErrorNotice>
 
             <dl
                 class="mt-3.5 flex justify-between gap-1 border-y border-line py-3 whitespace-nowrap"
