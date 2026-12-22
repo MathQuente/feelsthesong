@@ -183,7 +183,7 @@ function onKeydown(event: KeyboardEvent) {
                     highlighted >= 0 ? optionId(highlighted) : undefined
                 "
                 autocomplete="off"
-                class="min-h-11 w-full rounded-md border border-edge bg-surface px-3"
+                class="field w-full"
                 @keydown="onKeydown"
                 @focus="open = suggestions.length > 0"
                 @blur="close"

@@ -195,7 +195,7 @@ const summary = computed(() => {
                                 required
                                 minlength="2"
                                 maxlength="20"
-                                class="min-h-11 w-full rounded-md border border-edge bg-surface px-3"
+                                class="field w-full"
                             />
                         </label>
                         <button
