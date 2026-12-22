@@ -1,0 +1,521 @@
+/*
+ * Christmas, New Year and Carnival: palettes and the decoration behind the page.
+ * Pages marked .festive-full get the whole effect; the rest, where someone is
+ * playing, a calmer one.
+ */
+
+:root[data-theme='natal'] {
+    color-scheme: dark;
+
+    --page: #0d1f17;
+    --surface: #142b20;
+    --raised: #1d3b2d;
+    --line: #2e503f;
+    --edge: #6b8f7b;
+    --ink: #f4efe3;
+    --muted: #a9bfb2;
+    --control: #e0525c;
+    --bad: #ff9a94;
+    --good: #7ee2a0;
+    --warn: #ff9f5a;
+    --brand: #ecc667;
+    --on-brand: #201803;
+
+    --primary: #c4303d;
+    --on-primary: #ffffff;
+    --action: #c4303d;
+    --on-action: #ffffff;
+    --accent: #e0525c;
+    --secondary-edge: #e0525c;
+}
+
+:root[data-theme='anonovo'] {
+    color-scheme: dark;
+
+    --page: #0a1026;
+    --surface: #121a38;
+    --raised: #1c2750;
+    --line: #2a3766;
+    --edge: #6577ab;
+    --ink: #f7f4ea;
+    --muted: #aab4d4;
+    --control: #e8c268;
+    --bad: #ff9a94;
+    --good: #7ee2a0;
+    --warn: #ff9f5a;
+    --brand: #f2d27a;
+    --on-brand: #1c1503;
+
+    --primary: #f2d27a;
+    --on-primary: #1c1503;
+    --action: #f2d27a;
+    --on-action: #1c1503;
+    --accent: #f2d27a;
+    --secondary-edge: #f2d27a;
+}
+
+:root[data-theme='carnaval'] {
+    color-scheme: dark;
+
+    --page: #1d0b33;
+    --surface: #2a1247;
+    --raised: #3a1b5e;
+    --line: #4a2a70;
+    --edge: #8f6fbf;
+    --ink: #fbf3ff;
+    --muted: #c6b0e0;
+    --control: #ff4fa3;
+    --bad: #ff9a94;
+    --good: #7ee2a0;
+    --warn: #ff9f5a;
+    --brand: #ffd23f;
+    --on-brand: #231700;
+
+    --primary: #c4147a;
+    --on-primary: #ffffff;
+    --action: #c4147a;
+    --on-action: #ffffff;
+    --accent: #ff4fa3;
+    --secondary-edge: #ff4fa3;
+}
+
+.festive,
+.drift {
+    display: none;
+}
+
+:is([data-theme='natal'], [data-theme='anonovo'], [data-theme='carnaval']) {
+    .festive {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    .guess-row {
+        background-color: var(--surface);
+    }
+
+    body::before {
+        content: '';
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 5;
+        height: 7px;
+    }
+}
+
+/* Snow and confetti: two tiled layers falling at different speeds. */
+:is([data-theme='natal'], [data-theme='carnaval']) {
+    .festive::before,
+    .festive::after {
+        content: '';
+        position: absolute;
+        inset: -300px 0 0;
+        background-size: 300px 300px;
+        animation: festive-fall 4s linear infinite;
+    }
+
+    .festive::after {
+        animation-duration: 7s;
+    }
+}
+
+/* Christmas: two layers of snow and a drift at the bottom. */
+[data-theme='natal'] {
+    body::before {
+        background: repeating-linear-gradient(
+            135deg,
+            #c4303d 0 14px,
+            #f4efe3 14px 22px
+        );
+    }
+
+    .brand-bars > rect:nth-child(even),
+    .brand-bars > circle {
+        fill: #e0525c;
+    }
+
+    .hero-wave > span:nth-child(3n) {
+        background-color: #e0525c40;
+    }
+
+    /* Lies at the end of the page, not of the screen: fixed, it would hide text scrolled under it. */
+    body {
+        position: relative;
+    }
+
+    .drift {
+        display: block;
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        z-index: -1;
+        width: 100%;
+        height: 46px;
+        fill: #eef4f8;
+        opacity: 0.9;
+        pointer-events: none;
+    }
+
+    .festive::before {
+        background-image:
+            radial-gradient(
+                6px 6px at 246px 239px,
+                #ffffff80 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                4px 4px at 102px 270px,
+                #ffffff80 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                6px 6px at 103px 56px,
+                #ffffff80 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                6px 6px at 163px 80px,
+                #ffffff80 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                3px 3px at 283px 29px,
+                #ffffff80 45%,
+                transparent 55%
+            );
+    }
+
+    .festive::after {
+        background-image:
+            radial-gradient(
+                4px 4px at 210px 239px,
+                #ffffff55 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                4px 4px at 88px 15px,
+                #ffffff55 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                4px 4px at 40px 38px,
+                #ffffff55 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                2px 2px at 105px 131px,
+                #ffffff55 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                4px 4px at 23px 245px,
+                #ffffff55 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                3px 3px at 233px 108px,
+                #ffffff55 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                4px 4px at 127px 158px,
+                #ffffff55 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                3px 3px at 10px 51px,
+                #ffffff55 45%,
+                transparent 55%
+            );
+    }
+
+    body:has(.festive-full) .festive::before {
+        background-image:
+            radial-gradient(
+                7px 7px at 85px 210px,
+                #ffffffee 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                5px 5px at 45px 282px,
+                #ffffffee 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                5px 5px at 195px 37px,
+                #ffffffee 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                9px 9px at 117px 27px,
+                #ffffffee 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                5px 5px at 230px 222px,
+                #ffffffee 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                5px 5px at 131px 54px,
+                #ffffffee 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                9px 9px at 225px 38px,
+                #ffffffee 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                9px 9px at 71px 122px,
+                #ffffffee 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                9px 9px at 39px 211px,
+                #ffffffee 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                5px 5px at 121px 31px,
+                #ffffffee 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                9px 9px at 76px 156px,
+                #ffffffee 45%,
+                transparent 55%
+            );
+    }
+
+    body:has(.festive-full) .festive::after {
+        background-image:
+            radial-gradient(
+                4px 4px at 81px 284px,
+                #ffffff99 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                3px 3px at 165px 100px,
+                #ffffff99 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                3px 3px at 104px 198px,
+                #ffffff99 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                3px 3px at 288px 40px,
+                #ffffff99 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                5px 5px at 38px 113px,
+                #ffffff99 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                4px 4px at 280px 226px,
+                #ffffff99 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                4px 4px at 246px 240px,
+                #ffffff99 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                4px 4px at 161px 135px,
+                #ffffff99 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                3px 3px at 132px 49px,
+                #ffffff99 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                5px 5px at 161px 276px,
+                #ffffff99 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                4px 4px at 183px 237px,
+                #ffffff99 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                4px 4px at 45px 68px,
+                #ffffff99 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                5px 5px at 222px 92px,
+                #ffffff99 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                4px 4px at 85px 258px,
+                #ffffff99 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                4px 4px at 28px 47px,
+                #ffffff99 45%,
+                transparent 55%
+            ),
+            radial-gradient(
+                5px 5px at 168px 182px,
+                #ffffff99 45%,
+                transparent 55%
+            );
+    }
+}
+
+/* New Year: a starry sky and two fireworks. */
+[data-theme='anonovo'] {
+    body::before {
+        background: linear-gradient(
+            90deg,
+            #8a6a1f,
+            #f2d27a,
+            #fff6d5,
+            #f2d27a,
+            #8a6a1f
+        );
+    }
+
+    .brand-bars > rect:nth-child(even),
+    .brand-bars > circle {
+        fill: #ffffff;
+    }
+
+    .hero-wave > span:nth-child(3n) {
+        background-color: #ffffff30;
+    }
+
+    .festive {
+        background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22300%22%20height%3D%22300%22%3E%3Ccircle%20cx%3D%22138%22%20cy%3D%2283%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%2225%22%20cy%3D%22177%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22188%22%20cy%3D%2274%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%22239%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22201%22%20cy%3D%22290%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22263%22%20cy%3D%22142%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22125%22%20cy%3D%22158%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22136%22%20cy%3D%22270%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22284%22%20cy%3D%22177%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22216%22%20cy%3D%22165%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2272%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22174%22%20cy%3D%22242%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22184%22%20cy%3D%22146%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22254%22%20cy%3D%2215%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3C/svg%3E');
+    }
+
+    .festive::before,
+    .festive::after {
+        content: '';
+        position: absolute;
+        width: 170px;
+        height: 170px;
+        background-repeat: no-repeat;
+        opacity: 0;
+        scale: 0.6;
+        animation: festive-burst 8s ease-out infinite;
+    }
+
+    .festive::before {
+        top: 90px;
+        left: -20px;
+        background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22170%22%20height%3D%22170%22%3E%3Ccircle%20cx%3D%22165.0%22%20cy%3D%2285.0%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22134.6%22%20cy%3D%2285.0%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22158.9%22%20cy%3D%22115.6%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22130.8%22%20cy%3D%22104.0%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22141.6%22%20cy%3D%22141.6%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22120.1%22%20cy%3D%22120.1%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22115.6%22%20cy%3D%22158.9%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22104.0%22%20cy%3D%22130.8%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2285.0%22%20cy%3D%22165.0%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2285.0%22%20cy%3D%22134.6%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2254.4%22%20cy%3D%22158.9%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2266.0%22%20cy%3D%22130.8%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2228.4%22%20cy%3D%22141.6%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2249.9%22%20cy%3D%22120.1%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2211.1%22%20cy%3D%22115.6%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2239.2%22%20cy%3D%22104.0%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%225.0%22%20cy%3D%2285.0%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2235.4%22%20cy%3D%2285.0%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2211.1%22%20cy%3D%2254.4%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2239.2%22%20cy%3D%2266.0%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2228.4%22%20cy%3D%2228.4%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2249.9%22%20cy%3D%2249.9%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2254.4%22%20cy%3D%2211.1%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2266.0%22%20cy%3D%2239.2%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2285.0%22%20cy%3D%225.0%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2285.0%22%20cy%3D%2235.4%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22115.6%22%20cy%3D%2211.1%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22104.0%22%20cy%3D%2239.2%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22141.6%22%20cy%3D%2228.4%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22120.1%22%20cy%3D%2249.9%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22158.9%22%20cy%3D%2254.4%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22130.8%22%20cy%3D%2266.0%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3C/svg%3E');
+    }
+
+    .festive::after {
+        top: 52%;
+        right: -30px;
+        background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22170%22%20height%3D%22170%22%3E%3Ccircle%20cx%3D%22165.0%22%20cy%3D%2285.0%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22134.6%22%20cy%3D%2285.0%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22158.9%22%20cy%3D%22115.6%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22130.8%22%20cy%3D%22104.0%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22141.6%22%20cy%3D%22141.6%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22120.1%22%20cy%3D%22120.1%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22115.6%22%20cy%3D%22158.9%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22104.0%22%20cy%3D%22130.8%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2285.0%22%20cy%3D%22165.0%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2285.0%22%20cy%3D%22134.6%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2254.4%22%20cy%3D%22158.9%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2266.0%22%20cy%3D%22130.8%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2228.4%22%20cy%3D%22141.6%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2249.9%22%20cy%3D%22120.1%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2211.1%22%20cy%3D%22115.6%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2239.2%22%20cy%3D%22104.0%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%225.0%22%20cy%3D%2285.0%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2235.4%22%20cy%3D%2285.0%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2211.1%22%20cy%3D%2254.4%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2239.2%22%20cy%3D%2266.0%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2228.4%22%20cy%3D%2228.4%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2249.9%22%20cy%3D%2249.9%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2254.4%22%20cy%3D%2211.1%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2266.0%22%20cy%3D%2239.2%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2285.0%22%20cy%3D%225.0%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2285.0%22%20cy%3D%2235.4%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22115.6%22%20cy%3D%2211.1%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22104.0%22%20cy%3D%2239.2%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22141.6%22%20cy%3D%2228.4%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22120.1%22%20cy%3D%2249.9%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22158.9%22%20cy%3D%2254.4%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22130.8%22%20cy%3D%2266.0%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3C/svg%3E');
+        animation-delay: 4s;
+    }
+
+    body:has(.festive-full) .festive {
+        background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22300%22%20height%3D%22300%22%3E%3Ccircle%20cx%3D%22125%22%20cy%3D%22282%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22193%22%20cy%3D%22246%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2237%22%20cy%3D%2210%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22136%22%20cy%3D%22286%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22102%22%20cy%3D%22244%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22285%22%20cy%3D%22247%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2281%22%20cy%3D%22122%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2281%22%20cy%3D%22271%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2211%22%20cy%3D%2236%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2225%22%20cy%3D%22158%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22141%22%20cy%3D%22246%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22202%22%20cy%3D%22222%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22231%22%20cy%3D%2272%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2253%22%20cy%3D%2222%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22257%22%20cy%3D%22115%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22227%22%20cy%3D%22158%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22263%22%20cy%3D%22201%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22183%22%20cy%3D%22277%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22212%22%20cy%3D%22122%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%22147%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2287%22%20cy%3D%22171%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22296%22%20cy%3D%22295%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22112%22%20cy%3D%22140%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2267%22%20cy%3D%2236%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22251%22%20cy%3D%2249%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22214%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2214%22%20cy%3D%22154%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22216%22%20cy%3D%2264%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2227%22%20cy%3D%22197%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22173%22%20cy%3D%22286%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22262%22%20cy%3D%22124%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22162%22%20cy%3D%227%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2259%22%20cy%3D%22278%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22105%22%20cy%3D%22212%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3C/svg%3E');
+    }
+
+    body:has(.festive-full) .festive::before,
+    body:has(.festive-full) .festive::after {
+        scale: 1;
+        animation-duration: 3.2s;
+    }
+
+    body:has(.festive-full) .festive::after {
+        animation-delay: 1.6s;
+    }
+}
+
+/* Carnival: falling confetti. */
+[data-theme='carnaval'] {
+    body::before {
+        background: repeating-linear-gradient(
+            90deg,
+            #ff4fa3 0 22px,
+            #ffd23f 22px 44px,
+            #3ee0d0 44px 66px,
+            #8b7bff 66px 88px
+        );
+    }
+
+    .brand-bars > rect:nth-child(3n),
+    .brand-bars > circle {
+        fill: #ff4fa3;
+    }
+
+    .brand-bars > rect:nth-child(3n + 1) {
+        fill: #3ee0d0;
+    }
+
+    .hero-wave > span:nth-child(3n) {
+        background-color: #ff4fa340;
+    }
+
+    .hero-wave > span:nth-child(3n + 1) {
+        background-color: #3ee0d030;
+    }
+
+    .festive::before {
+        background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22300%22%20height%3D%22300%22%3E%3Crect%20x%3D%2241%22%20y%3D%22190%22%20width%3D%225%22%20height%3D%229%22%20rx%3D%221%22%20fill%3D%22%23ff4fa3%22%20fill-opacity%3D%220.55%22%20transform%3D%22rotate%2856%2041%20190%29%22/%3E%3Crect%20x%3D%22111%22%20y%3D%2272%22%20width%3D%225%22%20height%3D%229%22%20rx%3D%221%22%20fill%3D%22%23ffd23f%22%20fill-opacity%3D%220.55%22%20transform%3D%22rotate%28136%20111%2072%29%22/%3E%3Crect%20x%3D%2271%22%20y%3D%2297%22%20width%3D%225%22%20height%3D%229%22%20rx%3D%221%22%20fill%3D%22%233ee0d0%22%20fill-opacity%3D%220.55%22%20transform%3D%22rotate%2861%2071%2097%29%22/%3E%3Crect%20x%3D%22150%22%20y%3D%2275%22%20width%3D%225%22%20height%3D%229%22%20rx%3D%221%22%20fill%3D%22%238b7bff%22%20fill-opacity%3D%220.55%22%20transform%3D%22rotate%281%20150%2075%29%22/%3E%3Crect%20x%3D%22259%22%20y%3D%22214%22%20width%3D%225%22%20height%3D%229%22%20rx%3D%221%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.55%22%20transform%3D%22rotate%2812%20259%20214%29%22/%3E%3Crect%20x%3D%22148%22%20y%3D%22137%22%20width%3D%225%22%20height%3D%229%22%20rx%3D%221%22%20fill%3D%22%23ff4fa3%22%20fill-opacity%3D%220.55%22%20transform%3D%22rotate%2868%20148%20137%29%22/%3E%3C/svg%3E');
+    }
+
+    .festive::after {
+        background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22300%22%20height%3D%22300%22%3E%3Crect%20x%3D%22279%22%20y%3D%22276%22%20width%3D%223%22%20height%3D%225%22%20rx%3D%221%22%20fill%3D%22%23ff4fa3%22%20fill-opacity%3D%220.4%22%20transform%3D%22rotate%28108%20279%20276%29%22/%3E%3Crect%20x%3D%2236%22%20y%3D%22252%22%20width%3D%223%22%20height%3D%225%22%20rx%3D%221%22%20fill%3D%22%23ffd23f%22%20fill-opacity%3D%220.4%22%20transform%3D%22rotate%2882%2036%20252%29%22/%3E%3Crect%20x%3D%2210%22%20y%3D%2238%22%20width%3D%223%22%20height%3D%225%22%20rx%3D%221%22%20fill%3D%22%233ee0d0%22%20fill-opacity%3D%220.4%22%20transform%3D%22rotate%2832%2010%2038%29%22/%3E%3Crect%20x%3D%2233%22%20y%3D%2273%22%20width%3D%223%22%20height%3D%225%22%20rx%3D%221%22%20fill%3D%22%238b7bff%22%20fill-opacity%3D%220.4%22%20transform%3D%22rotate%2812%2033%2073%29%22/%3E%3Crect%20x%3D%2245%22%20y%3D%22257%22%20width%3D%223%22%20height%3D%225%22%20rx%3D%221%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.4%22%20transform%3D%22rotate%288%2045%20257%29%22/%3E%3Crect%20x%3D%2254%22%20y%3D%22273%22%20width%3D%223%22%20height%3D%225%22%20rx%3D%221%22%20fill%3D%22%23ff4fa3%22%20fill-opacity%3D%220.4%22%20transform%3D%22rotate%28128%2054%20273%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%22171%22%20width%3D%223%22%20height%3D%225%22%20rx%3D%221%22%20fill%3D%22%23ffd23f%22%20fill-opacity%3D%220.4%22%20transform%3D%22rotate%2840%20260%20171%29%22/%3E%3Crect%20x%3D%22171%22%20y%3D%2246%22%20width%3D%223%22%20height%3D%225%22%20rx%3D%221%22%20fill%3D%22%233ee0d0%22%20fill-opacity%3D%220.4%22%20transform%3D%22rotate%2889%20171%2046%29%22/%3E%3Crect%20x%3D%22207%22%20y%3D%22209%22%20width%3D%223%22%20height%3D%225%22%20rx%3D%221%22%20fill%3D%22%238b7bff%22%20fill-opacity%3D%220.4%22%20transform%3D%22rotate%28150%20207%20209%29%22/%3E%3C/svg%3E');
+    }
+
+    body:has(.festive-full) .festive::before {
+        background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22300%22%20height%3D%22300%22%3E%3Crect%20x%3D%2241%22%20y%3D%2220%22%20width%3D%226%22%20height%3D%2211%22%20rx%3D%221%22%20fill%3D%22%23ff4fa3%22%20fill-opacity%3D%221%22%20transform%3D%22rotate%2894%2041%2020%29%22/%3E%3Crect%20x%3D%22138%22%20y%3D%22243%22%20width%3D%226%22%20height%3D%2211%22%20rx%3D%221%22%20fill%3D%22%23ffd23f%22%20fill-opacity%3D%221%22%20transform%3D%22rotate%2876%20138%20243%29%22/%3E%3Crect%20x%3D%22173%22%20y%3D%22100%22%20width%3D%226%22%20height%3D%2211%22%20rx%3D%221%22%20fill%3D%22%233ee0d0%22%20fill-opacity%3D%221%22%20transform%3D%22rotate%2893%20173%20100%29%22/%3E%3Crect%20x%3D%22104%22%20y%3D%22170%22%20width%3D%226%22%20height%3D%2211%22%20rx%3D%221%22%20fill%3D%22%238b7bff%22%20fill-opacity%3D%221%22%20transform%3D%22rotate%2894%20104%20170%29%22/%3E%3Crect%20x%3D%22145%22%20y%3D%22163%22%20width%3D%226%22%20height%3D%2211%22%20rx%3D%221%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%221%22%20transform%3D%22rotate%2896%20145%20163%29%22/%3E%3Crect%20x%3D%2263%22%20y%3D%2223%22%20width%3D%226%22%20height%3D%2211%22%20rx%3D%221%22%20fill%3D%22%23ff4fa3%22%20fill-opacity%3D%221%22%20transform%3D%22rotate%28145%2063%2023%29%22/%3E%3Crect%20x%3D%2277%22%20y%3D%22168%22%20width%3D%226%22%20height%3D%2211%22%20rx%3D%221%22%20fill%3D%22%23ffd23f%22%20fill-opacity%3D%221%22%20transform%3D%22rotate%28128%2077%20168%29%22/%3E%3Crect%20x%3D%22123%22%20y%3D%22147%22%20width%3D%226%22%20height%3D%2211%22%20rx%3D%221%22%20fill%3D%22%233ee0d0%22%20fill-opacity%3D%221%22%20transform%3D%22rotate%2861%20123%20147%29%22/%3E%3Crect%20x%3D%22177%22%20y%3D%22105%22%20width%3D%226%22%20height%3D%2211%22%20rx%3D%221%22%20fill%3D%22%238b7bff%22%20fill-opacity%3D%221%22%20transform%3D%22rotate%28173%20177%20105%29%22/%3E%3Crect%20x%3D%22232%22%20y%3D%2259%22%20width%3D%226%22%20height%3D%2211%22%20rx%3D%221%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%221%22%20transform%3D%22rotate%2826%20232%2059%29%22/%3E%3Crect%20x%3D%22174%22%20y%3D%22180%22%20width%3D%226%22%20height%3D%2211%22%20rx%3D%221%22%20fill%3D%22%23ff4fa3%22%20fill-opacity%3D%221%22%20transform%3D%22rotate%28172%20174%20180%29%22/%3E%3Crect%20x%3D%22124%22%20y%3D%22234%22%20width%3D%226%22%20height%3D%2211%22%20rx%3D%221%22%20fill%3D%22%23ffd23f%22%20fill-opacity%3D%221%22%20transform%3D%22rotate%2843%20124%20234%29%22/%3E%3Crect%20x%3D%2250%22%20y%3D%22182%22%20width%3D%226%22%20height%3D%2211%22%20rx%3D%221%22%20fill%3D%22%233ee0d0%22%20fill-opacity%3D%221%22%20transform%3D%22rotate%28166%2050%20182%29%22/%3E%3Crect%20x%3D%22121%22%20y%3D%22240%22%20width%3D%226%22%20height%3D%2211%22%20rx%3D%221%22%20fill%3D%22%238b7bff%22%20fill-opacity%3D%221%22%20transform%3D%22rotate%2869%20121%20240%29%22/%3E%3Crect%20x%3D%22125%22%20y%3D%2271%22%20width%3D%226%22%20height%3D%2211%22%20rx%3D%221%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%221%22%20transform%3D%22rotate%288%20125%2071%29%22/%3E%3Crect%20x%3D%22281%22%20y%3D%22107%22%20width%3D%226%22%20height%3D%2211%22%20rx%3D%221%22%20fill%3D%22%23ff4fa3%22%20fill-opacity%3D%221%22%20transform%3D%22rotate%2880%20281%20107%29%22/%3E%3C/svg%3E');
+    }
+
+    body:has(.festive-full) .festive::after {
+        background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22300%22%20height%3D%22300%22%3E%3Crect%20x%3D%22103%22%20y%3D%22152%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23ff4fa3%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%2887%20103%20152%29%22/%3E%3Crect%20x%3D%2253%22%20y%3D%22186%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23ffd23f%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%28150%2053%20186%29%22/%3E%3Crect%20x%3D%2276%22%20y%3D%22225%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%233ee0d0%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%2874%2076%20225%29%22/%3E%3Crect%20x%3D%22275%22%20y%3D%22148%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%238b7bff%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%28118%20275%20148%29%22/%3E%3Crect%20x%3D%22187%22%20y%3D%22223%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%2874%20187%20223%29%22/%3E%3Crect%20x%3D%22224%22%20y%3D%22219%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23ff4fa3%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%289%20224%20219%29%22/%3E%3Crect%20x%3D%22221%22%20y%3D%2289%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23ffd23f%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%2851%20221%2089%29%22/%3E%3Crect%20x%3D%2212%22%20y%3D%22254%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%233ee0d0%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%28159%2012%20254%29%22/%3E%3Crect%20x%3D%22271%22%20y%3D%22232%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%238b7bff%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%28143%20271%20232%29%22/%3E%3Crect%20x%3D%22123%22%20y%3D%2226%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%28116%20123%2026%29%22/%3E%3Crect%20x%3D%22275%22%20y%3D%22157%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23ff4fa3%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%28139%20275%20157%29%22/%3E%3Crect%20x%3D%22184%22%20y%3D%22126%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23ffd23f%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%2817%20184%20126%29%22/%3E%3Crect%20x%3D%22156%22%20y%3D%2271%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%233ee0d0%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%2862%20156%2071%29%22/%3E%3Crect%20x%3D%2233%22%20y%3D%2227%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%238b7bff%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%28177%2033%2027%29%22/%3E%3Crect%20x%3D%22272%22%20y%3D%22111%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%28110%20272%20111%29%22/%3E%3Crect%20x%3D%2235%22%20y%3D%2216%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23ff4fa3%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%28123%2035%2016%29%22/%3E%3Crect%20x%3D%2271%22%20y%3D%2297%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23ffd23f%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%28128%2071%2097%29%22/%3E%3Crect%20x%3D%22163%22%20y%3D%22132%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%233ee0d0%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%28169%20163%20132%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%22278%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%238b7bff%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%28137%2020%20278%29%22/%3E%3Crect%20x%3D%22221%22%20y%3D%2237%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%28156%20221%2037%29%22/%3E%3Crect%20x%3D%2268%22%20y%3D%22184%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23ff4fa3%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%2832%2068%20184%29%22/%3E%3Crect%20x%3D%22139%22%20y%3D%22286%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221%22%20fill%3D%22%23ffd23f%22%20fill-opacity%3D%220.7%22%20transform%3D%22rotate%28122%20139%20286%29%22/%3E%3C/svg%3E');
+    }
+}
+
+/* One tile down, so the loop has no seam. */
+@keyframes festive-fall {
+    to {
+        transform: translateY(300px);
+    }
+}
+
+@keyframes festive-burst {
+    0% {
+        transform: scale(0.15);
+        opacity: 0;
+    }
+    15% {
+        opacity: 0.9;
+    }
+    70% {
+        opacity: 0.5;
+    }
+    100% {
+        transform: scale(1.15);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .festive::before,
+    .festive::after {
+        display: none;
+    }
+}

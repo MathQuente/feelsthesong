@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './festive.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -11,6 +12,8 @@
 }
 
 :root {
+    color-scheme: light dark;
+
     --page: #fdfdfc;
     --surface: #ffffff;
     --raised: #f5f5f4;
@@ -24,10 +27,40 @@
     --warn: #a16207;
     --brand: #2f5bea;
     --on-brand: #ffffff;
+
+    /* What fills buttons and marks the current item; the festive themes repaint these. */
+    --primary: var(--ink);
+    --on-primary: var(--page);
+    --action: var(--brand);
+    --on-action: var(--on-brand);
+    --accent: var(--brand);
+    --secondary-edge: var(--edge);
+}
+
+:root[data-theme='light'] {
+    color-scheme: light;
+}
+
+/* The dark palette twice, by choice and by device: light-dark() is missing before Safari 17.5. */
+:root[data-theme='dark'] {
+    color-scheme: dark;
+
+    --page: #0a0a0a;
+    --surface: #161615;
+    --raised: #262626;
+    --line: #3e3e3a;
+    --edge: #6a6a64;
+    --ink: #ededec;
+    --muted: #a1a09a;
+    --bad: #f87171;
+    --good: #4ade80;
+    --warn: #facc15;
+    --brand: #7c9bff;
+    --on-brand: #0a0a0a;
 }
 
 @media (prefers-color-scheme: dark) {
-    :root {
+    :root[data-theme='system'] {
         --page: #0a0a0a;
         --surface: #161615;
         --raised: #262626;
@@ -58,6 +91,12 @@
     --color-warn: var(--warn);
     --color-brand: var(--brand);
     --color-on-brand: var(--on-brand);
+    --color-primary: var(--primary);
+    --color-on-primary: var(--on-primary);
+    --color-action: var(--action);
+    --color-on-action: var(--on-action);
+    --color-accent: var(--accent);
+    --color-secondary-edge: var(--secondary-edge);
 }
 
 /* Under 16px, iOS zooms the page when a field takes focus. */
@@ -66,6 +105,11 @@
     select,
     textarea {
         font-size: 1rem;
+    }
+
+    /* Painted here so the decoration behind the page shows through it. */
+    body {
+        background-color: var(--page);
     }
 }
 
@@ -91,11 +135,11 @@
 }
 
 @utility btn-primary {
-    @apply press inline-flex min-h-12 cursor-pointer items-center justify-center rounded-md bg-ink px-4 text-base font-semibold text-page not-disabled:hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-40;
+    @apply press inline-flex min-h-12 cursor-pointer items-center justify-center rounded-md bg-primary px-4 text-base font-semibold text-on-primary not-disabled:hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-40;
 }
 
 @utility btn-secondary {
-    @apply press inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-edge px-4 text-sm hover:border-muted hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait disabled:opacity-40;
+    @apply press inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-secondary-edge px-4 text-sm hover:border-muted hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait disabled:opacity-40;
 }
 
 @utility btn-quiet {
@@ -204,6 +248,8 @@
 .perfect {
     --control: var(--good);
     --brand: var(--good);
+    --action: var(--good);
+    --on-action: var(--page);
     box-shadow: 0 0 0 1px var(--good);
 }
 

@@ -65,6 +65,9 @@ export const TITLES = [
     'Ouvido absoluto',
 ].map((name, i) => ({ from: 5 * (i + 1), name }));
 
+export const STREAK_RULE =
+    'Sequência: dias seguidos acertando o desafio no próprio dia.';
+
 const RADAR_GENRES = 6;
 
 /** `days` are the released days, oldest first; `results` what this browser saved of them. */

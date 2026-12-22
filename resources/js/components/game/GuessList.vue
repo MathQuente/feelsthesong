@@ -22,7 +22,7 @@ const correct = (index: number) =>
         <li
             v-for="(guess, index) in guesses"
             :key="index"
-            class="flex gap-2.5 rounded border px-3 py-2"
+            class="guess-row flex gap-2.5 rounded border px-3 py-2"
             :class="near[index] ? 'border-warn' : 'border-line'"
         >
             <ResultIcon
