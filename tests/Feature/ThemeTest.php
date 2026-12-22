@@ -30,13 +30,50 @@ it('turns the day at midnight in Brasília', function () {
     $this->get('/')->assertSee('data-theme="system"', false);
 });
 
-it('keeps the chosen theme whatever the date', function (string $theme) {
+it('keeps system, light and dark whatever the date', function (string $theme) {
     $this->travelTo('2026-12-24 12:00:00');
 
     $this->withUnencryptedCookie('theme', $theme)
         ->get('/')
         ->assertSee("data-theme=\"{$theme}\"", false);
-})->with(['system', 'light', 'dark', 'natal', 'anonovo', 'carnaval']);
+})->with(['system', 'light', 'dark']);
+
+it('keeps a seasonal theme chosen in its season', function (string $date, string $theme) {
+    $this->travelTo("{$date} 12:00:00");
+
+    $this->withUnencryptedCookie('theme', $theme)
+        ->get('/')
+        ->assertSee("data-theme=\"{$theme}\"", false);
+})->with([
+    ['2026-12-24', 'natal'],
+    ['2026-12-31', 'anonovo'],
+    ['2027-02-06', 'carnaval'],
+]);
+
+it('forgets a seasonal theme once its season is over', function (string $date, string $chosen, string $theme) {
+    $this->travelTo("{$date} 12:00:00");
+
+    $this->withUnencryptedCookie('theme', $chosen)
+        ->get('/')
+        ->assertSee("data-theme=\"{$theme}\"", false);
+})->with([
+    'Christmas during New Year' => ['2026-12-28', 'natal', 'anonovo'],
+    'New Year during Christmas' => ['2026-12-24', 'anonovo', 'natal'],
+    'Carnival during Christmas' => ['2026-12-24', 'carnaval', 'natal'],
+    'Christmas out of any season' => ['2027-03-10', 'natal', 'system'],
+]);
+
+it('tells the picker which seasonal theme to offer', function () {
+    $this->travelTo('2026-12-24 12:00:00');
+
+    $this->get('/')->assertSee('data-season="natal"', false);
+});
+
+it('offers no seasonal theme out of season', function () {
+    $this->travelTo('2027-03-10 12:00:00');
+
+    $this->get('/')->assertSee('data-season=""', false);
+});
 
 it('ignores a theme that does not exist', function () {
     $this->travelTo('2026-11-30 12:00:00');

@@ -3,22 +3,29 @@
 namespace App\Support;
 
 use Carbon\CarbonImmutable;
-use Carbon\CarbonInterface;
 
 /** Which theme the page is drawn in: the visitor's choice, or else the season's. */
 class Theme
 {
     public const COOKIE = 'theme';
 
-    public const THEMES = ['system', 'light', 'dark', 'natal', 'anonovo', 'carnaval'];
+    /** The themes on offer all year; the seasonal ones only in their season. */
+    public const ALWAYS = ['system', 'light', 'dark'];
 
     public static function resolve(mixed $chosen): string
     {
-        return in_array($chosen, self::THEMES, true) ? $chosen : self::seasonal(today());
+        if (in_array($chosen, self::ALWAYS, true)) {
+            return $chosen;
+        }
+
+        return self::season() ?? 'system';
     }
 
-    private static function seasonal(CarbonInterface $day): string
+    /** The seasonal theme of today, if it is a season. */
+    public static function season(): ?string
     {
+        $day = today();
+
         // Month and day as one number: 1227 is December 27.
         $date = $day->month * 100 + $day->day;
 
@@ -32,7 +39,7 @@ class Theme
 
         $ashWednesday = self::easter($day->year)->subDays(46);
 
-        return $day->between($ashWednesday->subDays(11), $ashWednesday) ? 'carnaval' : 'system';
+        return $day->between($ashWednesday->subDays(11), $ashWednesday) ? 'carnaval' : null;
     }
 
     /** Easter Sunday, by the Gregorian computus; PHP only has it with the calendar extension. */

@@ -1,20 +1,30 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 
-const themes = [
+const seasonal: Record<string, string> = {
+    natal: 'Natal',
+    anonovo: 'Ano Novo',
+    carnaval: 'Carnaval',
+};
+
+const themes = ref([
     { value: 'system', label: 'Sistema' },
     { value: 'light', label: 'Claro' },
     { value: 'dark', label: 'Escuro' },
-    { value: 'natal', label: 'Natal' },
-    { value: 'anonovo', label: 'Ano Novo' },
-    { value: 'carnaval', label: 'Carnaval' },
-];
+]);
 
 const theme = ref('system');
 
 // The server already painted the page; the select only reports what it chose.
 onMounted(() => {
-    theme.value = document.documentElement.dataset.theme ?? 'system';
+    const { season = '', theme: painted = 'system' } =
+        document.documentElement.dataset;
+
+    if (season in seasonal) {
+        themes.value.push({ value: season, label: seasonal[season] });
+    }
+
+    theme.value = painted;
 });
 
 function choose() {

@@ -50,7 +50,7 @@ Os últimos devem ser recusados (429, ou 403 pelo Cloudflare). Se todos derem 20
 
 ## Temas
 
-O seletor no topo grava a escolha no cookie `theme`. Quem nunca escolheu vê o tema da época (`app/Support/Theme.php`, horário de Brasília):
+O seletor no topo grava a escolha no cookie `theme`. Cada tema de data só aparece no menu durante a época dele, e a escolha dele termina junto com ela. Quem nunca escolheu vê o tema da época (`app/Support/Theme.php`, horário de Brasília):
 
 | Tema | Quando |
 |---|---|
