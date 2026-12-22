@@ -13,6 +13,7 @@ export function useRoom(code: string) {
     const offline = ref(false);
     const refused = ref('');
     const busy = ref(false);
+    const retrying = ref(false);
     const now = ref(0);
 
     // The server's clock minus this device's.
@@ -60,7 +61,22 @@ export function useRoom(code: string) {
             }
 
             return false;
+        } finally {
+            // Frees the button when a hung retry is overtaken by a newer request.
+            if (current === latest) {
+                retrying.value = false;
+            }
         }
+    }
+
+    function reload() {
+        if (retrying.value) {
+            return;
+        }
+
+        retrying.value = true;
+        // With every answer slower than the heartbeat, the retry is never the newest.
+        void load().finally(() => (retrying.value = false));
     }
 
     // A refusal is about the screen it happened on.
@@ -136,8 +152,9 @@ export function useRoom(code: string) {
         offline,
         refused,
         busy,
+        retrying,
         secondsLeft,
         send,
-        reload: () => load(),
+        reload,
     };
 }
