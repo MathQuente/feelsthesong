@@ -81,7 +81,7 @@ async function create() {
                 required
                 minlength="2"
                 maxlength="20"
-                class="min-h-11 w-full rounded-md border border-line bg-surface px-3"
+                class="min-h-11 w-full rounded-md border border-edge bg-surface px-3"
             />
         </label>
 
@@ -118,7 +118,7 @@ async function create() {
                 <span class="text-sm text-muted">Gênero</span>
                 <select
                     v-model="form.genre"
-                    class="block min-h-11 rounded-md border border-line bg-surface px-3 scheme-light-dark"
+                    class="block min-h-11 rounded-md border border-edge bg-surface px-3 scheme-light-dark"
                 >
                     <option value="">Todos</option>
                     <option

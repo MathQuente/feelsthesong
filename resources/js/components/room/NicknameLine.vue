@@ -26,7 +26,7 @@ function save() {
             minlength="2"
             maxlength="20"
             aria-label="Seu apelido"
-            class="min-h-11 min-w-0 flex-1 rounded-md border border-line bg-surface px-3"
+            class="min-h-11 min-w-0 flex-1 rounded-md border border-edge bg-surface px-3"
         />
         <button type="submit" class="btn-primary min-h-11 text-sm font-normal">
             Salvar
@@ -38,11 +38,11 @@ function save() {
         </span>
         <button
             type="button"
-            class="group flex min-h-11 shrink-0 cursor-pointer items-center focus-visible:outline-none"
+            class="group press flex min-h-11 shrink-0 cursor-pointer items-center focus-visible:outline-none"
             @click="edit"
         >
             <span
-                class="rounded-md border border-line px-2.5 py-0.5 text-xs text-ink transition-colors group-hover:border-control group-hover:bg-raised group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-brand"
+                class="rounded-md border border-edge px-2.5 py-0.5 text-xs text-ink transition-colors group-hover:border-muted group-hover:bg-raised group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-brand"
             >
                 Alterar
             </span>
