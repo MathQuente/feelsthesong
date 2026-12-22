@@ -18,8 +18,17 @@ import { savedNickname, saveNickname } from '@/lib/nickname';
 
 const props = defineProps<{ code: string; found: boolean }>();
 
-const { state, gone, offline, refused, busy, secondsLeft, send, reload } =
-    useRoom(props.code);
+const {
+    state,
+    gone,
+    offline,
+    refused,
+    busy,
+    retrying,
+    secondsLeft,
+    send,
+    reload,
+} = useRoom(props.code);
 
 const nickname = ref('');
 const copied = ref(false);
@@ -55,8 +64,8 @@ watch(
         if (host && previous && host.id !== previous.id) {
             notice.value =
                 host.id === state.value?.me?.id
-                    ? 'Agora você comanda a sala.'
-                    : `Agora quem comanda a sala é ${host.nickname}.`;
+                    ? 'Agora você é o dono da sala.'
+                    : `Agora o dono da sala é ${host.nickname}.`;
         }
     },
 );
@@ -429,7 +438,12 @@ const summary = computed(() => {
                     </p>
                 </template>
 
-                <ErrorNotice v-if="offline" retryable @retry="reload">
+                <ErrorNotice
+                    v-if="offline"
+                    :busy="retrying"
+                    retryable
+                    @retry="reload"
+                >
                     Não foi possível falar com o servidor.
                 </ErrorNotice>
             </template>
