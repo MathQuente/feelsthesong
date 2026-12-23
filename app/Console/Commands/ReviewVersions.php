@@ -82,14 +82,13 @@ class ReviewVersions extends Command
                     'rank' => $target['rank'],
                     'current_rank' => $currentRank,
                     'remaster' => VersionPicker::isRemaster($track),
-                    'doubts' => VersionPicker::doubts($track),
                 ] + $result;
             }
         }
 
         // A name still saying "Remastered" is cleaned even when the audio stays.
         if ($result['status'] !== 'proposed' && Song::withoutRemaster($song->title) !== $song->title) {
-            $result = ['status' => 'proposed', 'change' => $this->change($song, null), 'doubts' => []] + $result;
+            $result = ['status' => 'proposed', 'change' => $this->change($song, null)] + $result;
         }
 
         return $result;
@@ -183,6 +182,8 @@ class ReviewVersions extends Command
             }
 
             $new = $result['change']['itunes_id'] ?? null;
+            // Worked out here, so a change of the rule needs no new search.
+            $result['doubts'] = $new === null ? [] : VersionPicker::doubts($song, $result['change']['album'], $result['change']['release_date']);
 
             // Two rows becoming one recording would be the same answer twice.
             if ($new !== null && (isset($targets[$new]) || ($taken[$new] ?? $song->id) !== $song->id)) {

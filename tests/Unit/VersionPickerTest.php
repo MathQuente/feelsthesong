@@ -79,11 +79,6 @@ it('swaps only for a lead of 100 thousand on Deezer', function () {
         ->and(VersionPicker::worthSwapping(700_000, null))->toBeFalse();
 });
 
-it('leaves unticked an acoustic take that may have a crowd', function () {
-    expect(VersionPicker::doubts(storeTrack(2, 'Antologia Acústica', 271)))->toBe([])
-        ->and(VersionPicker::doubts(storeTrack(2, 'Acústico MTV', 271)))->toBe(['acústico que pode ter plateia']);
-});
-
 it('takes "remastered" out of a name and nothing else', function (string $title, string $clean) {
     expect(Song::withoutRemaster($title))->toBe($clean);
 })->with([

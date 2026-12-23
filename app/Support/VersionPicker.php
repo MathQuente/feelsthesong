@@ -17,6 +17,8 @@ class VersionPicker
     /** A lead smaller than this on Deezer is not worth changing a song for. */
     private const MIN_GAIN = 100_000;
 
+    private const COMPILATION = 'sucess|\\bhits\\b|collection|cole[çt]|soundtrack|music from|trilha|\\bbest\\b|sele[çc][ãa]o|essencia|maxx?imum|antologia(?! ac)|\\bbox\\b|\\bperfil\\b';
+
     /**
      * The Deezer search results that are this song by this artist, the most played first.
      * Live takes stay in, flagged, so the report can say how often they lead.
@@ -95,16 +97,29 @@ class VersionPicker
     }
 
     /**
-     * Why a proposal should not be ticked for the user.
+     * Why a proposal should not be ticked for the user: by ear, the older recording and
+     * the original album have usually been the ones to keep.
      *
-     * @param  array<string, mixed>  $track
      * @return list<string>
      */
-    public static function doubts(array $track): array
+    public static function doubts(Song $song, string $album, string $releaseDate): array
     {
-        return preg_match('/\b(mtv|unplugged)\b/iu', ($track['trackName'] ?? '').' '.($track['collectionName'] ?? ''))
-            ? ['acústico que pode ter plateia']
-            : [];
+        $doubts = [];
+        $year = $song->releaseYear();
+
+        if ($year !== null && (int) substr($releaseDate, 0, 4) > $year) {
+            $doubts[] = 'a nova é mais recente';
+        }
+
+        if (preg_match('/'.self::COMPILATION.'/iu', $album)) {
+            $doubts[] = 'a nova é de coletânea ou trilha';
+        }
+
+        if (preg_match('/\b(mtv|unplugged)\b/iu', $song->title.' '.$album)) {
+            $doubts[] = 'acústico que pode ter plateia';
+        }
+
+        return $doubts;
     }
 
     /** @param  array<string, mixed>  $track */

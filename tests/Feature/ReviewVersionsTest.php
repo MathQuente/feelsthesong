@@ -2,6 +2,7 @@
 
 use App\Models\DailyChallenge;
 use App\Models\Song;
+use App\Support\VersionPicker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\File;
@@ -173,3 +174,15 @@ it('does not even ask iTunes when the lead is small', function () {
     expect(json_decode(File::get(storage_path('app/versions.json')), true)[$song->id]['status'])->toBe('same');
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'itunes.apple.com'));
 });
+
+it('leaves unticked a newer take, a compilation and a crowd', function (string $album, string $date, array $doubts) {
+    expect(VersionPicker::doubts(new Song(['title' => 'Chão de Giz', 'release_date' => '1986-05-01']), $album, $date))->toBe($doubts);
+})->with([
+    'the original album' => ['Alucinação', '1976-01-01', []],
+    'same year' => ['Disco', '1986-12-31', []],
+    'newer' => ['Capital Inicial 4.0', '2002-01-01', ['a nova é mais recente']],
+    'greatest hits' => ['Mega Hits - Zé Ramalho', '1986-01-01', ['a nova é de coletânea ou trilha']],
+    'collection' => ['The Immaculate Collection', '1984-01-01', ['a nova é de coletânea ou trilha']],
+    'soundtrack' => ['Music From The Netflix Film', '1986-01-01', ['a nova é de coletânea ou trilha']],
+    'crowd' => ['Acústico MTV', '1986-01-01', ['acústico que pode ter plateia']],
+]);
