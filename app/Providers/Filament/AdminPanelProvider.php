@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\LocalAvatarProvider;
 use App\Http\Middleware\UsePortuguese;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
@@ -61,6 +62,7 @@ class AdminPanelProvider extends PanelProvider
             ->darkModeBrandLogo(asset('brand/logo-dark.svg'))
             ->brandLogoHeight('1.75rem')
             ->favicon(asset('favicon.svg'))
+            ->defaultAvatarProvider(LocalAvatarProvider::class)
             ->navigationGroups(['Animes', 'Games', 'Geral'])
             ->colors([
                 'primary' => Color::hex('#2F5BEA'),
