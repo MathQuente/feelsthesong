@@ -162,14 +162,14 @@ it('does not show the placeholder year iTunes uses', function () {
 it('never schedules or suggests songs with missing information', function () {
     $current = makeChallenge(today()->toDateString());
     $next = makeChallenge(today()->addDay()->toDateString(), 2);
-    makeChallenge(today()->addDays(2)->toDateString(), 3);
+    $complete = makeChallenge(today()->addDays(2)->toDateString(), 3);
     $current->song->update(['artwork_url' => null]);
     $next->song->update(['release_date' => '1900-02-01']);
 
     $this->getJson('/songs/search?q=Farol')->assertJsonPath('total', 1);
     $this->artisan('app:reorder-daily-challenges')->assertSuccessful();
 
-    expect(DailyChallenge::pluck('song_id')->all())->toBe([3])
+    expect(DailyChallenge::pluck('song_id')->all())->toBe([$complete->song_id])
         ->and(DailyChallenge::first()->date->toDateString())->toBe(today()->toDateString());
 
     makeSong(4)->update(['artwork_url' => null]);

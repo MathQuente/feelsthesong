@@ -66,7 +66,7 @@ it('keeps each list apart and obeys a page given in the address', function () {
 
 it('falls back to the last page when the remembered one is gone', function () {
     Livewire::test(ListGameSongs::class)->call('gotoPage', 4, 'page');
-    Song::where('id', '>', 15)->delete();
+    Song::where('itunes_id', '>', 15)->delete();
 
     $list = Livewire::test(ListGameSongs::class);
     expect(onPage($list))->toBe(2)

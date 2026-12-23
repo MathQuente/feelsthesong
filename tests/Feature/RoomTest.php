@@ -157,14 +157,13 @@ it('starts only by the host and with two players', function () {
 });
 
 it('draws songs without repeating and only as many as there are', function () {
-    roomSong(1);
-    roomSong(2);
+    $ids = [roomSong(1)->id, roomSong(2)->id];
     roomSong(3, ['genre' => 'K-Pop']);
     $code = openRoom(['genre' => 'mpb']);
     joinRoom($code, 'bia');
     asPlayer('ana')->postJson("/salas/{$code}/iniciar")->assertOk();
 
-    expect(Room::first()->roomRounds()->pluck('song_id')->sort()->values()->all())->toBe([1, 2])
+    expect(Room::first()->roomRounds()->pluck('song_id')->sort()->values()->all())->toBe($ids)
         ->and(roomState($code, 'ana')['rounds'])->toBe(2);
 });
 
