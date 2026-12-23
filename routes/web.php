@@ -6,6 +6,7 @@ use App\Http\Controllers\DailyChallengeStateController;
 use App\Http\Controllers\InfiniteController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\SongMediaController;
+use App\Http\Controllers\SongRequestController;
 use App\Http\Controllers\SongSearchController;
 use App\Models\DailyChallenge;
 use App\Models\Song;
@@ -35,6 +36,9 @@ Route::get('/play/animes', DailyChallengeController::class)->defaults('category'
 Route::get('/play/{dailyChallenge?}', DailyChallengeController::class)->name('daily-challenge');
 Route::get('/play/{dailyChallenge}/state', DailyChallengeStateController::class)->middleware('throttle:judge')->name('daily-challenge.state');
 Route::get('/songs/search', SongSearchController::class)->middleware('throttle:search')->name('songs.search');
+
+Route::get('/pedidos', [SongRequestController::class, 'create'])->name('requests');
+Route::post('/pedidos', [SongRequestController::class, 'store'])->middleware('throttle:song-request')->name('requests.store');
 
 Route::get('/salas', [RoomController::class, 'index'])->middleware('throttle:rooms-list')->name('rooms');
 Route::post('/salas', [RoomController::class, 'store'])->middleware('throttle:10,1,rooms-create')->name('rooms.store');

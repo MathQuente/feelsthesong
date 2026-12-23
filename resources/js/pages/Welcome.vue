@@ -23,6 +23,7 @@ const wave = Array.from({ length: BAR_COUNT }, (_, i) => {
 const links = [
     { label: 'Modo infinito', href: `${MODES.geral.path}/infinito` },
     { label: 'Salas com amigos', href: '/salas' },
+    { label: 'Pedir uma música', href: '/pedidos' },
 ];
 
 const countLine = computed(() =>

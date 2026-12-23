@@ -48,6 +48,13 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('rooms-list', $perIp(120));
         RateLimiter::for('rooms-action', $perIp(30));
 
+        // The form is anonymous, so two limits: a burst, and what one person could reasonably ask in a day.
+        RateLimiter::for('song-request', fn (Request $request) => [
+            Limit::perMinute(10)->by('minute:'.$request->ip()),
+            Limit::perDay(20)->by('day:'.$request->ip())
+                ->response(fn () => response()->json(['errors' => ['limit' => ['Você já enviou muitos pedidos hoje. Tente amanhã.']]], 429)),
+        ]);
+
         Password::defaults(fn (): ?Password => app()->isProduction()
             ? Password::min(12)
                 ->mixedCase()
