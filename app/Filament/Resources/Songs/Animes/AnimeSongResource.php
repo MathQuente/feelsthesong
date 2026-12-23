@@ -17,6 +17,7 @@ class AnimeSongResource extends SongResource
         return [
             'index' => ListAnimeSongs::route('/'),
             'create' => CreateAnimeSong::route('/create'),
+            'import' => ImportAnimeSongs::route('/importar'),
             'edit' => EditAnimeSong::route('/{record}/edit'),
         ];
     }

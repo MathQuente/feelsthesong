@@ -31,13 +31,6 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class SongForm
 {
-    /** The iTunes stores searched for each mode: some openings only exist in the Japanese one. */
-    private const STORES = [
-        DailyChallenge::GENERAL => ['br', 'us'],
-        DailyChallenge::ANIMES => ['br', 'us', 'jp'],
-        DailyChallenge::GAMES => ['us'],
-    ];
-
     public static function configure(Schema $schema, string $category): Schema
     {
         $isWork = $category !== DailyChallenge::GENERAL;
@@ -104,7 +97,7 @@ class SongForm
                     ->columnSpanFull(),
                 View::make('filament.itunes-results')
                     ->viewData(function (Get $get) use ($category): array {
-                        $results = ItunesLookup::cachedSearch(trim((string) $get('itunes_search')), self::STORES[$category]);
+                        $results = ItunesLookup::cachedSearch(trim((string) $get('itunes_search')), ItunesLookup::STORES[$category]);
 
                         return [
                             'results' => $results,
@@ -155,6 +148,21 @@ class SongForm
                 TextInput::make('artwork_url')->label('Link da capa')->rule(self::address())->maxLength(255)->columnSpanFull(),
             ]),
 
+            ...self::workSections($category),
+        ]);
+    }
+
+    /**
+     * The anime or game of a song, shared by the form and the batch import. In a batch the
+     * opening is chosen song by song, so it is left out.
+     *
+     * @return list<Section>
+     */
+    public static function workSections(string $category, bool $withOpening = true): array
+    {
+        $isWork = $category !== DailyChallenge::GENERAL;
+
+        return [
             Section::make('Obra')
                 ->description('O anime ou o jogo a que a música pertence.')
                 ->columns(2)
@@ -181,9 +189,11 @@ class SongForm
                     TextInput::make('details.status')->label('Status')->placeholder('Finalizado'),
                     TextInput::make('details.episodes')->label('Episódios')->placeholder('24'),
                     TextInput::make('details.character')->label('Personagem principal')->maxLength(200),
-                    Select::make('opening_type')->label('Tipo')->options(OpeningTag::TYPES),
-                    TextInput::make('opening_number')->label('Número')->numeric()->integer()->minValue(1)->placeholder('1'),
-                    TextInput::make('opening_note')->label('Temporada ou complemento')->maxLength(200)->columnSpanFull(),
+                    ...($withOpening ? [
+                        Select::make('opening_type')->label('Tipo')->options(OpeningTag::TYPES),
+                        TextInput::make('opening_number')->label('Número')->numeric()->integer()->minValue(1)->placeholder('1'),
+                        TextInput::make('opening_note')->label('Temporada ou complemento')->maxLength(200)->columnSpanFull(),
+                    ] : []),
                 ]),
 
             Section::make('Detalhes do jogo')
@@ -193,7 +203,7 @@ class SongForm
                     TextInput::make('details.platforms')->label('Plataformas')->placeholder('PC, PlayStation, Xbox'),
                     TextInput::make('details.developer')->label('Desenvolvedora'),
                 ]),
-        ]);
+        ];
     }
 
     /**

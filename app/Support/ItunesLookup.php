@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\DailyChallenge;
 use App\Models\Song;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -11,6 +12,13 @@ use Throwable;
 /** The iTunes lookup and the mapping of a track to song columns, shared by the importer and the admin panel. */
 class ItunesLookup
 {
+    /** The stores of each mode: some openings only exist in the Japanese one. */
+    public const STORES = [
+        DailyChallenge::GENERAL => ['br', 'us'],
+        DailyChallenge::ANIMES => ['br', 'us', 'jp'],
+        DailyChallenge::GAMES => ['us'],
+    ];
+
     /**
      * Reads the track id and the store from an Apple Music link, or a bare id.
      * The link is only parsed, never fetched.
@@ -40,6 +48,19 @@ class ItunesLookup
         }
 
         return ['id' => (int) $track, 'country' => strtolower($country)];
+    }
+
+    /**
+     * The raw songs of one store for a term. One attempt: whoever calls paces and retries.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function results(string $term, string $country): array
+    {
+        return (array) Http::timeout(10)
+            ->get('https://itunes.apple.com/search', ['term' => $term, 'entity' => 'song', 'limit' => 50, 'country' => $country])
+            ->throw()
+            ->json('results', []);
     }
 
     /**
