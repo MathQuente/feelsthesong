@@ -398,22 +398,24 @@ class Song extends Model
     public function hints(): array
     {
         if ($this->category === DailyChallenge::ANIMES) {
+            $character = $this->hideWork((string) ($this->details['character'] ?? ''));
+
             return [
-                ['label' => 'Ano do anime', 'value' => (string) $this->work_year],
+                ['label' => 'Data de lançamento', 'value' => (string) $this->work_year],
                 ['label' => 'Gênero', 'value' => (string) $this->work_genre],
-                ['label' => 'Status', 'value' => (string) ($this->details['status'] ?? '')],
                 ['label' => 'Episódios', 'value' => (string) ($this->details['episodes'] ?? '')],
-                ['label' => 'Artista', 'value' => $this->artist ?: 'Não informado'],
+                ['label' => 'Status', 'value' => (string) ($this->details['status'] ?? '')],
+                ['label' => 'Personagem principal', 'value' => NameMask::hasWords($character) ? $character : 'Não informado'],
             ];
         }
 
         if ($this->category === DailyChallenge::GAMES) {
             return [
-                ['label' => 'Ano', 'value' => (string) $this->work_year],
+                ['label' => 'Data de lançamento', 'value' => (string) $this->work_year],
                 ['label' => 'Gênero', 'value' => (string) $this->work_genre],
                 ['label' => 'Plataformas', 'value' => (string) ($this->details['platforms'] ?? '')],
-                ['label' => 'Desenvolvedora', 'value' => $this->hideWork((string) ($this->details['developer'] ?? ''))],
                 ['label' => 'Compositor', 'value' => $this->hideWork($this->artist)],
+                ['label' => 'Desenvolvedora', 'value' => $this->hideWork((string) ($this->details['developer'] ?? ''))],
             ];
         }
 

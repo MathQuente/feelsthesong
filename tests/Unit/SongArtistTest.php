@@ -52,3 +52,15 @@ it('keeps the game out of the developer and composer hints', function (string $w
     'whole name and its series' => ['League of Legends', 'Riot Games', 'Woodkid, Arcane & League of Legends Music', ['Riot Games', 'Woodkid, ___ & ___ Music']],
     'nothing to hide' => ['Hades', 'Supergiant Games', 'Darren Korb', ['Supergiant Games', 'Darren Korb']],
 ]);
+
+it('keeps the anime out of the character hint', function (string $work, string $character, string $shown) {
+    $song = new Song(['category' => 'animes', 'work' => $work, 'artist' => '', 'details' => ['character' => $character]]);
+
+    expect(array_column($song->hints(), 'value', 'label')['Personagem principal'])->toBe($shown);
+})->with([
+    'nothing to hide' => ['Lycoris Recoil', 'Takina Inoue', 'Takina Inoue'],
+    'a word of the title' => ['Sakura Card Captors', 'Sakura Kinomoto', '___ Kinomoto'],
+    'the honorific title' => ['Kaguya-sama: Love is War', 'Kaguya Shinomiya', '___ Shinomiya'],
+    'nothing left' => ['Frieren', 'Frieren', 'Não informado'],
+    'not filled in' => ['Bleach', '', 'Não informado'],
+]);
