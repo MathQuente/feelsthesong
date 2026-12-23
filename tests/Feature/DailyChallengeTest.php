@@ -101,7 +101,7 @@ it('hides guest artists in the album hint', function (string $title, string $alb
 
     expect($song->hints()[2]['value'])->toBe($hint);
 })->with([
-    'single' => ['Tuas Águas (feat. Gabriela Rocha)', 'Tuas Águas (feat. Gabriela Rocha) - Single', 'Mesmo nome da música'],
+    'single' => ['Tuas Águas (feat. Gabriela Rocha)', 'Tuas Águas (feat. Gabriela Rocha) - Single', 'Tuas Águas'],
     'EP' => ['Outra', 'Janelas - EP', 'Janelas'],
     'edition label' => ['Outra', 'Janelas (Deluxe Edition) - Single', 'Janelas'],
     'live album keeps its name' => ['Outra', 'Janelas (Ao Vivo)', 'Janelas (Ao Vivo)'],
@@ -328,7 +328,7 @@ it('keeps an album named after its song even when the song names the artist', fu
     $song->artist = 'Farol';
     $song->album = 'Farol Aceso - Single';
 
-    expect($song->hints()[2]['value'])->toBe('Mesmo nome da música');
+    expect($song->hints()[2]['value'])->toBe('___ Aceso');
 });
 
 it('opens a day by its number within its theme, whatever its id', function (string $category, string $path) {
@@ -354,3 +354,7 @@ it('opens a day by its number within its theme, whatever its id', function (stri
         $this->get("{$path}/{$missing}")->assertNotFound();
     }
 })->with([['geral', '/play'], ['animes', '/play/animes'], ['games', '/play/games']]);
+
+it('gives the guest along with the artist as the last hint', function () {
+    expect(makeSong(9, 'Maré Alta (feat. Banda Aurora)')->hints()[4]['value'])->toEndWith('(feat. Banda Aurora)');
+});

@@ -313,12 +313,46 @@ class Song extends Model
         ) !== [];
     }
 
-    /** Guests often appear only in the title: "Song (feat. X)". */
+    /**
+     * What opens a list of guests inside brackets. "with" and "com" only in lower case:
+     * "(With My Heart)" is part of the name of a song.
+     */
+    private const GUEST_TAG = '(?:(?i:featuring\b|feat\b\.?|ft\b\.?|part\.|participa[çc][ãa]o(?:\s+especial)?(?:\s+de\b)?)|with\s|com\s)';
+
+    /**
+     * Guests often appear only in the title: "Song (feat. X)".
+     *
+     * @return list<string> Each bracket as written, without its opening word.
+     */
+    private static function guests(string $title): array
+    {
+        preg_match_all('/[(\[]\s*'.self::GUEST_TAG.'\s*([^)\]]+)/u', $title, $found);
+
+        return array_map(trim(...), $found[1]);
+    }
+
     private static function withGuests(string $title, string $artist): string
     {
-        preg_match('/[(\[]\s*(?:feat|ft|part)\b\.?\s*([^)\]]+)/iu', $title, $guests);
+        return implode(' & ', [$artist, ...self::guests($title)]);
+    }
 
-        return $artist.(isset($guests[1]) ? ' & '.$guests[1] : '');
+    /** The artist and whoever only the title names. */
+    public function artistHint(): string
+    {
+        $fold = fn (string $value) => Str::lower(Str::ascii($value));
+        $added = [];
+
+        foreach (self::guests($this->title) as $group) {
+            $said = $fold(implode(' & ', [$this->artist, ...$added]));
+            $names = array_filter(preg_split('/\s*(?:&|,|\s[ex]\s)\s*/iu', $group) ?: []);
+            $isNew = fn (string $name) => ! preg_match('/(?<![\pL\pN])'.preg_quote($fold($name), '/').'(?![\pL\pN])/u', $said);
+
+            if (array_filter($names, $isNew) !== []) {
+                $added[] = $group;
+            }
+        }
+
+        return $added === [] ? $this->artist : $this->artist.' (feat. '.implode(' & ', $added).')';
     }
 
     /** iTunes uses 1900 when it does not know the date. */
@@ -331,7 +365,7 @@ class Song extends Model
     public function albumName(): string
     {
         $noise = [
-            '/\s*[(\[]\s*(feat|ft|with|part|participação)\b[^)\]]*[)\]]/iu',
+            '/\s*[(\[]\s*'.self::GUEST_TAG.'[^)\]]*[)\]]/u',
             '/\s+(feat|ft)\.\s.*?(?=\s+-\s+|$)/iu',
             '/\s*[(\[][^)\]]*\b(deluxe|edition|edição|remaster(ed|izado)?|version|versão|single|EP)\b[^)\]]*[)\]]/iu',
             '/\s+-\s+(single|EP)\s*$/iu',
@@ -369,13 +403,6 @@ class Song extends Model
         }
 
         $album = trim((string) preg_replace('/^[\s\-–—:|]+|[\s\-–—:|]+$/u', '', $album));
-
-        // A single is named after its song.
-        $title = trim((string) preg_replace('/\s*[(\[]\s*(feat|ft|with)\b[^)\]]*[)\]]/iu', '', $this->title));
-
-        if ($album !== '' && in_array($fold($album), [$fold($this->title), $fold($title)], true)) {
-            return 'Mesmo nome da música';
-        }
 
         $performers = preg_split('/\s*(?:&|,|\bfeat\.|\bft\.|\s[ex]\s)\s*/iu', self::withGuests($this->title, $this->artist)) ?: [];
         $aliases = array_merge([], ...array_values(array_intersect_key(self::ARTIST_ALIASES, array_flip($performers))));
@@ -424,7 +451,7 @@ class Song extends Model
             ['label' => 'Ano', 'value' => (string) ($this->releaseYear() ?? 'Não informado')],
             ['label' => 'Álbum', 'value' => $this->albumHint()],
             ['label' => 'Duração', 'value' => sprintf('%d:%02d', intdiv($this->length, 60), $this->length % 60)],
-            ['label' => 'Artista', 'value' => $this->artist],
+            ['label' => 'Artista', 'value' => $this->artistHint()],
         ];
     }
 
