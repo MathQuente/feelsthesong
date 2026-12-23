@@ -478,3 +478,18 @@ it('offers a jump to any page once there is more than one', function () {
         ->call('gotoPage', 2, 'page')
         ->assertCountTableRecords(11);
 });
+
+it('lets a repeated day be edited, but keeps a song to one day ahead', function () {
+    $this->actingAs(admin());
+    $song = adminSong();
+    gameDay($song, today()->subDays(30)->toDateString());
+    $again = gameDay($song, today()->addDays(3)->toDateString());
+
+    Livewire::test(ListGameDailyChallenges::class)
+        ->callTableAction('edit', $again, ['date' => today()->addDays(4)->toDateString(), 'song_id' => $song->id])
+        ->assertHasNoTableActionErrors();
+
+    Livewire::test(ListGameDailyChallenges::class)
+        ->callAction('create', ['date' => today()->addDays(9)->toDateString(), 'song_id' => $song->id])
+        ->assertHasActionErrors(['song_id']);
+});

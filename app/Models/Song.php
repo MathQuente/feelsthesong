@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
+ * @property Carbon|null $auto_added_at
  * @property int $id
  * @property int|null $itunes_id
  * @property string|null $next_day loaded by the panel table: the first day from today on
@@ -96,7 +97,7 @@ class Song extends Model
         });
     }
 
-    private const EXCLUDED_GENRES = ['Islamic'];
+    public const EXCLUDED_GENRES = ['Islamic'];
 
     /** Other names an artist puts on records; a trailing "*" also hides the word containing it. */
     private const ARTIST_ALIASES = [
@@ -111,6 +112,7 @@ class Song extends Model
     protected function casts(): array
     {
         return [
+            'auto_added_at' => 'datetime',
             'release_date' => 'date',
             'work_aliases' => 'json:unicode',
             'details' => 'json:unicode',

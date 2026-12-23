@@ -4,7 +4,9 @@ namespace App\Support;
 
 use App\Models\DailyChallenge;
 use App\Models\Song;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -32,7 +34,19 @@ class ScheduleGenerator
             throw new InvalidArgumentException("There are challenges on or after {$start->toDateString()}. Pick a later start.");
         }
 
-        $rows = $ordered->values()->map(fn (Song $song, int $index) => [
+        self::insert($ordered, $category, $start);
+
+        return ['count' => $ordered->count(), 'start' => $start];
+    }
+
+    /**
+     * One day each, in this order, from the start date on.
+     *
+     * @param  Collection<int, Song>  $songs
+     */
+    public static function insert(Collection $songs, string $category, Carbon $start): void
+    {
+        $rows = $songs->values()->map(fn (Song $song, int $index) => [
             'song_id' => $song->id,
             'category' => $category,
             'date' => $start->copy()->addDays($index)->toDateString(),
@@ -41,8 +55,22 @@ class ScheduleGenerator
         ]);
 
         DB::transaction(fn () => $rows->chunk(500)->each(fn ($chunk) => DailyChallenge::insert($chunk->all())));
+    }
 
-        return ['count' => $rows->count(), 'start' => $start];
+    /**
+     * Playable songs with no day today or ahead, the longest off the air first.
+     *
+     * @return EloquentCollection<int, Song>
+     */
+    public static function oldest(string $category, int $count): EloquentCollection
+    {
+        return Song::playable($category)
+            ->whereDoesntHave('dailyChallenges', fn ($days) => $days->whereDate('date', '>=', today()))
+            ->whereHas('dailyChallenges')
+            ->withMax('dailyChallenges as last_aired', 'date')
+            ->orderBy('last_aired')
+            ->limit($count)
+            ->get();
     }
 
     /**
@@ -60,7 +88,8 @@ class ScheduleGenerator
 
     /**
      * A song for a day whose song was taken out: one still without a day, far enough from the
-     * days around it. When none keeps the distance, the closest fit; null when nothing is left.
+     * days around it. With none without a day, one that aired long ago comes back. When none keeps
+     * the distance, the closest fit; null when nothing is left.
      */
     public static function replacementFor(DailyChallenge $day): ?Song
     {
@@ -81,12 +110,16 @@ class ScheduleGenerator
 
         $candidates = Song::playable($category)->whereDoesntHave('dailyChallenges')->get()->shuffle();
 
+        if ($candidates->isEmpty()) {
+            $candidates = self::oldest($category, 50)->shuffle();
+        }
+
         return $candidates->first(fn (Song $song) => ! in_array($key($song), $groups, true) && ! in_array($song->artist, $artists, true))
             ?? $candidates->first(fn (Song $song) => ! in_array($key($song), $groups, true))
             ?? $candidates->first();
     }
 
-    private static function nextAvailableDate(string $category): Carbon
+    public static function nextAvailableDate(string $category): Carbon
     {
         $lastDate = DailyChallenge::where('category', $category)->max('date');
 
