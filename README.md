@@ -12,6 +12,10 @@ O PHP local costuma aceitar só 2 MB por arquivo. Para enviar maiores, suba o se
 PHP_INI_SCAN_DIR=:$PWD/docker/local-ini php artisan serve --no-reload
 ```
 
+## Pedidos de música
+
+Em `/pedidos` qualquer visitante pede uma música, sem se identificar. Os pedidos aparecem só no painel (**Pedidos**), onde são marcados como adicionados ou recusados. Cada endereço envia até 10 por minuto e 20 por dia, e com 500 pedidos sem resposta o formulário para de aceitar novos.
+
 ## Rodando localmente
 
 ```bash

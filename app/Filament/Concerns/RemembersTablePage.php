@@ -62,6 +62,9 @@ trait RemembersTablePage
 
     private function pageKey(string $name): string
     {
-        return 'tables.'.static::class.".{$name}";
+        // Each tab has its own length, so a page remembered on one means nothing on another.
+        $tab = filled($this->activeTab) ? ".{$this->activeTab}" : '';
+
+        return 'tables.'.static::class."{$tab}.{$name}";
     }
 }
