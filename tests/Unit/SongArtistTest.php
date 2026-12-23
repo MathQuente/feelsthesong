@@ -28,15 +28,17 @@ it('starts gospel songs 15 seconds in', function (string $genre, int $start) {
     'rock' => ['Rock', 0],
 ]);
 
-it('keeps the title out of the album hint', function (string $title, string $album, string $hint) {
+it('shows the album even when it is named after the song, without the guests', function (string $title, string $album, string $hint) {
     $song = new Song(['title' => $title, 'artist' => 'Doja Cat', 'album' => $album]);
 
     expect($song->albumHint())->toBe($hint);
 })->with([
-    'same name' => ['Kiss Me More', 'Kiss Me More', 'Mesmo nome da música'],
-    'single' => ['Kiss Me More', 'Kiss Me More - Single', 'Mesmo nome da música'],
-    'ep with other case and accents' => ['Bebê', 'BEBE - EP', 'Mesmo nome da música'],
-    'guest only in the title' => ['Kiss Me More (feat. SZA)', 'Kiss Me More - Single', 'Mesmo nome da música'],
+    'same name' => ['Kiss Me More', 'Kiss Me More', 'Kiss Me More'],
+    'single' => ['Kiss Me More', 'Kiss Me More - Single', 'Kiss Me More'],
+    'ep with other case and accents' => ['Bebê', 'BEBE - EP', 'BEBE'],
+    'guest in title and album' => ['Kiss Me More (feat. SZA)', 'Kiss Me More (feat. SZA) - Single', 'Kiss Me More'],
+    'guest after com' => ['Bebê (com Gusttavo Lima)', 'Bebê (com Gusttavo Lima) - Single', 'Bebê'],
+    'brackets that are part of the name' => ['Quit Playing Games (With My Heart)', 'Quit Playing Games (With My Heart)', 'Quit Playing Games (With My Heart)'],
     'other album' => ['Kiss Me More', 'Planet Her', 'Planet Her'],
 ]);
 
@@ -63,4 +65,33 @@ it('keeps the anime out of the character hint', function (string $work, string $
     'the honorific title' => ['Kaguya-sama: Love is War', 'Kaguya Shinomiya', '___ Shinomiya'],
     'nothing left' => ['Frieren', 'Frieren', 'Não informado'],
     'not filled in' => ['Bleach', '', 'Não informado'],
+]);
+
+it('names the guests beside the artist', function (string $title, string $artist, string $hint) {
+    $song = new Song(['title' => $title, 'artist' => $artist]);
+
+    expect($song->artistHint())->toBe($hint);
+})->with([
+    'feat' => ['2U (feat. Justin Bieber)', 'David Guetta', 'David Guetta (feat. Justin Bieber)'],
+    'featuring in square brackets' => ['2U [Featuring Justin Bieber]', 'David Guetta', 'David Guetta (feat. Justin Bieber)'],
+    'with' => ['Me Gusta (with Cardi B & Myke Towers)', 'Anitta', 'Anitta (feat. Cardi B & Myke Towers)'],
+    'com' => ['Fulana (com Gusttavo Lima)', 'Camilo', 'Camilo (feat. Gusttavo Lima)'],
+    'participação' => ['Baile (Participação especial de MC Pupio)', 'Ludmilla', 'Ludmilla (feat. MC Pupio)'],
+    'a name with a comma' => ['Outra (feat. Tyler, The Creator)', 'Kali Uchis', 'Kali Uchis (feat. Tyler, The Creator)'],
+    'already the artist' => ['Down On Me (feat. 50 Cent)', 'Jeremih & 50 Cent', 'Jeremih & 50 Cent'],
+    'already inside the artist' => ['You (feat. Lil Wayne)', 'Lloyd featuring Lil Wayne', 'Lloyd featuring Lil Wayne'],
+    'said twice' => ['Din Din Din (Participação especial de MC Pupio e MC Doguinha) [feat. Mc Doguinha & MC Pupio]', 'Ludmilla', 'Ludmilla (feat. MC Pupio e MC Doguinha)'],
+    'half already there' => ['Paraíso (feat. Pabllo Vittar & Anitta)', 'Lucas Lucco & Pabllo Vittar', 'Lucas Lucco & Pabllo Vittar (feat. Pabllo Vittar & Anitta)'],
+    'part of a song' => ['Another Brick (Part 2)', 'Pink Floyd', 'Pink Floyd'],
+    'words that are not a guest' => ['Quit Playing Games (With My Heart)', 'Backstreet Boys', 'Backstreet Boys'],
+    'a name inside another' => ['Outra (feat. Ana)', 'Banana', 'Banana (feat. Ana)'],
+]);
+
+it('counts a guest of any form as a performer of the song', function (string $title, string $artist) {
+    $song = new Song(['title' => $title, 'artist' => $artist]);
+
+    expect($song->sharesArtistWith('Lollipop — Lil Wayne'))->toBeTrue();
+})->with([
+    'named twice' => ['You (feat. Lil Wayne)', 'Lloyd featuring Lil Wayne'],
+    'after with' => ['Me Gusta (with Lil Wayne)', 'Anitta'],
 ]);
