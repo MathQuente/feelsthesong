@@ -43,7 +43,8 @@ class SongsTable
                 ImageColumn::make('artwork_url')->label('Capa')->square()->size(40)
                     // An uploaded cover is a path of this site, which the column would look for on disk.
                     ->state(fn (Song $record): ?string => $record->artwork_url ? url($record->artwork_url) : null),
-                TextColumn::make('title')->label('Título')->searchable()->limit(40)->tooltip(fn (Song $record): string => $record->title),
+                TextColumn::make('title')->label('Título')->searchable()->limit(40)->tooltip(fn (Song $record): string => $record->title)
+                    ->description(fn (Song $record): ?string => $record->auto_added_at ? 'Entrou sozinha em '.$record->auto_added_at->format('d/m/y') : null),
                 TextColumn::make('work')->label($category === DailyChallenge::GAMES ? 'Jogo' : 'Anime')->searchable()->limit(30)->visible($isWork),
                 TextColumn::make('artist')->label($category === DailyChallenge::GAMES ? 'Compositor' : 'Artista')->searchable()->limit(30),
                 TextColumn::make('opening_type')
@@ -74,6 +75,10 @@ class SongsTable
                     ->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null, fn (Builder $songs, string $type) => $songs->where('details->opening', 'like', "{$type}%")))
                     ->visible($category === DailyChallenge::ANIMES),
                 TernaryFilter::make('active')->label('Ativa')->placeholder('Todas')->trueLabel('Ativas')->falseLabel('Desativadas'),
+                Filter::make('automatic')
+                    ->label('Entraram sozinhas')
+                    ->toggle()
+                    ->query(fn (Builder $query) => $query->whereNotNull('auto_added_at')),
                 Filter::make('unscheduled')
                     ->label('Sem dia marcado')
                     ->toggle()
@@ -107,8 +112,8 @@ class SongsTable
 
                         return match (true) {
                             $days === 0 => 'A música sai da busca e da agenda.',
-                            $days === 1 => 'O dia futuro desta música passa para outra música ainda sem dia. Sem nenhuma sobrando, o dia fica livre.',
-                            default => "Os {$days} dias futuros desta música passam para outras músicas ainda sem dia. Os que ficarem sem substituta ficam livres.",
+                            $days === 1 => 'O dia futuro desta música passa para outra: uma ainda sem dia ou, se não houver, uma que saiu há muito tempo.',
+                            default => "Os {$days} dias futuros desta música passam para outras: ainda sem dia ou, se não houver, que saíram há muito tempo.",
                         };
                     })
                     ->action(function (Song $record) {
@@ -133,7 +138,7 @@ class SongsTable
                         ->label('Desativar')
                         ->icon(Heroicon::OutlinedEyeSlash)
                         ->requiresConfirmation()
-                        ->modalDescription('As músicas saem da busca e da agenda, e os dias futuros delas passam para outras músicas ainda sem dia.')
+                        ->modalDescription('As músicas saem da busca e da agenda, e os dias futuros delas passam para outras músicas.')
                         ->action(function (Collection $records) {
                             $records->each->update(['active' => false]);
                             Notification::make()->success()->title("{$records->count()} músicas desativadas.")->send();

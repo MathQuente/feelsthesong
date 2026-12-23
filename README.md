@@ -88,6 +88,8 @@ O `test:js` importa TypeScript direto no Node e pede a versão 22.18 ou mais nov
 
 ## Painel `/admin`
 
+**Agenda automática:** uma vez por dia (`app:top-up-schedule`, chamado por `docker/keep-awake.sh`), o modo com menos de 60 dias à frente é completado até 90. Primeiro entram as músicas sem dia; depois, músicas novas: no Geral, as mais tocadas na Deezer de artistas do catálogo e parecidos; em anime, aberturas e encerramentos do AnimeThemes; em games, outras faixas das trilhas oficiais dos jogos já cadastrados (jogos novos não são descobertos). Só entra o que casa com certeza no iTunes. Se restarem menos de 14 dias, voltam as que saíram há mais tempo. No painel, o filtro **Entraram sozinhas** lista o que foi adicionado assim; para tirar uma, **desative** (excluída, ela pode voltar). `--dry-run --force` mostra quantas seriam achadas sem gravar nada.
+
 Em cada modo, **Importar em lote** aceita até 100 linhas `Artista - Música`. O painel procura cada uma no iTunes, começa pela versão mais tocada no Deezer e mostra uma lista para conferir: nada é gravado antes de clicar em **Adicionar**. Instrumental, playback, karaokê, remix e ao vivo não são oferecidos. A busca leva alguns segundos por linha e precisa da aba aberta; o lote fica guardado por 6 horas.
 
 O acesso exige o e-mail em `ADMIN_EMAILS` **e** um segundo fator (app autenticador). No primeiro login o painel pede para configurar o app e mostra os códigos de recuperação; a página de perfil troca o autenticador e gera novos códigos. Mudar o e-mail do perfil tira o acesso, porque `ADMIN_EMAILS` usa o e-mail.

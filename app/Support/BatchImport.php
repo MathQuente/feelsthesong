@@ -281,7 +281,7 @@ class BatchImport
         return $columns;
     }
 
-    private static function name(string $artist, string $title): string
+    public static function name(string $artist, string $title): string
     {
         return Str::lower(Str::ascii($artist)).'|'.VersionPicker::baseTitle($title);
     }

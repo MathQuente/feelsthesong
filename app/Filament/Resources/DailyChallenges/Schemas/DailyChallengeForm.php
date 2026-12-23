@@ -33,7 +33,8 @@ class DailyChallengeForm
                         }
                     },
                 ])
-                ->unique(ignoreRecord: true)
+                // Days gone by do not count: a song may have come back after its first.
+                ->unique(ignoreRecord: true, modifyRuleUsing: fn ($rule) => $rule->where(fn ($days) => $days->whereDate('date', '>=', today())))
                 ->validationMessages(['unique' => 'Esta música já tem um dia marcado.'])
                 ->helperText('Só músicas completas deste modo, que ainda não têm dia.'),
         ])->columns(1);
