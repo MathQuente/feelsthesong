@@ -95,3 +95,27 @@ it('counts a guest of any form as a performer of the song', function (string $ti
     'named twice' => ['You (feat. Lil Wayne)', 'Lloyd featuring Lil Wayne'],
     'after with' => ['Me Gusta (with Lil Wayne)', 'Anitta'],
 ]);
+
+it('counts each guest of a list joined by "e" or "x"', function (string $title, string $guess, bool $shares) {
+    $song = new Song(['title' => $title, 'artist' => 'Ludmilla']);
+
+    expect($song->sharesArtistWith("Qualquer — {$guess}"))->toBe($shares);
+})->with([
+    'first of two' => ['Din Din Din (Participação especial de MC Pupio e MC Doguinha)', 'MC Pupio', true],
+    'second of two' => ['Din Din Din (Participação especial de MC Pupio e MC Doguinha)', 'MC Doguinha', true],
+    'joined by x' => ['Baile (feat. MC Pupio x MC Doguinha)', 'MC Doguinha', true],
+    'nobody there' => ['Baile (feat. MC Pupio e MC Doguinha)', 'Anitta', false],
+]);
+
+it('keeps a duo in the artist field whole', function () {
+    $song = new Song(['title' => 'Flor', 'artist' => 'Henrique e Juliano']);
+
+    expect($song->sharesArtistWith('Qualquer — Henrique'))->toBeFalse()
+        ->and($song->sharesArtistWith('Qualquer — Henrique e Juliano'))->toBeTrue();
+});
+
+it('counts a duo that is a guest, guessed as the duo', function () {
+    $song = new Song(['title' => 'Flor (feat. Henrique e Juliano)', 'artist' => 'George Henrique & Rodrigo']);
+
+    expect($song->sharesArtistWith('Qualquer — Henrique e Juliano'))->toBeTrue();
+});
