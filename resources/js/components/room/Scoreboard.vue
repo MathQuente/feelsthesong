@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import type { RoomPlayer } from '@/types/game';
 
 const props = defineProps<{
@@ -10,7 +10,38 @@ const props = defineProps<{
     canKick?: boolean;
 }>();
 
-defineEmits<{ kick: [id: number] }>();
+const emit = defineEmits<{ kick: [id: number] }>();
+
+/** The player one tap away from being removed. */
+const armed = ref<number | null>(null);
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+function disarm() {
+    clearTimeout(timer);
+    armed.value = null;
+}
+
+function tap(id: number, event: MouseEvent) {
+    // The second click of a double click is not a confirmation.
+    if (event.detail > 1) {
+        return;
+    }
+
+    if (armed.value === id) {
+        disarm();
+        emit('kick', id);
+
+        return;
+    }
+
+    disarm();
+    // Safari does not focus a clicked button, and leaving it is what disarms.
+    (event.currentTarget as HTMLElement).focus();
+    armed.value = id;
+    timer = setTimeout(disarm, 3000);
+}
+
+onBeforeUnmount(disarm);
 
 const rows = computed(() =>
     props.view === 'lobby'
@@ -57,10 +88,9 @@ function status(player: RoomPlayer): { text: string; tone: string } {
         return { text: 'esgotou', tone: 'text-bad' };
     }
 
-    const used = player.progress.attempts;
-
+    // The attempt being played, as the tracker above the answer field marks it.
     return {
-        text: `${used} ${used === 1 ? 'tentativa' : 'tentativas'}`,
+        text: `tentativa ${player.progress.attempts + 1}`,
         tone: 'text-muted',
     };
 }
@@ -94,11 +124,35 @@ function status(player: RoomPlayer): { text: string; tone: string } {
             <button
                 v-else-if="canKick && player.id !== meId"
                 type="button"
-                class="btn-quiet"
-                :aria-label="`Remover ${player.nickname}`"
-                @click="$emit('kick', player.id)"
+                class="press flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                :class="
+                    armed === player.id
+                        ? 'bg-bad px-3.5 text-page'
+                        : '-mr-2.5 text-muted hover:bg-raised hover:text-ink'
+                "
+                :aria-label="
+                    armed === player.id
+                        ? `Confirmar remoção de ${player.nickname}`
+                        : `Remover ${player.nickname}`
+                "
+                @click="tap(player.id, $event)"
+                @blur="disarm"
+                @keydown.esc="disarm"
             >
-                Remover
+                <template v-if="armed === player.id">Remover?</template>
+                <svg
+                    v-else
+                    viewBox="0 0 16 16"
+                    class="size-4"
+                    aria-hidden="true"
+                >
+                    <path
+                        d="M3.5 3.5l9 9M12.5 3.5l-9 9"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                    />
+                </svg>
             </button>
         </li>
     </ol>

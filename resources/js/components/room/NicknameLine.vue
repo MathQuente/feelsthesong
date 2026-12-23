@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import ChipButton from '@/components/ChipButton.vue';
 
 const props = defineProps<{ nickname: string }>();
 const emit = defineEmits<{ change: [nickname: string] }>();
@@ -36,16 +37,6 @@ function save() {
         <span class="min-w-0 truncate">
             Jogando como <strong class="text-ink">{{ nickname }}</strong>
         </span>
-        <button
-            type="button"
-            class="group press flex min-h-11 shrink-0 cursor-pointer items-center focus-visible:outline-none"
-            @click="edit"
-        >
-            <span
-                class="rounded-md border border-edge px-2.5 py-0.5 text-xs text-ink transition-colors group-hover:border-muted group-hover:bg-raised group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-brand"
-            >
-                Alterar
-            </span>
-        </button>
+        <ChipButton @click="edit">Alterar</ChipButton>
     </p>
 </template>

@@ -64,6 +64,15 @@ export interface RoomPlayer {
     gained: number | null;
 }
 
+/** What the host chooses; an empty genre means all of them. */
+export interface RoomSettings {
+    visibility: 'public' | 'private';
+    category: Category;
+    genre: string;
+    rounds: number;
+    seconds: number;
+}
+
 export interface RoomState {
     server_now: number;
     code: string;

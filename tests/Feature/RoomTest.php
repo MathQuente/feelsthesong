@@ -479,3 +479,73 @@ it('offers no more rooms past the last page', function () {
     $this->get('/salas?pagina=9')->assertInertia(fn (Assert $page) => $page->where('more', true));
     $this->get('/salas?pagina=10')->assertInertia(fn (Assert $page) => $page->has('rooms', 200)->where('more', false));
 });
+
+function roomSettings(array $extra = []): array
+{
+    return $extra + ['visibility' => 'private', 'category' => 'geral', 'genre' => 'mpb', 'rounds' => 10, 'seconds' => 90];
+}
+
+it('lets the host change every option while the room waits, and tells the others', function () {
+    roomSong(1);
+    $code = openRoom();
+    joinRoom($code, 'bia');
+    Event::fake([RoomUpdated::class]);
+
+    asPlayer('ana')->postJson("/salas/{$code}/configurar", roomSettings())->assertOk()
+        ->assertJsonPath('visibility', 'private');
+
+    $state = roomState($code, 'bia');
+    expect($state['genre']['key'])->toBe('mpb')
+        ->and($state['wanted_rounds'])->toBe(10)
+        ->and($state['seconds'])->toBe(90);
+    Event::assertDispatched(RoomUpdated::class);
+});
+
+it('keeps a genre only in the general theme', function () {
+    roomSong(1);
+    roomSong(2, ['category' => 'animes', 'work' => 'Desenho']);
+    $code = openRoom();
+
+    asPlayer('ana')->postJson("/salas/{$code}/configurar", roomSettings(['category' => 'animes']))->assertOk()
+        ->assertJsonPath('category', 'animes')->assertJsonPath('genre', null);
+});
+
+it('lets only the host change the options', function () {
+    roomSong(1);
+    $code = openRoom();
+    joinRoom($code, 'bia');
+
+    asPlayer('bia')->postJson("/salas/{$code}/configurar", roomSettings())->assertForbidden();
+    asPlayer('caio')->postJson("/salas/{$code}/configurar", roomSettings())->assertForbidden();
+
+    expect(roomState($code, 'ana')['visibility'])->toBe('public');
+});
+
+it('does not change the options during or right after a match', function () {
+    $code = startedRoom();
+
+    asPlayer('ana')->postJson("/salas/{$code}/configurar", roomSettings())->assertUnprocessable();
+    Room::where('code', $code)->update(['status' => Room::FINISHED]);
+    asPlayer('ana')->postJson("/salas/{$code}/configurar", roomSettings())->assertUnprocessable();
+
+    expect(roomState($code, 'ana')['seconds'])->toBe(60);
+});
+
+it('refuses unknown options or a theme without songs when changing them', function () {
+    roomSong(1);
+    $code = openRoom();
+
+    asPlayer('ana')->postJson("/salas/{$code}/configurar", roomSettings(['rounds' => 7, 'seconds' => 10, 'visibility' => 'x', 'genre' => 'x']))
+        ->assertUnprocessable()->assertJsonValidationErrors(['rounds', 'seconds', 'visibility', 'genre']);
+    asPlayer('ana')->postJson("/salas/{$code}/configurar", roomSettings(['category' => 'games']))
+        ->assertUnprocessable()->assertJsonValidationErrors('category');
+
+    expect(roomState($code, 'ana')['category'])->toBe('geral');
+});
+
+it('lists the genre of the room in its settings even with few songs', function () {
+    roomSong(1);
+    $code = openRoom(['genre' => 'mpb']);
+
+    asPlayer('ana')->get("/salas/{$code}")->assertInertia(fn (Assert $page) => $page->where('genres.0.key', 'mpb'));
+});
