@@ -136,12 +136,14 @@ class Song extends Model
     public function isNamedBy(string $guess): bool
     {
         $guess = Str::lower(trim($guess));
-        $title = Str::lower(trim($this->title));
+        $title = Str::lower(self::withoutRemaster($this->title));
+        // A round saved in a browser may still carry the name from before it was cleaned.
+        $named = fn (string $name) => self::withoutRemaster($name) === $title;
 
         // Names may contain ":" (Re:Zero), so compare prefixes instead of splitting.
         return $this->isFromWork($guess)
-            || $guess === $title
-            || (Str::contains($guess, ' — ') && Str::beforeLast($guess, ' — ') === $title);
+            || $named($guess)
+            || (Str::contains($guess, ' — ') && $named(Str::beforeLast($guess, ' — ')));
     }
 
     /**
@@ -274,12 +276,30 @@ class Song extends Model
     }
 
     /** Words that mark a take of a song, not the song itself, when they sit in a tag of the title. */
-    private const ALTERNATE_TAGS = 'live|ao vivo|en vivo|en directo|dal vivo|radio|single|extended|club|short|edit|stereo|mix|acoustic|ac[úu]stic[oa]|unplugged|stripped|demo|sessions?|rehearsal';
+    private const ALTERNATE_TAGS = 'live|ao vivo|en vivo|en directo|dal vivo|radio|single|extended|club|short|edit|stereo|mix|stripped|demo|sessions?|rehearsal';
+
+    public const ACOUSTIC_TAGS = 'acoustic|ac[úu]stic[oa]|unplugged';
+
+    /** "Remastered" says nothing to a player, so it stays out of the names. */
+    public static function withoutRemaster(string $title): string
+    {
+        if (stripos($title, 'remaster') === false) {
+            return $title;
+        }
+
+        $clean = trim((string) preg_replace([
+            '/\s*[(\[][^)\]]*\bremaster\w*[^)\]]*[)\]]/iu',
+            '/\s+[-–]\s+[^-–()\[\]]*\bremaster\w*[^()\[\]]*$/iu',
+        ], '', $title));
+
+        return $clean === '' ? $title : $clean;
+    }
 
     /** Instrumental, karaoke, playback, live, edited, acoustic, sped up or remixed takes are not the song people know. */
-    public static function isAlternateVersion(string $title, string $album = ''): bool
+    public static function isAlternateVersion(string $title, string $album = '', bool $acousticAllowed = false): bool
     {
-        $tags = '(?:[(\[][^)\]]*|\s[-–]\s+[^()\[\]]*)\b(?:'.self::ALTERNATE_TAGS.')\b';
+        $words = $acousticAllowed ? self::ALTERNATE_TAGS : self::ALTERNATE_TAGS.'|'.self::ACOUSTIC_TAGS;
+        $tags = '(?:[(\[][^)\]]*|\s[-–]\s+[^()\[\]]*)\b(?:'.$words.')\b';
 
         return (bool) preg_match('/\b(instrumental|karaoke|playback|remix(?:ed)?|rmx|sped[\s-]?up|slowed)\b/iu', $title)
             || (bool) preg_match("/{$tags}/iu", $title)

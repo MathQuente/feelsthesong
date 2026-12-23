@@ -103,3 +103,15 @@ it('keeps titles and albums that only mention these words', function () {
 
     expect(Song::count())->toBe(4);
 });
+
+it('does not import again a song stored before "remastered" left the names', function () {
+    Song::create([
+        'itunes_id' => 1, 'title' => 'Say So (Remastered)', 'artist' => 'Doja Cat', 'album' => 'Planet Her', 'genre' => 'Pop',
+        'length' => 200, 'release_date' => '2021-06-25', 'preview_url' => 'https://example.com/preview.m4a',
+    ]);
+    Http::fake(['itunes.apple.com/*' => Http::response(['results' => [itunesTrack(2, 'Say So (Remastered)')]])]);
+
+    $this->artisan('app:import-songs', ['artist' => 'Doja Cat'])->assertSuccessful();
+
+    expect(Song::count())->toBe(1);
+});

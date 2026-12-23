@@ -79,8 +79,10 @@ class ImportSongs extends Command
                 continue;
             }
 
+            $title = Song::withoutRemaster($track['trackName']);
+
             // The same song comes on every compilation; one copy is one answer.
-            $known = Song::where('title', $track['trackName'])->where('artist', $track['artistName'])
+            $known = Song::whereIn('title', [$title, $track['trackName']])->where('artist', $track['artistName'])
                 ->where(fn ($songs) => $songs->whereNull('itunes_id')->orWhere('itunes_id', '!=', $track['trackId']))->exists();
 
             if ($known) {
@@ -90,7 +92,7 @@ class ImportSongs extends Command
             Song::updateOrCreate(
                 ['itunes_id' => $track['trackId']],
                 [
-                    'title' => $track['trackName'],
+                    'title' => $title,
                     'artist' => $track['artistName'],
                     'album' => $track['collectionName'] ?? '',
                     'genre' => GenreResolver::resolve($track['primaryGenreName'] ?? '', $track['artistName']),

@@ -1,0 +1,111 @@
+<?php
+
+use App\Models\Song;
+use App\Support\VersionPicker;
+
+function pickerSong(array $attributes = []): Song
+{
+    return (new Song)->forceFill($attributes + [
+        'itunes_id' => 1, 'title' => 'Chão de Giz', 'artist' => 'Zé Ramalho', 'album' => 'Zé Ramalho', 'length' => 285,
+    ]);
+}
+
+function deezerTrack(string $title, string $artist, string $album, int $length, int $rank): array
+{
+    return ['title' => $title, 'artist' => ['name' => $artist], 'album' => ['title' => $album], 'duration' => $length, 'rank' => $rank];
+}
+
+function storeTrack(int $id, string $album, int $length, array $attributes = []): array
+{
+    return $attributes + [
+        'trackId' => $id, 'trackName' => 'Chão de Giz', 'artistName' => 'Zé Ramalho', 'collectionName' => $album,
+        'trackTimeMillis' => $length * 1000, 'releaseDate' => '1997-01-01', 'previewUrl' => 'https://a.apple.com/p',
+    ];
+}
+
+it('keeps only this song by this artist, the most played first', function () {
+    $found = VersionPicker::candidates(pickerSong(), [
+        deezerTrack('Chão de Giz', 'Zé Ramalho', 'Box', 285, 100),
+        deezerTrack('Chão de Giz (Remasterizado)', 'Zé Ramalho', 'Antologia Acústica', 271, 700),
+        deezerTrack('Chão de Giz', 'Zé Ramalho Cover', 'Tributo', 285, 900),
+        deezerTrack('Avôhai', 'Zé Ramalho', 'Box', 285, 900),
+        deezerTrack('Chão de Giz (Instrumental)', 'Zé Ramalho', 'Box', 285, 900),
+        deezerTrack('Chão de Giz (Remix)', 'Zé Ramalho', 'Box', 285, 900),
+    ]);
+
+    expect(array_column($found, 'rank'))->toBe([700, 100]);
+});
+
+it('never targets a live take, but says when one leads', function () {
+    $song = pickerSong();
+    $found = VersionPicker::candidates($song, [
+        deezerTrack('Chão de Giz Ao Vivo', 'Zé Ramalho', 'O Grande Encontro', 288, 900),
+        deezerTrack('Chão de Giz', 'Zé Ramalho', 'Zé Ramalho 2005 (Ao Vivo)', 299, 800),
+        deezerTrack('Chão de Giz', 'Zé Ramalho', 'Antologia Acústica', 271, 700),
+        deezerTrack('Chão de Giz', 'Zé Ramalho', 'Box', 285, 400),
+    ]);
+    $target = VersionPicker::target($song, $found);
+
+    expect($target['target']['album'])->toBe('Antologia Acústica')
+        ->and($target['current_rank'])->toBe(400)
+        ->and($target['live_leads'])->toBeTrue();
+});
+
+it('matches a featured song by its main artist', function () {
+    $song = pickerSong(['title' => 'Titanium (feat. Sia)', 'artist' => 'David Guetta, Sia']);
+
+    expect(VersionPicker::candidates($song, [deezerTrack('Titanium', 'David Guetta', 'Nothing but the Beat', 245, 1)]))->toHaveCount(1);
+});
+
+it('picks the remaster first, then the album that does not name the artist', function () {
+    $song = pickerSong();
+    $target = ['title' => 'Chão de Giz', 'artist' => 'Zé Ramalho', 'album' => 'Zé Ramalho Sucessos', 'length' => 285];
+    $named = storeTrack(2, 'Zé Ramalho Sucessos', 285);
+    $clean = storeTrack(3, 'Cidades e Lendas', 286);
+    $remaster = storeTrack(4, 'Zé Ramalho (Remastered)', 284);
+
+    expect(VersionPicker::track($song, [$named, $clean, $remaster], $target)['trackId'])->toBe(4)
+        ->and(VersionPicker::track($song, [$named, $clean], $target)['trackId'])->toBe(3)
+        ->and(VersionPicker::track($song, [storeTrack(8, 'Anthology 3 (Remastered)', 285)], $target))->toBeNull()
+        ->and(VersionPicker::track($song, [storeTrack(5, 'Box', 200)], $target))->toBeNull()
+        ->and(VersionPicker::track($song, [storeTrack(6, 'Box', 285, ['artistName' => 'Fagner'])], $target))->toBeNull()
+        ->and(VersionPicker::track($song, [storeTrack(7, 'Box (Ao Vivo)', 285)], $target))->toBeNull();
+});
+
+it('swaps only for a lead of 100 thousand on Deezer', function () {
+    expect(VersionPicker::worthSwapping(700_000, 600_000))->toBeTrue()
+        ->and(VersionPicker::worthSwapping(700_000, 600_001))->toBeFalse()
+        ->and(VersionPicker::worthSwapping(700_000, 700_000))->toBeFalse()
+        ->and(VersionPicker::worthSwapping(700_000, null))->toBeFalse();
+});
+
+it('takes "remastered" out of a name and nothing else', function (string $title, string $clean) {
+    expect(Song::withoutRemaster($title))->toBe($clean);
+})->with([
+    ['Africa (Remastered)', 'Africa'],
+    ['Africa (2011 Remaster)', 'Africa'],
+    ['Africa - Remastered 2009', 'Africa'],
+    ['Tempo Perdido [Remasterizado]', 'Tempo Perdido'],
+    ['Under Pressure (feat. David Bowie) [Remastered]', 'Under Pressure (feat. David Bowie)'],
+    ['Lua de Cristal - Ao Vivo', 'Lua de Cristal - Ao Vivo'],
+    ['Remastered', 'Remastered'],
+]);
+
+it('accepts a guess carrying the name from before it was cleaned', function () {
+    expect(pickerSong(['title' => 'Africa'])->isNamedBy('Africa (Remastered) — Toto'))->toBeTrue()
+        ->and(pickerSong(['title' => 'Africa (Remastered)'])->isNamedBy('africa'))->toBeTrue();
+});
+
+it('still turns acoustic takes away unless asked', function () {
+    expect(Song::isAlternateVersion('Flor (Acústico)'))->toBeTrue()
+        ->and(Song::isAlternateVersion('Flor (Acústico)', '', true))->toBeFalse()
+        ->and(Song::isAlternateVersion('Flor (Live)', '', true))->toBeTrue();
+});
+
+it('keeps brackets that only contain a tag inside another word', function (string $title) {
+    expect(VersionPicker::baseTitle($title))->not->toBe(VersionPicker::baseTitle('Hold On'));
+})->with(['Hold On (Monochrome)', 'Hold On (Olive)', 'Hold On (Conversation)', 'Hold On (Bonuses)', 'Hold On (Comet)']);
+
+it('still drops the version tags', function (string $title) {
+    expect(VersionPicker::baseTitle($title))->toBe('hold on');
+})->with(['Hold On (With Ana)', 'Hold On (Com Ana)', 'Hold On (feat. Ana)', 'Hold On (Part. Ana)', 'Hold On - Remastered 2009', 'Hold On (Ao Vivo)']);
