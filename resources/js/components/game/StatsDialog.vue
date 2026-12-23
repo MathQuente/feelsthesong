@@ -11,14 +11,15 @@ import {
     stateUrlFor,
 } from '@/composables/useGameState';
 import type { SavedRound } from '@/composables/useGameState';
+import { MODES } from '@/lib/modes';
 import { computeStats, STREAK_RULE, TITLES } from '@/lib/stats';
 import type { Stats, StatsDay } from '@/lib/stats';
-import type { RoundState } from '@/types/game';
+import type { Category, RoundState } from '@/types/game';
 
 /** How many old results are completed at once. */
 const PARALLEL = 4;
 
-const props = defineProps<{ today: string }>();
+const props = defineProps<{ today: string; category: Category }>();
 
 const dialog = useTemplateRef<HTMLDialogElement>('dialog');
 const titleList = useTemplateRef<HTMLUListElement>('titleList');
@@ -67,7 +68,7 @@ async function load() {
 
     try {
         const { days } = await json<{ days: StatsDay[] }>(
-            '/play/estatisticas/dias',
+            `${MODES[props.category].path}/estatisticas/dias`,
         );
         const results = new Map<number, SavedRound>();
         const pending: number[] = [];
@@ -100,7 +101,7 @@ async function load() {
 
         await Promise.all(Array.from({ length: PARALLEL }, worker));
 
-        stats.value = computeStats(days, results);
+        stats.value = computeStats(days, results, props.category);
 
         const day = days.find((d) => d.date === props.today);
         const round = day && results.get(day.id);
@@ -134,7 +135,9 @@ async function toggleTitles() {
 }
 
 const earned = computed(() =>
-    TITLES.filter((title) => title.from <= (stats.value?.wins ?? 0)),
+    TITLES[props.category].filter(
+        (title) => title.from <= (stats.value?.wins ?? 0),
+    ),
 );
 
 const maxTries = computed(() =>
@@ -185,7 +188,9 @@ const noData = computed(() =>
         @click.self="dialog?.close()"
     >
         <div class="flex items-center justify-between gap-2">
-            <h2 id="stats-title" class="text-xl font-semibold">Estatísticas</h2>
+            <h2 id="stats-title" class="text-xl font-semibold">
+                Estatísticas · {{ MODES[category].label }}
+            </h2>
             <button
                 type="button"
                 aria-label="Fechar"
@@ -380,7 +385,7 @@ const noData = computed(() =>
             <p v-else class="text-muted">{{ noData }}</p>
 
             <h3 class="mt-6 mb-3 flex items-baseline justify-between gap-2">
-                <span class="font-semibold">Gêneros</span>
+                <span class="font-semibold">{{ MODES[category].genres }}</span>
                 <span class="text-xs text-muted">% de acerto</span>
             </h3>
             <RadarChart v-if="stats.genres.length > 2" :axes="stats.genres" />
@@ -395,7 +400,7 @@ const noData = computed(() =>
             <ShareResult
                 v-if="finished"
                 class="mt-5 text-center"
-                category="geral"
+                :category="category"
                 :number="finished.number"
                 :challenge-id="finished.id"
                 :won="finished.status === 'won'"

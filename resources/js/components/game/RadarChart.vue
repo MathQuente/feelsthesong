@@ -73,7 +73,7 @@ const labels = computed(() =>
         viewBox="15 5 310 270"
         role="img"
         :aria-label="axes.map((a) => `${a.name} ${a.rate}%`).join(', ')"
-        class="w-full"
+        class="w-full overflow-visible"
     >
         <circle
             v-for="share in [0.2, 0.4, 0.6, 0.8, 1]"

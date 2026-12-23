@@ -216,7 +216,7 @@ const limit = computed(() =>
                 >
                     Dias anteriores
                 </Link>
-                <StatsDialog v-if="category === 'geral'" :today="today" />
+                <StatsDialog :category="category" :today="today" />
             </div>
         </div>
     </main>
