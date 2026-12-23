@@ -8,6 +8,7 @@ use Illuminate\Auth\Events\Logout;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -107,4 +108,16 @@ it('logs a sign out that has no user without failing', function () {
     event(new Logout('web', null));
 
     Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context) => $message === 'admin.logout' && $context['user_id'] === null)->once();
+});
+
+it('draws the avatar itself, so the content policy has nothing to block', function () {
+    config(['admin.emails' => ['dona@example.com']]);
+    Filament::setCurrentPanel('admin');
+
+    $url = Filament::getUserAvatarUrl(User::factory()->make(['name' => '<b & c']));
+    $svg = base64_decode(Str::after($url, 'data:image/svg+xml;base64,'));
+
+    expect($url)->toStartWith('data:image/svg+xml;base64,')
+        ->and(simplexml_load_string($svg))->not->toBeFalse()
+        ->and(trim((string) simplexml_load_string($svg)->text))->toBe('BC');
 });
