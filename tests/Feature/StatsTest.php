@@ -36,3 +36,13 @@ it('lists only the released days of the general mode', function () {
 
     expect(array_column($days, 'id'))->toBe([$old->id, $now->id]);
 });
+
+it('lists only the released days of the mode asked for', function (string $category) {
+    $mine = statsDay(1, today()->toDateString(), $category);
+    statsDay(2, today()->addDay()->toDateString(), $category);
+    statsDay(3, today()->subDay()->toDateString(), 'geral');
+
+    $days = $this->getJson("/play/{$category}/estatisticas/dias")->assertOk()->json('days');
+
+    expect(array_column($days, 'id'))->toBe([$mine->id]);
+})->with(['animes', 'games']);

@@ -8,6 +8,7 @@ use App\Http\Controllers\RoomController;
 use App\Http\Controllers\SongMediaController;
 use App\Http\Controllers\SongRequestController;
 use App\Http\Controllers\SongSearchController;
+use App\Http\Controllers\StatsDaysController;
 use App\Models\DailyChallenge;
 use App\Models\Song;
 use Illuminate\Support\Facades\Route;
@@ -23,9 +24,9 @@ Route::get('/', fn () => Inertia::render('Welcome', [
 Route::get('/play/dias', DailyChallengeDaysController::class)->name('days');
 Route::get('/play/animes/dias', DailyChallengeDaysController::class)->defaults('category', 'animes')->name('days.animes');
 Route::get('/play/games/dias', DailyChallengeDaysController::class)->defaults('category', 'games')->name('days.games');
-Route::get('/play/estatisticas/dias', fn () => response()->json([
-    'days' => DailyChallenge::released(DailyChallenge::GENERAL),
-]))->name('stats.days');
+Route::get('/play/estatisticas/dias', StatsDaysController::class)->name('stats.days');
+Route::get('/play/animes/estatisticas/dias', StatsDaysController::class)->defaults('category', 'animes')->name('stats.days.animes');
+Route::get('/play/games/estatisticas/dias', StatsDaysController::class)->defaults('category', 'games')->name('stats.days.games');
 Route::get('/play/infinito', [InfiniteController::class, 'show'])->name('infinite');
 Route::get('/play/animes/infinito', [InfiniteController::class, 'show'])->defaults('category', 'animes')->name('infinite.animes');
 Route::get('/play/games/infinito', [InfiniteController::class, 'show'])->defaults('category', 'games')->name('infinite.games');

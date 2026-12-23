@@ -9,6 +9,7 @@ export const MODES: Record<
         path: string;
         search: string;
         artist: string;
+        genres: string;
     }
 > = {
     geral: {
@@ -17,6 +18,7 @@ export const MODES: Record<
         path: '/play',
         search: 'Música ou artista',
         artist: 'Artista certo',
+        genres: 'Gêneros',
     },
     animes: {
         label: 'Animes',
@@ -24,6 +26,7 @@ export const MODES: Record<
         path: '/play/animes',
         search: 'Busque o anime',
         artist: 'Artista certo',
+        genres: 'Gêneros do anime',
     },
     games: {
         label: 'Games',
@@ -31,5 +34,6 @@ export const MODES: Record<
         path: '/play/games',
         search: 'Busque o jogo',
         artist: 'Compositor certo',
+        genres: 'Gêneros do jogo',
     },
 };
