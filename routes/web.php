@@ -50,6 +50,7 @@ Route::prefix('/salas/{code}')->where(['code' => '[A-Za-z0-9]{6}'])->group(funct
     // High enough for eight players behind one address, low enough to make guessing codes useless.
     Route::get('/estado', [RoomController::class, 'state'])->middleware('throttle:600,1,rooms-state')->name('rooms.state');
     Route::post('/entrar', [RoomController::class, 'join'])->middleware('throttle:30,1,rooms-join')->name('rooms.join');
+    Route::post('/configurar', [RoomController::class, 'settings'])->middleware('throttle:rooms-action')->name('rooms.settings');
     Route::post('/iniciar', [RoomController::class, 'start'])->middleware('throttle:rooms-action')->name('rooms.start');
     // Six guesses a round for eight players behind one address fit in this.
     Route::post('/palpite', [RoomController::class, 'guess'])->middleware('throttle:120,1,rooms-guess')->name('rooms.guess');

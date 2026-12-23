@@ -34,19 +34,10 @@ class RoomEngine
         // Rooms nobody came back to.
         Room::whereDoesntHave('players', fn ($players) => $players->where('last_seen_at', '>=', now()->subDay()))->delete();
 
-        if ($this->poolSize($options['category'], $options['genre']) === 0) {
-            throw ValidationException::withMessages(['category' => 'Ainda não há músicas neste tema.']);
-        }
+        $this->requireSongs($options);
 
         return DB::transaction(function () use ($options, $key, $nickname) {
-            $room = Room::create([
-                'code' => $this->newCode(),
-                'visibility' => $options['visibility'],
-                'category' => $options['category'],
-                'genre' => $options['genre'],
-                'rounds' => $options['rounds'],
-                'round_seconds' => $options['seconds'],
-            ]);
+            $room = Room::create(['code' => $this->newCode()] + $this->columns($options));
             $host = $room->players()->create(['session_key' => $key, 'nickname' => $nickname, 'last_seen_at' => now()]);
             $room->update(['host_player_id' => $host->id]);
 
@@ -157,6 +148,39 @@ class RoomEngine
         $room->players()->update(['joined_round' => 1]);
         $room->update(['status' => Room::PLAYING]);
         $this->openRound($room, 1);
+    }
+
+    /** @param array{visibility: string, category: string, genre: string|null, rounds: int, seconds: int} $options */
+    public function configure(Room $room, ?RoomPlayer $me, array $options): void
+    {
+        $this->requireHost($room, $me);
+        $this->require($room->status === Room::WAITING, 'Só dá para mudar a sala antes da partida.');
+        $this->requireSongs($options);
+
+        $room->update($this->columns($options));
+    }
+
+    /**
+     * @param  array{visibility: string, category: string, genre: string|null, rounds: int, seconds: int}  $options
+     * @return array<string, mixed>
+     */
+    private function columns(array $options): array
+    {
+        return [
+            'visibility' => $options['visibility'],
+            'category' => $options['category'],
+            'genre' => $options['genre'],
+            'rounds' => $options['rounds'],
+            'round_seconds' => $options['seconds'],
+        ];
+    }
+
+    /** @param array{category: string, genre: string|null} $options */
+    private function requireSongs(array $options): void
+    {
+        if ($this->poolSize($options['category'], $options['genre']) === 0) {
+            throw ValidationException::withMessages(['category' => 'Ainda não há músicas neste tema.']);
+        }
     }
 
     /** A null guess is a skip. */

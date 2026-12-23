@@ -2,6 +2,7 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
 import BrandBar from '@/components/BrandBar.vue';
+import ChipButton from '@/components/ChipButton.vue';
 import ErrorNotice from '@/components/ErrorNotice.vue';
 import AttemptTracker from '@/components/game/AttemptTracker.vue';
 import AudioPlayer from '@/components/game/AudioPlayer.vue';
@@ -9,6 +10,7 @@ import Celebration from '@/components/game/Celebration.vue';
 import GuessInput from '@/components/game/GuessInput.vue';
 import GuessList from '@/components/game/GuessList.vue';
 import NicknameLine from '@/components/room/NicknameLine.vue';
+import RoomSettingsFields from '@/components/room/RoomSettingsFields.vue';
 import RoundClock from '@/components/room/RoundClock.vue';
 import Scoreboard from '@/components/room/Scoreboard.vue';
 import { DURATIONS, MAX_ATTEMPTS } from '@/composables/useGameState';
@@ -16,8 +18,13 @@ import { useRoom } from '@/composables/useRoom';
 import { MODES } from '@/lib/modes';
 import { savedNickname, saveNickname } from '@/lib/nickname';
 import { useSkipQueue } from '@/lib/skipQueue';
+import type { RoomSettings } from '@/types/game';
 
-const props = defineProps<{ code: string; found: boolean }>();
+const props = defineProps<{
+    code: string;
+    found: boolean;
+    genres: { key: string; label: string }[];
+}>();
 
 const {
     state,
@@ -44,6 +51,42 @@ async function join(name: string) {
         saveNickname(name);
     }
 }
+
+/** A copy taken on opening, so the refreshes of the room do not undo a choice. */
+const draft = ref<RoomSettings | null>(null);
+
+function editSettings() {
+    const room = state.value!;
+
+    refused.value = '';
+    draft.value = {
+        visibility: room.visibility,
+        category: room.category,
+        genre: room.genre?.key ?? '',
+        rounds: room.wanted_rounds,
+        seconds: room.seconds,
+    };
+}
+
+function closeSettings() {
+    draft.value = null;
+    refused.value = '';
+}
+
+async function saveSettings() {
+    if (await send('configurar', draft.value!)) {
+        draft.value = null;
+    }
+}
+
+watch(
+    () => state.value?.status === 'waiting' && !!state.value.me?.host,
+    (editable) => {
+        if (!editable && draft.value) {
+            closeSettings();
+        }
+    },
+);
 
 async function leave() {
     if (await send('sair')) {
@@ -250,7 +293,7 @@ const summary = computed(() => {
                 <p v-if="notice" role="status" class="text-sm font-semibold">
                     {{ notice }}
                 </p>
-                <ErrorNotice v-if="refused">
+                <ErrorNotice v-if="refused && !draft">
                     {{ refused }}
                 </ErrorNotice>
 
@@ -295,7 +338,43 @@ const summary = computed(() => {
                     <h1 class="text-2xl font-semibold break-words">
                         {{ state.name }}
                     </h1>
-                    <p class="text-sm text-muted">{{ summary }}</p>
+                    <form
+                        v-if="draft"
+                        class="space-y-5 border-y border-line py-4"
+                        aria-label="Configurações da sala"
+                        @submit.prevent="saveSettings"
+                    >
+                        <RoomSettingsFields v-model="draft" :genres="genres" />
+                        <ErrorNotice v-if="refused">
+                            {{ refused }}
+                        </ErrorNotice>
+                        <div class="flex gap-2">
+                            <button
+                                type="submit"
+                                :disabled="busy"
+                                class="btn-primary flex-1"
+                            >
+                                {{ busy ? 'Salvando…' : 'Salvar' }}
+                            </button>
+                            <button
+                                type="button"
+                                class="btn-quiet"
+                                @click="closeSettings"
+                            >
+                                Cancelar
+                            </button>
+                        </div>
+                    </form>
+                    <p v-else class="flex flex-wrap items-center gap-x-2">
+                        <span class="text-sm text-muted">{{ summary }}</span>
+                        <ChipButton
+                            v-if="state.me.host"
+                            aria-label="Alterar as configurações da sala"
+                            @click="editSettings"
+                        >
+                            Alterar
+                        </ChipButton>
+                    </p>
                     <NicknameLine
                         :nickname="state.me.nickname"
                         @change="join"
@@ -335,7 +414,7 @@ const summary = computed(() => {
                         {{ state.rounds === 1 ? 'rodada' : 'rodadas' }}.
                     </p>
 
-                    <template v-if="state.me.host">
+                    <template v-if="state.me.host && !draft">
                         <button
                             type="button"
                             :disabled="
@@ -355,7 +434,7 @@ const summary = computed(() => {
                         </p>
                     </template>
                     <p
-                        v-else
+                        v-else-if="!state.me.host"
                         role="status"
                         class="text-center text-sm text-muted"
                     >

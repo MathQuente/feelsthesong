@@ -63,22 +63,9 @@ class RoomController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'nickname' => self::NICKNAME,
-            'visibility' => ['required', Rule::in(['public', 'private'])],
-            'category' => ['required', Rule::in(DailyChallenge::CATEGORIES)],
-            'genre' => ['nullable', Rule::in(array_keys(GenreGroups::ALL))],
-            'rounds' => ['required', 'integer', Rule::in([5, 10, 15])],
-            'seconds' => ['required', 'integer', Rule::in([45, 60, 90])],
-        ]);
-
-        $room = $this->engine->create([
-            'visibility' => $data['visibility'],
-            'category' => $data['category'],
-            'genre' => $data['category'] === DailyChallenge::GENERAL ? ($data['genre'] ?? null) : null,
-            'rounds' => (int) $data['rounds'],
-            'seconds' => (int) $data['seconds'],
-        ], $this->key($request), $data['nickname']);
+        // Checked together, so every mistake of the form shows at once.
+        $data = $request->validate(['nickname' => self::NICKNAME] + $this->optionRules());
+        $room = $this->engine->create($this->options($data), $this->key($request), $data['nickname']);
 
         return response()->json(['code' => $room->code], 201);
     }
@@ -90,6 +77,7 @@ class RoomController extends Controller
         return inertia('Rooms/Show', [
             'code' => Str::upper($code),
             'found' => $room !== null,
+            'genres' => GenreGroups::options($room?->genre),
         ])->withViewData('meta', PageMeta::room($room));
     }
 
@@ -104,6 +92,13 @@ class RoomController extends Controller
         $key = $this->key($request);
 
         return $this->respond($request, $code, fn (Room $room, ?RoomPlayer $me) => $this->engine->join($room, $me, $key, $nickname));
+    }
+
+    public function settings(Request $request, string $code): JsonResponse
+    {
+        $options = $this->options($request->validate($this->optionRules()));
+
+        return $this->respond($request, $code, fn (Room $room, ?RoomPlayer $me) => $this->engine->configure($room, $me, $options));
     }
 
     public function start(Request $request, string $code): JsonResponse
@@ -136,6 +131,33 @@ class RoomController extends Controller
     public function rematch(Request $request, string $code): JsonResponse
     {
         return $this->respond($request, $code, $this->engine->rematch(...));
+    }
+
+    /** @return array<string, list<mixed>> */
+    private function optionRules(): array
+    {
+        return [
+            'visibility' => ['required', Rule::in(['public', 'private'])],
+            'category' => ['required', Rule::in(DailyChallenge::CATEGORIES)],
+            'genre' => ['nullable', Rule::in(array_keys(GenreGroups::ALL))],
+            'rounds' => ['required', 'integer', Rule::in([5, 10, 15])],
+            'seconds' => ['required', 'integer', Rule::in([45, 60, 90])],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data  Already checked against `optionRules`.
+     * @return array{visibility: string, category: string, genre: string|null, rounds: int, seconds: int}
+     */
+    private function options(array $data): array
+    {
+        return [
+            'visibility' => $data['visibility'],
+            'category' => $data['category'],
+            'genre' => $data['category'] === DailyChallenge::GENERAL ? ($data['genre'] ?? null) : null,
+            'rounds' => (int) $data['rounds'],
+            'seconds' => (int) $data['seconds'],
+        ];
     }
 
     private function respond(Request $request, string $code, ?Closure $action = null): JsonResponse
