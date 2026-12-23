@@ -1,4 +1,4 @@
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type {
     GameStatus,
     Guess,
@@ -129,8 +129,16 @@ export function useGameState(round: () => RoundSource | null) {
 
     let latest = 0;
     let pending: Guess[] = [];
+    /** The guesses of the last answer, where a failed skip goes back to. */
+    const confirmed = ref<Guess[]>([]);
 
-    async function send(next: Guess[]) {
+    function show(next: Guess[]) {
+        guesses.value = next;
+        attempts.value = next.length;
+    }
+
+    /** An early send shows the guesses, all of them skips, before the server answers. */
+    async function send(next: Guess[], early = false) {
         const current = ++latest;
         const source = round();
 
@@ -139,8 +147,12 @@ export function useGameState(round: () => RoundSource | null) {
         }
 
         pending = next;
-        busy.value = true;
+        busy.value = !early;
         failed.value = false;
+
+        if (early) {
+            show(next);
+        }
 
         try {
             const response = await fetch(stateUrlFor(source.stateUrl, next), {
@@ -169,6 +181,7 @@ export function useGameState(round: () => RoundSource | null) {
             const live = !restoring.value;
 
             restoring.value = false;
+            confirmed.value = next;
             guesses.value = next;
             status.value = state.status;
             attempts.value = state.attempts;
@@ -180,6 +193,7 @@ export function useGameState(round: () => RoundSource | null) {
         } catch {
             if (current === latest) {
                 failed.value = true;
+                show(confirmed.value);
             }
         } finally {
             if (current === latest) {
@@ -188,16 +202,37 @@ export function useGameState(round: () => RoundSource | null) {
         }
     }
 
-    function play(guess: Guess) {
-        if (status.value === 'playing' && !busy.value) {
-            void send([...guesses.value, guess]);
+    const open = () =>
+        status.value === 'playing' && !busy.value && !restoring.value;
+
+    function submit(guess: string) {
+        if (open() && guess.trim() !== '') {
+            void send([...guesses.value, guess.trim()]);
         }
+    }
+
+    /** Giving up is never queued: a burst of clicks must not end the round. */
+    const giveUpLocked = computed(
+        () =>
+            guesses.value.length + 1 >= MAX_ATTEMPTS &&
+            guesses.value.length > confirmed.value.length,
+    );
+
+    function skip() {
+        if (!open() || giveUpLocked.value) {
+            return;
+        }
+
+        const next = [...guesses.value, null];
+
+        void send(next, next.length < MAX_ATTEMPTS);
     }
 
     watch(
         () => round()?.stateUrl,
         () => {
             latest++;
+            confirmed.value = [];
             attempts.value = 0;
             guesses.value = [];
             status.value = 'playing';
@@ -228,8 +263,9 @@ export function useGameState(round: () => RoundSource | null) {
         busy,
         restoring,
         failed,
-        submit: (guess: string) => guess.trim() !== '' && play(guess.trim()),
-        skip: () => play(null),
+        submit,
+        skip,
+        giveUpLocked,
         retry: () => send(pending),
     };
 }
