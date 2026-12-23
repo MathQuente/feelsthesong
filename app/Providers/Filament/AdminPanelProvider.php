@@ -58,10 +58,10 @@ class AdminPanelProvider extends PanelProvider
             ], isRequired: true)
             ->renderHook(PanelsRenderHook::BODY_END, fn (): string => view('filament.audio-time')->render())
             ->brandName('FeelsTheSong')
-            ->brandLogo(asset('brand/logo.svg'))
-            ->darkModeBrandLogo(asset('brand/logo-dark.svg'))
+            ->brandLogo(fn (): string => asset('brand/logo.svg'))
+            ->darkModeBrandLogo(fn (): string => asset('brand/logo-dark.svg'))
             ->brandLogoHeight('1.75rem')
-            ->favicon(asset('favicon.svg'))
+            ->favicon(fn (): string => asset('favicon.svg'))
             ->defaultAvatarProvider(LocalAvatarProvider::class)
             ->navigationGroups(['Animes', 'Games', 'Geral'])
             ->colors([
