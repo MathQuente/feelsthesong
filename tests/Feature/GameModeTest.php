@@ -49,7 +49,7 @@ it('wins with any track of the game and marks franchise and composer', function 
 it('gives the five game hints', function () {
     $hints = gameSong(1, 'Skyrim')->hints();
 
-    expect(array_column($hints, 'label'))->toBe(['Ano', 'Gênero', 'Plataformas', 'Desenvolvedora', 'Compositor']);
+    expect(array_column($hints, 'label'))->toBe(['Data de lançamento', 'Gênero', 'Plataformas', 'Compositor', 'Desenvolvedora']);
 });
 
 it('has its own page, days and search', function () {

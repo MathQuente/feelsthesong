@@ -62,7 +62,7 @@ it('gives the five anime hints and reveals the anime only at the end', function 
     $challenge = round_(animeSong(1, 'Naruto Shippuden', 'Sign', ['details' => ['opening' => 'Abertura 6']]), today()->toDateString());
 
     guessing($challenge, array_fill(0, 5, ''))
-        ->assertJsonPath('hints.*.label', ['Ano do anime', 'Gênero', 'Status', 'Episódios', 'Artista'])
+        ->assertJsonPath('hints.*.label', ['Data de lançamento', 'Gênero', 'Episódios', 'Status', 'Personagem principal'])
         ->assertJsonPath('song', null);
     guessing($challenge, array_fill(0, 6, ''))->assertJsonPath('song.work', 'Naruto Shippuden')->assertJsonPath('song.opening', 'Abertura 6');
 });

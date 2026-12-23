@@ -179,12 +179,13 @@ it('fills a new anime from AniList and leaves what was typed alone', function ()
         'id' => 1, 'format' => 'TV', 'status' => 'FINISHED', 'episodes' => 13, 'genres' => ['Action', 'Comedy'],
         'startDate' => ['year' => 2015], 'nextAiringEpisode' => null,
         'title' => ['romaji' => 'Overlord', 'english' => 'Overlord', 'native' => 'オーバーロード'], 'relations' => ['edges' => []],
+        'characters' => ['nodes' => [['name' => ['full' => 'Momonga']]]],
     ]]])]);
     $this->actingAs(admin());
 
     Livewire::test(CreateAnimeSong::class)
         ->fillForm(['work_genre' => 'Meu gênero', 'work' => 'Overlord'])
-        ->assertFormSet(['work_year' => 2015, 'work_genre' => 'Meu gênero', 'details.status' => 'Finalizado', 'details.episodes' => '13', 'work_aliases' => ['オーバーロード']]);
+        ->assertFormSet(['work_year' => 2015, 'work_genre' => 'Meu gênero', 'details.status' => 'Finalizado', 'details.episodes' => '13', 'details.character' => 'Momonga', 'work_aliases' => ['オーバーロード']]);
 });
 
 it('never deletes a song that has a day', function () {

@@ -252,7 +252,7 @@ it('writes the opening text back exactly as it was read', function () {
 
 it('keeps the details when an anime song is saved untouched, and writes the new tag', function () {
     // A key the form has no field for must survive too.
-    $song = anime(['details' => ['status' => 'Finalizado', 'episodes' => '12', 'opening' => 'Abertura 2 · Parte 2', 'studio' => 'Estúdio']]);
+    $song = anime(['details' => ['status' => 'Finalizado', 'episodes' => '12', 'opening' => 'Abertura 2 · Parte 2', 'studio' => 'Estúdio', 'character' => 'Herói']]);
     $before = $song->details;
 
     Livewire::test(EditAnimeSong::class, ['record' => $song->id])
@@ -432,7 +432,7 @@ it('takes an anime song without title and artist, named after the anime', functi
     expect($song->title)->toBe('Meu Anime')
         ->and($song->artist)->toBe('')
         ->and($song->isPlayable())->toBeTrue()
-        ->and(collect($song->hints())->last())->toBe(['label' => 'Artista', 'value' => 'Não informado']);
+        ->and(collect($song->hints())->last())->toBe(['label' => 'Personagem principal', 'value' => 'Não informado']);
 
     Livewire::test(EditAnimeSong::class, ['record' => $song->id])
         ->fillForm(['title' => null, 'work' => 'Outro Nome'])

@@ -180,6 +180,7 @@ class SongForm
                 ->schema([
                     TextInput::make('details.status')->label('Status')->placeholder('Finalizado'),
                     TextInput::make('details.episodes')->label('Episódios')->placeholder('24'),
+                    TextInput::make('details.character')->label('Personagem principal')->maxLength(200),
                     Select::make('opening_type')->label('Tipo')->options(OpeningTag::TYPES),
                     TextInput::make('opening_number')->label('Número')->numeric()->integer()->minValue(1)->placeholder('1'),
                     TextInput::make('opening_note')->label('Temporada ou complemento')->maxLength(200)->columnSpanFull(),
@@ -256,7 +257,7 @@ class SongForm
         $anime = AniListLookup::find($name);
 
         if ($anime === null) {
-            Notification::make()->warning()->title('Não achei esse anime no AniList.')->body('Preencha ano, gêneros, status e episódios à mão.')->send();
+            Notification::make()->warning()->title('Não achei esse anime no AniList.')->body('Preencha ano, gêneros, status, episódios e personagem à mão.')->send();
 
             return;
         }
@@ -266,6 +267,7 @@ class SongForm
             'work_genre' => $anime['genres'],
             'details.status' => $anime['status'],
             'details.episodes' => $anime['episodes'],
+            'details.character' => $anime['character'],
             'work_aliases' => array_values(array_diff($anime['aliases'], [$name])),
         ];
 
@@ -282,7 +284,7 @@ class SongForm
         $sibling = Song::where('category', $category)->where('work', $work)->first();
 
         if ($sibling === null) {
-            // A new anime: AniList knows its year, genres, status and episodes.
+            // A new anime: AniList knows its year, genres, status, episodes and lead.
             if ($category === DailyChallenge::ANIMES && mb_strlen(trim($work)) >= 2) {
                 self::fillFromAniList(trim($work), $get, $set);
             }
