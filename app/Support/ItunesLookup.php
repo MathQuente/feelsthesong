@@ -152,7 +152,7 @@ class ItunesLookup
     {
         return [
             'itunes_id' => $track['trackId'],
-            'title' => $track['trackName'] ?? '',
+            'title' => Song::withoutRemaster($track['trackName'] ?? ''),
             'artist' => $track['artistName'] ?? '',
             'album' => $track['collectionName'] ?? '',
             'genre' => $track['primaryGenreName'] ?? 'Soundtrack',
