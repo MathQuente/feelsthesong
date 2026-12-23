@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import BrandBar from '@/components/BrandBar.vue';
 import ModeSwitch from '@/components/game/ModeSwitch.vue';
 import PlaySwitch from '@/components/game/PlaySwitch.vue';
@@ -11,6 +11,7 @@ import {
     savedResult,
 } from '@/composables/useGameState';
 import { dayPath } from '@/lib/modes';
+import { monthsOfYear, yearsOf } from '@/lib/months';
 import { computeStats, STREAK_RULE } from '@/lib/stats';
 import type { Category, Day } from '@/types/game';
 
@@ -96,6 +97,31 @@ watch(
     { immediate: true },
 );
 
+// The grid of years and months, opened from the name of the month.
+const picking = ref(false);
+const year = ref(0);
+const title = ref<HTMLButtonElement>();
+const years = computed(() => yearsOf(months.value));
+const grid = computed(() => monthsOfYear(months.value, year.value));
+
+// The mode switch reuses this page: an open grid would keep the other mode's year.
+watch(
+    () => props.category,
+    () => (picking.value = false),
+);
+
+function togglePicker() {
+    year.value = Number(months.value[index.value].slice(0, 4));
+    picking.value = !picking.value;
+}
+
+/** What was tapped goes away with the grid, so the focus returns to the name. */
+function closePicker(to = index.value) {
+    index.value = to;
+    picking.value = false;
+    void nextTick(() => title.value?.focus({ preventScroll: true }));
+}
+
 const month = computed(() => {
     const key = months.value[index.value];
 
@@ -158,11 +184,16 @@ const month = computed(() => {
                 {{ STREAK_RULE }}
             </p>
 
-            <template v-if="month">
-                <div class="flex items-center justify-between">
+            <div
+                v-if="month"
+                class="space-y-6"
+                @keydown.esc="picking && closePicker()"
+            >
+                <div class="flex items-center justify-between gap-2">
                     <button
                         type="button"
-                        class="btn-icon"
+                        class="btn-icon shrink-0"
+                        :class="picking && 'invisible'"
                         :disabled="index === 0"
                         aria-label="Mês anterior"
                         @click="index--"
@@ -180,12 +211,39 @@ const month = computed(() => {
                             <path d="m15 18-6-6 6-6" />
                         </svg>
                     </button>
-                    <h2 class="text-lg font-semibold" aria-live="polite">
-                        {{ month.title }}
+                    <h2
+                        class="text-base font-semibold whitespace-nowrap sm:text-lg"
+                        aria-live="polite"
+                    >
+                        <button
+                            v-if="months.length > 1"
+                            ref="title"
+                            type="button"
+                            class="press flex min-h-11 cursor-pointer items-center gap-1 rounded-md px-1 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                            :aria-expanded="picking"
+                            @click="togglePicker"
+                        >
+                            {{ month.title }}
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                                class="size-4.5"
+                                :class="picking && 'rotate-180'"
+                            >
+                                <path d="m6 9 6 6 6-6" />
+                            </svg>
+                        </button>
+                        <template v-else>{{ month.title }}</template>
                     </h2>
                     <button
                         type="button"
-                        class="btn-icon"
+                        class="btn-icon shrink-0"
+                        :class="picking && 'invisible'"
                         :disabled="index === months.length - 1"
                         aria-label="Próximo mês"
                         @click="index++"
@@ -205,84 +263,159 @@ const month = computed(() => {
                     </button>
                 </div>
 
-                <div class="grid grid-cols-7 gap-1.5">
-                    <p
-                        v-for="name in [
-                            'seg',
-                            'ter',
-                            'qua',
-                            'qui',
-                            'sex',
-                            'sáb',
-                            'dom',
-                        ]"
-                        :key="name"
-                        class="text-center text-xs text-muted"
+                <!-- Both share one cell, so opening the grid does not shorten the
+                     page and move the name of the month. -->
+                <div class="grid grid-cols-1">
+                    <div
+                        v-if="picking"
+                        class="space-y-3 self-start [grid-area:1/1]"
                     >
-                        {{ name }}
-                    </p>
-                    <span
-                        v-for="blank in month.blanks"
-                        :key="`blank-${blank}`"
-                    />
-                    <template v-for="cell in month.cells" :key="cell.date">
-                        <Link
-                            v-if="cell.day"
-                            :href="dayPath(category, cell.day.number)"
-                            class="flex min-h-12 min-w-0 flex-col rounded-lg px-0.5 py-1 sm:aspect-square sm:p-1.5"
-                            :class="[
-                                cell.day.result
-                                    ? results[cell.day.result].tone
-                                    : 'bg-surface',
-                                cell.day.id === selected?.id &&
-                                    'outline-2 outline-offset-2 outline-ink',
-                            ]"
-                            :aria-label="`Dia ${cell.date}, desafio ${cell.day.number}${cell.day.result ? `, ${results[cell.day.result].name}` : ''}`"
+                        <div
+                            role="group"
+                            aria-label="Ano"
+                            class="mx-auto flex w-fit flex-wrap justify-center gap-1 rounded-3xl bg-surface p-1"
                         >
-                            <span class="flex items-center justify-between">
-                                <span class="text-[11px] opacity-70">{{
-                                    cell.date
-                                }}</span>
-                                <ResultIcon
-                                    v-if="cell.day.result"
-                                    :kind="results[cell.day.result].mark"
-                                    class="size-2.5"
-                                    :class="results[cell.day.result].markTone"
-                                />
-                            </span>
-                            <strong
-                                class="m-auto text-xs tracking-tight tabular-nums sm:text-lg sm:tracking-normal"
-                                >{{ cell.day.number }}</strong
+                            <button
+                                v-for="option in years"
+                                :key="option"
+                                type="button"
+                                class="press min-h-11 min-w-15 cursor-pointer rounded-full text-sm focus-visible:outline-2 focus-visible:outline-brand"
+                                :class="
+                                    option === year
+                                        ? 'bg-primary font-semibold text-on-primary'
+                                        : 'text-muted'
+                                "
+                                :aria-pressed="option === year"
+                                @click="year = option"
                             >
-                        </Link>
-                        <span
-                            v-else
-                            class="min-h-12 min-w-0 px-0.5 py-1 text-[11px] text-muted opacity-30 sm:aspect-square sm:p-1.5"
-                        >
-                            {{ cell.date }}
-                        </span>
-                    </template>
-                </div>
+                                {{ option }}
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button
+                                v-for="option in grid"
+                                :key="option.name"
+                                type="button"
+                                class="press min-h-11 cursor-pointer rounded-lg bg-surface text-sm not-disabled:hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default disabled:bg-transparent disabled:opacity-40"
+                                :class="
+                                    option.index === index &&
+                                    'font-bold ring-2 ring-ink ring-inset'
+                                "
+                                :disabled="option.index < 0"
+                                :aria-current="option.index === index"
+                                @click="closePicker(option.index)"
+                            >
+                                {{ option.name }}
+                            </button>
+                        </div>
+                        <div class="text-center">
+                            <button
+                                type="button"
+                                class="btn-secondary"
+                                @click="closePicker(months.length - 1)"
+                            >
+                                Hoje
+                            </button>
+                        </div>
+                    </div>
 
-                <ul
-                    aria-label="Legenda"
-                    class="flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-xs text-muted"
-                >
-                    <li
-                        v-for="(item, result) in results"
-                        :key="result"
-                        class="flex items-center gap-1.5"
+                    <div
+                        class="space-y-6 [grid-area:1/1]"
+                        :class="picking && 'invisible'"
                     >
-                        <span
-                            class="flex size-4.5 items-center justify-center rounded"
-                            :class="[item.tone, item.markTone]"
+                        <div class="grid grid-cols-7 gap-1.5">
+                            <p
+                                v-for="name in [
+                                    'seg',
+                                    'ter',
+                                    'qua',
+                                    'qui',
+                                    'sex',
+                                    'sáb',
+                                    'dom',
+                                ]"
+                                :key="name"
+                                class="text-center text-xs text-muted"
+                            >
+                                {{ name }}
+                            </p>
+                            <span
+                                v-for="blank in month.blanks"
+                                :key="`blank-${blank}`"
+                            />
+                            <template
+                                v-for="cell in month.cells"
+                                :key="cell.date"
+                            >
+                                <Link
+                                    v-if="cell.day"
+                                    :href="dayPath(category, cell.day.number)"
+                                    class="flex min-h-12 min-w-0 flex-col rounded-lg px-0.5 py-1 sm:aspect-square sm:p-1.5"
+                                    :class="[
+                                        cell.day.result
+                                            ? results[cell.day.result].tone
+                                            : 'bg-surface',
+                                        cell.day.id === selected?.id &&
+                                            'outline-2 outline-offset-2 outline-ink',
+                                    ]"
+                                    :aria-label="`Dia ${cell.date}, desafio ${cell.day.number}${cell.day.result ? `, ${results[cell.day.result].name}` : ''}`"
+                                >
+                                    <span
+                                        class="flex items-center justify-between"
+                                    >
+                                        <span class="text-[11px] opacity-70">{{
+                                            cell.date
+                                        }}</span>
+                                        <ResultIcon
+                                            v-if="cell.day.result"
+                                            :kind="
+                                                results[cell.day.result].mark
+                                            "
+                                            class="size-2.5"
+                                            :class="
+                                                results[cell.day.result]
+                                                    .markTone
+                                            "
+                                        />
+                                    </span>
+                                    <strong
+                                        class="m-auto text-xs tracking-tight tabular-nums sm:text-lg sm:tracking-normal"
+                                        >{{ cell.day.number }}</strong
+                                    >
+                                </Link>
+                                <span
+                                    v-else
+                                    class="min-h-12 min-w-0 px-0.5 py-1 text-[11px] text-muted opacity-30 sm:aspect-square sm:p-1.5"
+                                >
+                                    {{ cell.date }}
+                                </span>
+                            </template>
+                        </div>
+
+                        <ul
+                            aria-label="Legenda"
+                            class="flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-xs text-muted"
                         >
-                            <ResultIcon :kind="item.mark" class="size-2.5" />
-                        </span>
-                        {{ item.name }}
-                    </li>
-                </ul>
-            </template>
+                            <li
+                                v-for="(item, result) in results"
+                                :key="result"
+                                class="flex items-center gap-1.5"
+                            >
+                                <span
+                                    class="flex size-4.5 items-center justify-center rounded"
+                                    :class="[item.tone, item.markTone]"
+                                >
+                                    <ResultIcon
+                                        :kind="item.mark"
+                                        class="size-2.5"
+                                    />
+                                </span>
+                                {{ item.name }}
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
             <p v-else class="text-center text-muted">
                 Nenhum desafio liberado ainda.
             </p>
