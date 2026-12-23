@@ -305,7 +305,14 @@ class Song extends Model
             preg_split('/\s*(?:&|,|\bfeat\.|\bft\.)\s*/iu', $artists) ?: [],
         ));
 
-        $performers = fn (string $title, string $artist) => $names(self::withGuests($title, $artist));
+        // Only the guests of the title are also split on "e" and "x": in the artist field
+        // they join duos, such as "Henrique e Juliano".
+        $performers = fn (string $title, string $artist) => $names(implode(' & ', [
+            $artist,
+            // Whole as well as split: a guest may be the duo itself.
+            ...self::guests($title),
+            ...preg_replace('/\s[ex]\s/iu', ' & ', self::guests($title)),
+        ]));
 
         return array_intersect(
             $performers(Str::beforeLast($guess, ' — '), Str::afterLast($guess, ' — ')),
