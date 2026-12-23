@@ -17,6 +17,7 @@ class GameSongResource extends SongResource
         return [
             'index' => ListGameSongs::route('/'),
             'create' => CreateGameSong::route('/create'),
+            'import' => ImportGameSongs::route('/importar'),
             'edit' => EditGameSong::route('/{record}/edit'),
         ];
     }

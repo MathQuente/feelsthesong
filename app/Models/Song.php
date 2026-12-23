@@ -301,9 +301,16 @@ class Song extends Model
         $words = $acousticAllowed ? self::ALTERNATE_TAGS : self::ALTERNATE_TAGS.'|'.self::ACOUSTIC_TAGS;
         $tags = '(?:[(\[][^)\]]*|\s[-–]\s+[^()\[\]]*)\b(?:'.$words.')\b';
 
-        return (bool) preg_match('/\b(instrumental|karaoke|playback|remix(?:ed)?|rmx|sped[\s-]?up|slowed)\b/iu', $title)
+        $noVoice = 'instrumental|backing[\s-]?tracks?|off[\s-]?vocal';
+
+        // Japanese has no spaces to bound a word.
+        if (preg_match('/カラオケ|インスト|オフ・?ボーカル/u', $title.' '.$album)) {
+            return true;
+        }
+
+        return (bool) preg_match('/\b(inst(?=\.|\s*[)\]])|'.$noVoice.'|karaoke|playback|remix(?:ed)?|rmx|sped[\s-]?up|slowed)\b/iu', $title)
             || (bool) preg_match("/{$tags}/iu", $title)
-            || (bool) preg_match('/\b(playback|ao vivo|en vivo)\b|\(live\b|\s[-–]\s+live\b|\blive\s+(at|in|from|on)\b|\blive\)/iu', $album);
+            || (bool) preg_match('/\b('.$noVoice.'|playback|ao vivo|en vivo)\b|\(live\b|\s[-–]\s+live\b|\blive\s+(at|in|from|on)\b|\blive\)/iu', $album);
     }
 
     /** Seconds of the preview to skip: gospel songs tend to open with a long intro. */

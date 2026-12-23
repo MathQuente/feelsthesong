@@ -88,6 +88,8 @@ O `test:js` importa TypeScript direto no Node e pede a versão 22.18 ou mais nov
 
 ## Painel `/admin`
 
+Em cada modo, **Importar em lote** aceita até 100 linhas `Artista - Música`. O painel procura cada uma no iTunes, começa pela versão mais tocada no Deezer e mostra uma lista para conferir: nada é gravado antes de clicar em **Adicionar**. Instrumental, playback, karaokê, remix e ao vivo não são oferecidos. A busca leva alguns segundos por linha e precisa da aba aberta; o lote fica guardado por 6 horas.
+
 O acesso exige o e-mail em `ADMIN_EMAILS` **e** um segundo fator (app autenticador). No primeiro login o painel pede para configurar o app e mostra os códigos de recuperação; a página de perfil troca o autenticador e gera novos códigos. Mudar o e-mail do perfil tira o acesso, porque `ADMIN_EMAILS` usa o e-mail.
 
 No deploy as migrations rodam na inicialização do container, inclusive a que cria as colunas do segundo fator.

@@ -72,11 +72,8 @@ class VersionPicker
      */
     public static function track(Song $song, array $results, array $target): ?array
     {
-        return collect($results)
-            ->filter(fn (array $track) => isset($track['previewUrl'], $track['trackId'], $track['releaseDate'])
-                && self::isSameSong($song, (string) ($track['trackName'] ?? ''), (string) ($track['artistName'] ?? ''))
-                && ! self::isOtherTake((string) ($track['trackName'] ?? ''), (string) ($track['collectionName'] ?? ''))
-                && self::isSameRecording($target, self::fromItunes($track)))
+        return collect(self::sameSong($song, $results))
+            ->filter(fn (array $track) => self::isSameRecording($target, self::fromItunes($track)))
             ->sortByDesc(fn (array $track) => [
                 self::isRemaster($track),
                 ! self::namesArtist($song, (string) ($track['collectionName'] ?? '')),
@@ -85,6 +82,47 @@ class VersionPicker
                 $track['trackId'] === $song->itunes_id,
             ])
             ->first();
+    }
+
+    /**
+     * Every iTunes take of the song, the likeliest first: an original album before a
+     * compilation, then one that does not name the artist, then the older.
+     *
+     * @param  array<int, array<string, mixed>>  $results
+     * @return list<array<string, mixed>>
+     */
+    public static function versions(Song $song, array $results): array
+    {
+        return array_values(collect(self::sameSong($song, $results))
+            ->sortBy(fn (array $track) => [
+                self::isCompilation((string) ($track['collectionName'] ?? '')),
+                self::namesArtist($song, (string) ($track['collectionName'] ?? '')),
+                ! self::isRemaster($track),
+                (string) $track['releaseDate'],
+            ])
+            ->all());
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $results
+     * @return array<int, array<string, mixed>>
+     */
+    private static function sameSong(Song $song, array $results): array
+    {
+        return array_filter($results, fn (array $track) => isset($track['previewUrl'], $track['trackId'], $track['releaseDate'])
+            && self::isSameSong($song, (string) ($track['trackName'] ?? ''), (string) ($track['artistName'] ?? ''))
+            && ! self::isOtherTake((string) ($track['trackName'] ?? ''), (string) ($track['collectionName'] ?? '')));
+    }
+
+    public static function isCompilation(string $album): bool
+    {
+        return (bool) preg_match('/'.self::COMPILATION.'/iu', $album);
+    }
+
+    /** Acoustic takes made for television are often recorded with an audience. */
+    public static function mayHaveCrowd(string $text): bool
+    {
+        return (bool) preg_match('/\b(mtv|unplugged)\b/iu', $text);
     }
 
     /**
@@ -111,11 +149,11 @@ class VersionPicker
             $doubts[] = 'a nova é mais recente';
         }
 
-        if (preg_match('/'.self::COMPILATION.'/iu', $album)) {
+        if (self::isCompilation($album)) {
             $doubts[] = 'a nova é de coletânea ou trilha';
         }
 
-        if (preg_match('/\b(mtv|unplugged)\b/iu', $song->title.' '.$album)) {
+        if (self::mayHaveCrowd($song->title.' '.$album)) {
             $doubts[] = 'acústico que pode ter plateia';
         }
 

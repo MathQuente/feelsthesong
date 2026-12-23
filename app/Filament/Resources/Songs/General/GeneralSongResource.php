@@ -17,6 +17,7 @@ class GeneralSongResource extends SongResource
         return [
             'index' => ListGeneralSongs::route('/'),
             'create' => CreateGeneralSong::route('/create'),
+            'import' => ImportGeneralSongs::route('/importar'),
             'edit' => EditGeneralSong::route('/{record}/edit'),
         ];
     }

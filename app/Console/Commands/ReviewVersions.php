@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\DailyChallenge;
 use App\Models\Song;
+use App\Support\Deezer;
 use App\Support\ItunesLookup;
 use App\Support\VersionPicker;
 use Illuminate\Console\Attributes\Description;
@@ -11,7 +12,6 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Throwable;
 
@@ -134,19 +134,16 @@ class ReviewVersions extends Command
         for ($try = 1; ; $try++) {
             // Deezer allows about 50 requests every 5 seconds.
             Sleep::for(120)->milliseconds();
-            $response = Http::timeout(15)->get('https://api.deezer.com/search', ['q' => $query, 'limit' => 50])->throw();
-            // Over the quota it answers 200 with an error inside.
-            $error = $response->json('error');
 
-            if (! $error) {
-                return (array) $response->json('data', []);
+            try {
+                return Deezer::search($query);
+            } catch (\RuntimeException $problem) {
+                if ($try >= self::QUOTA) {
+                    throw $problem;
+                }
+
+                Sleep::for(5)->seconds();
             }
-
-            if ($try >= self::QUOTA) {
-                throw new \RuntimeException('Deezer: '.($error['message'] ?? 'error'));
-            }
-
-            Sleep::for(5)->seconds();
         }
     }
 
@@ -156,12 +153,7 @@ class ReviewVersions extends Command
         // iTunes limits about 20 requests a minute.
         Sleep::for(3)->seconds();
 
-        return (array) Http::timeout(15)->retry(3, 30000)->get('https://itunes.apple.com/search', [
-            'term' => $song->artist.' '.VersionPicker::baseTitle($song->title),
-            'entity' => 'song',
-            'limit' => 50,
-            'country' => $country,
-        ])->throw()->json('results', []);
+        return retry(3, fn () => ItunesLookup::results($song->artist.' '.VersionPicker::baseTitle($song->title), $country), 30000);
     }
 
     /**
