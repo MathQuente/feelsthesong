@@ -31,7 +31,11 @@ class AdminPanelProvider extends PanelProvider
     public function boot(): void
     {
         // Every table of the panel: a first and last page button, and a box to jump to any page.
-        Table::configureUsing(fn (Table $table) => $table->extremePaginationLinks());
+        Table::configureUsing(fn (Table $table) => $table->extremePaginationLinks()
+            // What was typed and chosen stays when you leave a list and return. The page: RemembersTablePage.
+            ->persistSearchInSession()
+            ->persistFiltersInSession()
+            ->persistSortInSession());
 
         FilamentView::registerRenderHook(
             TablesRenderHook::CONTENT_AFTER,
