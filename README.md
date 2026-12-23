@@ -37,7 +37,7 @@ Cada processo do Reverb aceita até 500 conexões simultâneas (uma por aba numa
 
 ## Deploy (Render + Neon)
 
-O `Dockerfile` sobe nginx, PHP e Reverb num container só, e o `render.yaml` descreve o serviço no plano gratuito. Nesse plano o serviço dorme após 15 minutos sem acesso, e o primeiro depois disso leva cerca de 1 minuto.
+O `Dockerfile` sobe nginx, PHP e Reverb num container só, e o `render.yaml` descreve o serviço no plano gratuito. Nesse plano o serviço dorme após 15 minutos sem acesso, por isso ele mesmo chama o próprio `/up` a cada 10 minutos (`docker/keep-awake.sh`), sem acordar o banco. As 750 horas por mês do plano cobrem um serviço sempre ligado (um mês tem no máximo 744); um segundo serviço gratuito na mesma conta estouraria o limite.
 
 1. **Banco:** crie um projeto no Neon na região `us-east-1`, perto da `virginia` usada no `render.yaml` (a região do Render não muda depois). Copie a conexão **direta** (sem `-pooler` no endereço), com `?sslmode=require`.
 2. **Segredos:** `APP_KEY` sai de `php artisan key:generate --show` (com o `base64:`). Para `REVERB_APP_ID`, `REVERB_APP_KEY` e `REVERB_APP_SECRET` use `openssl rand -hex 16`, um para cada. A chave vai no endereço do websocket, então não use base64.
