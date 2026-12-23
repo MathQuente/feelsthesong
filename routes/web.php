@@ -5,10 +5,16 @@ use App\Http\Controllers\DailyChallengeDaysController;
 use App\Http\Controllers\DailyChallengeStateController;
 use App\Http\Controllers\InfiniteController;
 use App\Http\Controllers\RoomController;
+use App\Http\Controllers\SongMediaController;
 use App\Http\Controllers\SongSearchController;
 use App\Models\DailyChallenge;
+use App\Models\Song;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+
+// No session: audio and pictures need none, and a cookie would keep caches from holding them.
+Route::get(Song::AUDIO_PATH.'{token}', [SongMediaController::class, 'audio'])->where('token', '[A-Za-z0-9]{40}')->withoutMiddleware('web');
+Route::get(Song::COVER_PATH.'{token}', [SongMediaController::class, 'cover'])->where('token', '[A-Za-z0-9]{40}')->withoutMiddleware('web');
 
 Route::get('/', fn () => Inertia::render('Welcome', [
     'challengeCount' => DailyChallenge::where('category', DailyChallenge::GENERAL)->whereDate('date', '<=', today())->count(),

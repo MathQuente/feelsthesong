@@ -2,7 +2,7 @@
 FROM php:8.4-fpm AS base
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libicu-dev libpq-dev libzip-dev nginx \
+    && apt-get install -y --no-install-recommends ffmpeg libicu-dev libpq-dev libzip-dev nginx \
     && docker-php-ext-install -j"$(nproc)" intl opcache pcntl pdo_pgsql zip \
     && rm -rf /var/lib/apt/lists/* \
     && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"

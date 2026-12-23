@@ -2,6 +2,16 @@
 
 Adivinhe a música por trechos do iTunes: diário, infinito e salas com outros jogadores.
 
+## Músicas do computador
+
+Para o que o iTunes não tem, o painel aceita MP3, M4A ou OGG de até 12 MB ("Enviar do computador"). O servidor guarda no banco um trecho de 30 s a partir do segundo escolhido, sem nenhuma tag, e uma capa opcional de 300 px. Precisa de `ffmpeg` instalado (a imagem Docker já traz). Título, artista, álbum e data são preenchidos quando o arquivo os traz. Cada música ocupa cerca de 0,6 MB do banco.
+
+O PHP local costuma aceitar só 2 MB por arquivo. Para enviar maiores, suba o servidor assim:
+
+```sh
+PHP_INI_SCAN_DIR=:$PWD/docker/local-ini php artisan serve --no-reload
+```
+
 ## Rodando localmente
 
 ```bash

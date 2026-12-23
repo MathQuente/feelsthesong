@@ -73,7 +73,8 @@ class ScheduleSpacer
 
                 $fallback ??= $index;
 
-                if (! in_array($song->artist, $recentArtists, true)) {
+                // A blank artist is unknown, not one artist.
+                if ($song->artist === '' || ! in_array($song->artist, $recentArtists, true)) {
                     $pick = $index;
                     break;
                 }

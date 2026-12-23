@@ -10,12 +10,15 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
  * @property int $id
- * @property int $itunes_id
+ * @property int|null $itunes_id
+ * @property string|null $next_day loaded by the panel table: the first day from today on
+ * @property string|null $last_day loaded by the panel table: the latest day already past
  * @property string $title
  * @property string $artist
  * @property string $album
@@ -40,8 +43,44 @@ class Song extends Model
         'active' => true,
     ];
 
+    /** Where an uploaded clip and cover are served from, followed by their token. */
+    public const AUDIO_PATH = '/audio/';
+
+    public const COVER_PATH = '/capa/';
+
+    public const DEFAULT_COVER = '/brand/capa.svg';
+
+    public function hasUploadedAudio(): bool
+    {
+        return str_starts_with($this->preview_url, self::AUDIO_PATH);
+    }
+
+    /** @return HasOne<SongMedia, $this> */
+    public function media(): HasOne
+    {
+        return $this->hasOne(SongMedia::class);
+    }
+
     protected static function booted(): void
     {
+        // A clip or cover the song stopped using is not kept, nor served.
+        static::updated(function (Song $song) {
+            $unused = [];
+
+            if ($song->wasChanged('preview_url') && ! $song->hasUploadedAudio()) {
+                $unused += ['audio' => null, 'audio_token' => null];
+            }
+
+            if ($song->wasChanged('artwork_url') && ! str_starts_with((string) $song->artwork_url, self::COVER_PATH)) {
+                $unused += ['cover' => null, 'cover_token' => null];
+            }
+
+            if ($unused !== []) {
+                $song->media()->update($unused);
+                $song->media()->whereNull('audio')->whereNull('cover')->delete();
+            }
+        });
+
         // Taking a song out hands its days still to come to another song, or frees them when none is
         // left; the ones on air stay as players saw them.
         static::updated(function (Song $song) {
@@ -199,11 +238,16 @@ class Song extends Model
 
         $query->whereNotNull('artwork_url')
             ->whereNotIn('artwork_url', [''])
-            ->where('album', '!=', '')
-            ->whereNotIn('genre', ['', ...self::EXCLUDED_GENRES])
-            ->where('length', '>', 0)
-            // 1900 is the iTunes placeholder for an unknown date.
-            ->where('release_date', '>=', '1901-01-01');
+            ->whereNotIn('genre', self::EXCLUDED_GENRES)
+            ->where('length', '>', 0);
+
+        // Only the general mode shows these: an anime or a game is told apart by its own data.
+        if ($category === DailyChallenge::GENERAL) {
+            $query->where('album', '!=', '')
+                ->where('genre', '!=', '')
+                // 1900 is the iTunes placeholder for an unknown date.
+                ->where('release_date', '>=', '1901-01-01');
+        }
     }
 
     /**
@@ -359,7 +403,7 @@ class Song extends Model
                 ['label' => 'Gênero', 'value' => (string) $this->work_genre],
                 ['label' => 'Status', 'value' => (string) ($this->details['status'] ?? '')],
                 ['label' => 'Episódios', 'value' => (string) ($this->details['episodes'] ?? '')],
-                ['label' => 'Artista', 'value' => $this->artist],
+                ['label' => 'Artista', 'value' => $this->artist ?: 'Não informado'],
             ];
         }
 

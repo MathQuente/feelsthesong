@@ -8,9 +8,10 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 #[Signature('app:copy-catalogue {path : SQLite file to copy from}')]
-#[Description('Copy the songs and daily challenges of a SQLite file into an empty database, keeping their ids')]
+#[Description('Copy the songs, their uploads and the daily challenges of a SQLite file into an empty database, keeping their ids')]
 class CopyCatalogue extends Command
 {
     private const SOURCE = 'catalogue_source';
@@ -38,6 +39,10 @@ class CopyCatalogue extends Command
 
         [$songs, $days] = DB::transaction(function () {
             $counts = [$this->copy('songs'), $this->copy('daily_challenges')];
+            // Each row holds a whole clip: few at a time.
+            if (Schema::connection(self::SOURCE)->hasTable('song_media')) {
+                $this->copy('song_media', 'song_id', 20);
+            }
             $this->moveSequences();
 
             return $counts;
@@ -48,11 +53,11 @@ class CopyCatalogue extends Command
         return self::SUCCESS;
     }
 
-    private function copy(string $table): int
+    private function copy(string $table, string $key = 'id', int $batch = self::BATCH): int
     {
         $copied = 0;
 
-        DB::connection(self::SOURCE)->table($table)->orderBy('id')->chunk(self::BATCH, function ($rows) use ($table, &$copied) {
+        DB::connection(self::SOURCE)->table($table)->orderBy($key)->chunk($batch, function ($rows) use ($table, &$copied) {
             DB::table($table)->insert($rows->map(fn (object $row) => (array) $row)->all());
             $copied += $rows->count();
         });

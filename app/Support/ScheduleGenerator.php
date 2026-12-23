@@ -76,7 +76,8 @@ class ScheduleGenerator
 
         $near = $around->filter(fn (DailyChallenge $other) => abs($date->diffInDays(Carbon::parse($other->date))) <= ScheduleSpacer::GENRE_GAP);
         $groups = $near->map(fn (DailyChallenge $other) => $key($other->song))->all();
-        $artists = $around->map(fn (DailyChallenge $other) => $other->song->artist)->all();
+        // A blank artist is unknown, not one artist.
+        $artists = $around->map(fn (DailyChallenge $other) => $other->song->artist)->filter()->all();
 
         $candidates = Song::playable($category)->whereDoesntHave('dailyChallenges')->get()->shuffle();
 

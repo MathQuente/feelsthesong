@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\DailyChallenges\Pages;
 
+use App\Filament\Concerns\RemembersTablePage;
 use App\Models\DailyChallenge;
 use App\Support\ScheduleGenerator;
 use App\Support\ScheduleShuffler;
@@ -17,6 +18,8 @@ use InvalidArgumentException;
 
 abstract class ListDailyChallenges extends ListRecords
 {
+    use RemembersTablePage;
+
     /** Hides the song of every day, so the admin does not spoil the game for herself. On until turned off. */
     public bool $antiSpoiler = true;
 

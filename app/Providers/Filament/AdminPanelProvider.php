@@ -12,6 +12,11 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Facades\FilamentView;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Table;
+use Filament\Tables\View\TablesRenderHook;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -19,9 +24,26 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Livewire\Livewire;
 
 class AdminPanelProvider extends PanelProvider
 {
+    public function boot(): void
+    {
+        // Every table of the panel: a first and last page button, and a box to jump to any page.
+        Table::configureUsing(fn (Table $table) => $table->extremePaginationLinks()
+            // What was typed and chosen stays when you leave a list and return. The page: RemembersTablePage.
+            ->persistSearchInSession()
+            ->persistFiltersInSession()
+            ->persistSortInSession());
+
+        FilamentView::registerRenderHook(
+            TablesRenderHook::CONTENT_AFTER,
+            // The list pages only: the hook gets no component, so ask for the one being rendered.
+            fn (): string => ($table = Livewire::current()) instanceof HasTable ? view('filament.jump-to-page', ['table' => $table])->render() : '',
+        );
+    }
+
     public function panel(Panel $panel): Panel
     {
         return $panel
@@ -33,6 +55,7 @@ class AdminPanelProvider extends PanelProvider
             ->multiFactorAuthentication([
                 AppAuthentication::make()->recoverable()->brandName('FeelsTheSong'),
             ], isRequired: true)
+            ->renderHook(PanelsRenderHook::BODY_END, fn (): string => view('filament.audio-time')->render())
             ->brandName('FeelsTheSong')
             ->brandLogo(asset('brand/logo.svg'))
             ->darkModeBrandLogo(asset('brand/logo-dark.svg'))
