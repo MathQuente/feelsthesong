@@ -9,23 +9,18 @@ use Inertia\Response;
 
 class DailyChallengeController extends Controller
 {
-    public function __invoke(Request $request, ?DailyChallenge $dailyChallenge = null): Response
+    public function __invoke(Request $request): Response
     {
-        $category = $dailyChallenge->category
-            ?? (string) ($request->route()?->defaults['category'] ?? DailyChallenge::GENERAL);
-        $days = fn () => DailyChallenge::where('category', $category);
+        // Read by name: the category default is a route parameter too, and would fill an argument.
+        $asked = $request->route('number');
+        $category = (string) ($request->route('category') ?? DailyChallenge::GENERAL);
+        $days = fn () => DailyChallenge::where('category', $category)->released();
 
         // Today's, or the last one released when the category has run out of songs.
-        $challenge = $dailyChallenge
-            ?? $days()->whereDate('date', '<=', today())->orderByDesc('date')->firstOrFail();
+        $total = $days()->count();
+        $number = is_string($asked) ? (int) $asked : $total;
 
-        abort_unless($challenge->isReleased(), 404);
-
-        $date = $challenge->date->toDateString();
-
-        $previous = $days()->whereDate('date', '<', $date)->orderByDesc('date')->first();
-        $next = $days()->whereDate('date', '>', $date)->whereDate('date', '<=', today())->orderBy('date')->first();
-        $number = $days()->whereDate('date', '<=', $date)->count();
+        $challenge = $days()->orderBy('date')->skip($number - 1)->firstOrFail();
 
         return inertia('Game', [
             // The song itself stays on the server until the round ends.
@@ -33,15 +28,15 @@ class DailyChallengeController extends Controller
                 'id' => $challenge->id,
                 'preview_url' => $challenge->song->preview_url,
                 'preview_start' => $challenge->song->previewStart(),
-                'date' => $date,
+                'date' => $challenge->date->toDateString(),
             ],
             'today' => today()->toDateString(),
             'category' => $category,
             'number' => $number,
-            'previousId' => $previous?->id,
-            'nextId' => $next?->id,
+            'previousNumber' => $number > 1 ? $number - 1 : null,
+            'nextNumber' => $number < $total ? $number + 1 : null,
             'nextResetAt' => today()->addDay()->toIso8601String(),
-        ])->withViewData('meta', $dailyChallenge
+        ])->withViewData('meta', $asked !== null
             ? PageMeta::day($category, $number)
             : PageMeta::mode('Desafio do dia', $category));
     }

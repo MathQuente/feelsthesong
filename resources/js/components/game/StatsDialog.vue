@@ -402,7 +402,6 @@ const noData = computed(() =>
                 class="mt-5 text-center"
                 :category="category"
                 :number="finished.number"
-                :challenge-id="finished.id"
                 :won="finished.status === 'won'"
                 :misses="finished.attempts ?? 0"
                 :guesses="finished.guesses ?? []"

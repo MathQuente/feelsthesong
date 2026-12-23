@@ -1,12 +1,13 @@
-import { MODES } from '@/lib/modes';
+import { dayPath, MODES } from '@/lib/modes';
 import type { Category } from '@/types/game';
 
-const key = (category: Category) => `guess-the-audio:last-day:${category}`;
+const key = (category: Category) =>
+    `guess-the-audio:last-day-number:${category}`;
 
 /** Remembers the past day being played, so Diário comes back to it; today clears it. */
 export function rememberDay(
     category: Category,
-    challengeId: number,
+    number: number,
     isToday: boolean,
 ) {
     try {
@@ -15,7 +16,7 @@ export function rememberDay(
         } else {
             window.sessionStorage.setItem(
                 key(category),
-                `/play/${challengeId}`,
+                dayPath(category, number),
             );
         }
     } catch {

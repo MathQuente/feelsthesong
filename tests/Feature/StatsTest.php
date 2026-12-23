@@ -19,9 +19,9 @@ function statsDay(int $id, string $date, string $category = 'geral'): DailyChall
 }
 
 it('tells the page the date of the day and what today is', function () {
-    $day = statsDay(1, today()->subDay()->toDateString());
+    statsDay(1, today()->subDay()->toDateString());
 
-    $this->get("/play/{$day->id}")->assertInertia(fn (Assert $page) => $page
+    $this->get('/play/1')->assertInertia(fn (Assert $page) => $page
         ->where('challenge.date', today()->subDay()->toDateString())
         ->where('today', today()->toDateString()));
 });

@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { dayPath } from '@/lib/modes';
+import type { Category } from '@/types/game';
 
 const props = defineProps<{
-    previousId: number | null;
-    nextId: number | null;
+    category: Category;
+    previousNumber: number | null;
+    nextNumber: number | null;
     nextResetAt: string;
 }>();
 
@@ -23,16 +26,16 @@ const countdown = computed(() => {
     return `${Math.floor(left / 3600)}h ${Math.floor((left % 3600) / 60)}m ${left % 60}s`;
 });
 
-const visit = (id: number) => router.visit(`/play/${id}`);
+const visit = (number: number) => router.visit(dayPath(props.category, number));
 </script>
 
 <template>
     <nav class="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
         <button
-            v-if="previousId"
+            v-if="previousNumber"
             type="button"
             class="btn-secondary justify-self-start"
-            @click="visit(previousId)"
+            @click="visit(previousNumber)"
         >
             Anterior
         </button>
@@ -44,10 +47,10 @@ const visit = (id: number) => router.visit(`/play/${id}`);
             }}</span>
         </p>
         <button
-            v-if="nextId"
+            v-if="nextNumber"
             type="button"
             class="btn-secondary justify-self-end"
-            @click="visit(nextId)"
+            @click="visit(nextNumber)"
         >
             Próximo
         </button>

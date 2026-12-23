@@ -10,6 +10,7 @@ import {
     readRound,
     savedResult,
 } from '@/composables/useGameState';
+import { dayPath } from '@/lib/modes';
 import { computeStats, STREAK_RULE } from '@/lib/stats';
 import type { Category, Day } from '@/types/game';
 
@@ -76,9 +77,11 @@ const months = computed(() => [
 // The day the player came from, or the latest one.
 const page = usePage();
 const selected = computed(() => {
-    const id = Number(new URL(page.url, 'http://x').searchParams.get('dia'));
+    const number = Number(
+        new URL(page.url, 'http://x').searchParams.get('dia'),
+    );
 
-    return props.days.find((day) => day.id === id) ?? props.days.at(-1);
+    return props.days.find((day) => day.number === number) ?? props.days.at(-1);
 });
 
 const index = ref(0);
@@ -225,7 +228,7 @@ const month = computed(() => {
                     <template v-for="cell in month.cells" :key="cell.date">
                         <Link
                             v-if="cell.day"
-                            :href="`/play/${cell.day.id}`"
+                            :href="dayPath(category, cell.day.number)"
                             class="flex min-h-12 min-w-0 flex-col rounded-lg px-0.5 py-1 sm:aspect-square sm:p-1.5"
                             :class="[
                                 cell.day.result

@@ -32,9 +32,11 @@ Route::get('/play/animes/infinito', [InfiniteController::class, 'show'])->defaul
 Route::get('/play/games/infinito', [InfiniteController::class, 'show'])->defaults('category', 'games')->name('infinite.games');
 Route::get('/infinite/next', [InfiniteController::class, 'next'])->middleware('throttle:infinite-next')->name('infinite.next');
 Route::get('/infinite/state', [InfiniteController::class, 'state'])->middleware('throttle:judge')->name('infinite.state');
-Route::get('/play/games', DailyChallengeController::class)->defaults('category', 'games')->name('daily-challenge.games');
-Route::get('/play/animes', DailyChallengeController::class)->defaults('category', 'animes')->name('daily-challenge.animes');
-Route::get('/play/{dailyChallenge?}', DailyChallengeController::class)->name('daily-challenge');
+// No zero and no overflow: the number is an offset into the days of a theme.
+$dayNumber = '[1-9]\d{0,5}';
+Route::get('/play/games/{number?}', DailyChallengeController::class)->defaults('category', 'games')->where('number', $dayNumber)->name('daily-challenge.games');
+Route::get('/play/animes/{number?}', DailyChallengeController::class)->defaults('category', 'animes')->where('number', $dayNumber)->name('daily-challenge.animes');
+Route::get('/play/{number?}', DailyChallengeController::class)->where('number', $dayNumber)->name('daily-challenge');
 Route::get('/play/{dailyChallenge}/state', DailyChallengeStateController::class)->middleware('throttle:judge')->name('daily-challenge.state');
 Route::get('/songs/search', SongSearchController::class)->middleware('throttle:search')->name('songs.search');
 
