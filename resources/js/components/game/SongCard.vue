@@ -13,7 +13,7 @@ const parts = (...items: (string | number | null | undefined)[]) =>
         <img
             v-if="song.artwork_url"
             :src="song.artwork_url"
-            :alt="`Capa de ${song.album}`"
+            :alt="`Capa de ${song.album || song.title}`"
             class="h-24 w-24 shrink-0 rounded-lg"
         />
         <div class="min-w-0 text-sm break-words text-muted">
@@ -40,14 +40,15 @@ const parts = (...items: (string | number | null | undefined)[]) =>
             <template v-else-if="song.category === 'animes'">
                 <p class="text-base font-semibold text-ink">{{ song.work }}</p>
                 <p v-if="song.opening" class="text-ink">{{ song.opening }}</p>
-                <p>{{ song.title }} — {{ song.artist }}</p>
+                <p v-if="song.artist">{{ song.title }} — {{ song.artist }}</p>
+                <p v-else-if="song.title !== song.work">{{ song.title }}</p>
                 <p>
                     <template
                         v-for="(part, index) in parts(
                             song.year,
                             song.genre,
                             song.status,
-                            `${song.episodes} episódios`,
+                            song.episodes && `${song.episodes} episódios`,
                         )"
                         :key="index"
                         ><span :class="{ 'whitespace-nowrap': index }"

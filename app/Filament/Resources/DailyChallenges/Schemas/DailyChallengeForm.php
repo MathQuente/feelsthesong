@@ -54,6 +54,6 @@ class DailyChallengeForm
 
     public static function label(Song $song): string
     {
-        return ($song->work ? "{$song->work}: " : '')."{$song->title} — {$song->artist}";
+        return ($song->work ? "{$song->work}: " : '').$song->title.($song->artist === '' ? '' : " — {$song->artist}");
     }
 }

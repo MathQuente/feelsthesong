@@ -5,9 +5,15 @@ namespace App\Filament\Resources\Songs\Schemas;
 use App\Models\DailyChallenge;
 use App\Models\Song;
 use App\Support\AniListLookup;
+use App\Support\AudioClip;
 use App\Support\ItunesLookup;
+use App\Support\OpeningTag;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Field;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -19,6 +25,9 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class SongForm
 {
@@ -39,6 +48,50 @@ class SongForm
                 ->warning()
                 ->visible(fn (?Song $record): bool => $record?->dailyChallenges()->released()->exists() ?? false)
                 ->columnSpanFull(),
+
+            Section::make('Enviar do computador')
+                ->description(fn (?Song $record): string => $record?->hasUploadedAudio()
+                    ? 'Esta música já tem um áudio enviado. Um arquivo novo substitui o atual.'
+                    : 'Para músicas que o iTunes não tem. O jogo guarda só 30 segundos.')
+                ->columns(2)
+                ->collapsible()
+                ->collapsed(fn (?Song $record): bool => ! $record?->hasUploadedAudio())
+                ->columnSpanFull()
+                ->schema([
+                    // The file field starts empty: the original is not kept, only the clip.
+                    View::make('filament.song-player')
+                        ->visible(fn (?Song $record): bool => $record?->hasUploadedAudio() ?? false)
+                        ->viewData(fn (Get $get): array => ['url' => $get('preview_url'), 'title' => 'Trecho atual (30 s)'])
+                        ->columnSpanFull(),
+                    FileUpload::make('audio_file')
+                        ->key(self::fileFieldKey('audio_file'))
+                        ->label('Arquivo de áudio')
+                        ->helperText('MP3, M4A ou OGG de até 12 MB. O que o arquivo disser sobre a música preenche os campos vazios.')
+                        // The server guesses the type from the content, and calls many audio files video or
+                        // "application". ffprobe is who decides whether there is sound to cut.
+                        ->acceptedFileTypes(['audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/ogg', 'video/mp4', 'application/ogg'])
+                        ->validationMessages(['mimetypes' => 'Envie um arquivo MP3, M4A ou OGG.'])
+                        ->maxSize(12288)
+                        ->storeFiles(false)
+                        ->live()
+                        ->afterStateUpdated(fn (mixed $state, Get $get, Set $set) => self::fillFromTags($state, $get, $set))
+                        ->columnSpanFull(),
+                    TextInput::make('audio_start')
+                        ->label('Começar no segundo')
+                        ->numeric()
+                        ->integer()
+                        ->minValue(0)
+                        ->default(0)
+                        ->helperText('Onde o trecho de 30 s começa. Use para pular uma introdução.'),
+                    FileUpload::make('cover_file')
+                        ->key(self::fileFieldKey('cover_file'))
+                        ->label('Capa (opcional)')
+                        ->helperText('Imagem de até 2 MB. Sem ela, entra a capa padrão.')
+                        ->image()
+                        ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                        ->storeFiles(false)
+                        ->maxSize(2048),
+                ]),
 
             Section::make('Faixa')->columns(2)->schema([
                 TextInput::make('itunes_search')
@@ -79,19 +132,19 @@ class SongForm
                     ->columnSpanFull(),
                 TextInput::make('itunes_id')
                     ->label('Id do iTunes')
-                    ->required()
+                    ->required(self::needsItunes(...))
                     ->numeric()
                     ->unique(ignoreRecord: true),
-                TextInput::make('title')->label('Título')->required()->maxLength(255),
+                TextInput::make('title')->label('Título')->maxLength(255)
+                    ->required($category !== DailyChallenge::ANIMES)
+                    ->helperText($category === DailyChallenge::ANIMES ? 'Vazio, fica o nome do anime.' : null),
                 TextInput::make('artist')
                     ->label($category === DailyChallenge::GAMES ? 'Compositor' : 'Artista')
-                    ->required()
+                    ->required($category !== DailyChallenge::ANIMES)
                     ->maxLength(1000),
-                TextInput::make('album')->label('Álbum')->required()->maxLength(255),
-                TextInput::make('genre')->label('Gênero do iTunes')->required()->maxLength(255),
-                TextInput::make('length')->label('Duração (s)')->required()->numeric()->minValue(1),
-                DatePicker::make('release_date')->label('Lançamento')->required(),
-                TextInput::make('preview_url')->label('Link do áudio')->required()->url()->maxLength(255)->live(onBlur: true)->columnSpanFull(),
+                ...self::releaseFields($isWork),
+                TextInput::make('length')->label('Duração (s)')->required(self::needsItunes(...))->numeric()->minValue(1),
+                TextInput::make('preview_url')->label('Link do áudio')->required(self::needsItunes(...))->rule(self::address())->maxLength(255)->live(onBlur: true)->columnSpanFull(),
                 View::make('filament.song-player')
                     ->viewData(fn (Get $get): array => [
                         'url' => $get('preview_url'),
@@ -99,7 +152,7 @@ class SongForm
                         'title' => $get('title'),
                     ])
                     ->columnSpanFull(),
-                TextInput::make('artwork_url')->label('Link da capa')->url()->maxLength(255)->columnSpanFull(),
+                TextInput::make('artwork_url')->label('Link da capa')->rule(self::address())->maxLength(255)->columnSpanFull(),
             ]),
 
             Section::make('Obra')
@@ -122,12 +175,14 @@ class SongForm
                 ]),
 
             Section::make('Detalhes do anime')
-                ->columns(3)
+                ->columns(2)
                 ->visible($category === DailyChallenge::ANIMES)
                 ->schema([
                     TextInput::make('details.status')->label('Status')->placeholder('Finalizado'),
                     TextInput::make('details.episodes')->label('Episódios')->placeholder('24'),
-                    TextInput::make('details.opening')->label('Abertura')->placeholder('Abertura 1'),
+                    Select::make('opening_type')->label('Tipo')->options(OpeningTag::TYPES),
+                    TextInput::make('opening_number')->label('Número')->numeric()->integer()->minValue(1)->placeholder('1'),
+                    TextInput::make('opening_note')->label('Temporada ou complemento')->maxLength(200)->columnSpanFull(),
                 ]),
 
             Section::make('Detalhes do jogo')
@@ -138,6 +193,61 @@ class SongForm
                     TextInput::make('details.developer')->label('Desenvolvedora'),
                 ]),
         ]);
+    }
+
+    /**
+     * Album, genre and date of the release. Anime and games never show them, so they only travel
+     * along, keeping what iTunes or the file said.
+     *
+     * @return list<Field>
+     */
+    private static function releaseFields(bool $isWork): array
+    {
+        if ($isWork) {
+            return [
+                Hidden::make('album')->dehydrateStateUsing(fn (?string $state): string => (string) $state),
+                Hidden::make('genre')->dehydrateStateUsing(fn (?string $state): string => (string) $state),
+                // The date iTunes uses for "unknown".
+                Hidden::make('release_date')->dehydrateStateUsing(fn (?string $state): string => $state ?: '1900-01-01'),
+            ];
+        }
+
+        return [
+            TextInput::make('album')->label('Álbum')->required()->maxLength(255),
+            TextInput::make('genre')->label('Gênero do iTunes')->required()->maxLength(255),
+            DatePicker::make('release_date')->label('Lançamento')->required(),
+        ];
+    }
+
+    /** Fills what is still empty with what the attached file says. */
+    private static function fillFromTags(mixed $state, Get $get, Set $set): void
+    {
+        $file = Arr::first(Arr::wrap($state));
+
+        if (! $file instanceof TemporaryUploadedFile) {
+            return;
+        }
+
+        foreach (AudioClip::tags($file->getRealPath()) as $field => $value) {
+            if (blank($get($field))) {
+                $set($field, $value);
+            }
+        }
+    }
+
+    /** A web link, or one of this site's own paths, which an uploaded song uses. */
+    private static function address(): \Closure
+    {
+        return fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
+            if (! preg_match('~^/(audio|capa|brand)/[\w.-]+$~', (string) $value) && ! Str::isUrl((string) $value, ['http', 'https'])) {
+                $fail('Informe um link válido.');
+            }
+        };
+    }
+
+    private static function needsItunes(Get $get, ?Song $record): bool
+    {
+        return blank($get('audio_file')) && ! $record?->hasUploadedAudio();
     }
 
     /** Fills what is still empty from AniList; the opening number it does not have. */
@@ -222,5 +332,14 @@ class SongForm
         foreach ($attributes as $field => $value) {
             $set($field, $value);
         }
+    }
+
+    /**
+     * The browser keeps a file it has just sent even after the form is emptied or filled again,
+     * so each save draws a new field.
+     */
+    private static function fileFieldKey(string $name): \Closure
+    {
+        return fn (object $livewire): string => $name.'-'.($livewire->filesSaved ?? 0);
     }
 }

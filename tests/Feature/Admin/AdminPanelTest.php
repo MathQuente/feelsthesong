@@ -459,3 +459,21 @@ it('searches the songs to schedule ignoring case and treating wildcards as text'
         ->and(DailyChallengeForm::search('games', '%'))->toHaveCount(1)
         ->and(DailyChallengeForm::search('games', 'f_rol'))->toBeEmpty();
 });
+
+it('offers a jump to any page once there is more than one', function () {
+    $this->actingAs(admin());
+
+    foreach (range(1, 10) as $ignored) {
+        adminSong();
+    }
+
+    Livewire::test(ListGameSongs::class)->assertDontSee('Pular para a página');
+
+    adminSong();
+
+    Livewire::test(ListGameSongs::class)
+        ->assertSee('Pular para a página')
+        ->assertSee('max="2"', false)
+        ->call('gotoPage', 2, 'page')
+        ->assertCountTableRecords(11);
+});

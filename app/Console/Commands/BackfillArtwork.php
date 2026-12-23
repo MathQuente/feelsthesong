@@ -17,7 +17,7 @@ class BackfillArtwork extends Command
         $updated = 0;
         $failed = 0;
 
-        Song::whereNull('artwork_url')->chunkById(150, function ($songs) use (&$updated, &$failed) {
+        Song::whereNull('artwork_url')->whereNotNull('itunes_id')->chunkById(150, function ($songs) use (&$updated, &$failed) {
             $response = Http::retry(3, 5000, throw: false)->get('https://itunes.apple.com/lookup', [
                 'id' => $songs->pluck('itunes_id')->join(','),
             ]);

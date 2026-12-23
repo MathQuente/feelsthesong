@@ -80,7 +80,7 @@ class RoundJudge
             'genre' => GenreLabel::for($song->genre),
             'year' => $song->releaseYear(),
             // Anime and game tracks come from the US store, and many are not sold in Brazil.
-            'apple_url' => 'https://music.apple.com/'.($song->work ? 'us' : 'br')."/song/{$song->itunes_id}",
+            'apple_url' => $song->itunes_id ? 'https://music.apple.com/'.($song->work ? 'us' : 'br')."/song/{$song->itunes_id}" : null,
         ];
     }
 }

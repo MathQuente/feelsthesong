@@ -80,7 +80,8 @@ class ImportSongs extends Command
             }
 
             // The same song comes on every compilation; one copy is one answer.
-            $known = Song::where('title', $track['trackName'])->where('artist', $track['artistName'])->where('itunes_id', '!=', $track['trackId'])->exists();
+            $known = Song::where('title', $track['trackName'])->where('artist', $track['artistName'])
+                ->where(fn ($songs) => $songs->whereNull('itunes_id')->orWhere('itunes_id', '!=', $track['trackId']))->exists();
 
             if ($known) {
                 continue;

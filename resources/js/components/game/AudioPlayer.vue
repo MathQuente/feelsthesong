@@ -129,7 +129,7 @@ const clock = (seconds: number) =>
         </div>
 
         <a
-            v-if="song"
+            v-if="song?.apple_url"
             :href="song.apple_url"
             target="_blank"
             rel="noopener noreferrer"
