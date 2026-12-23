@@ -11,6 +11,8 @@ const props = defineProps<{
     /** hints[i] is what miss i unlocked. */
     hints: Hint[];
     won?: boolean;
+    /** A round in play, where a miss without its hint is still waiting for it. */
+    loading?: boolean;
 }>();
 
 const correct = (index: number) =>
@@ -51,10 +53,16 @@ const correct = (index: number) =>
                 </template>
                 <span
                     v-if="hints[index]"
-                    class="mt-0.5 block text-xs text-muted"
+                    class="hint-in mt-0.5 block text-xs text-muted"
                 >
                     <strong>{{ hints[index].label }}:</strong>
                     {{ hints[index].value }}
+                </span>
+                <span
+                    v-else-if="loading"
+                    class="mt-0.5 block text-xs text-muted"
+                >
+                    Buscando dica…
                 </span>
             </span>
             <span v-if="near[index]" class="ml-auto shrink-0 text-xs text-warn">

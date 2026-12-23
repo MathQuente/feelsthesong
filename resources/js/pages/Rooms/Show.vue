@@ -15,6 +15,7 @@ import { DURATIONS, MAX_ATTEMPTS } from '@/composables/useGameState';
 import { useRoom } from '@/composables/useRoom';
 import { MODES } from '@/lib/modes';
 import { savedNickname, saveNickname } from '@/lib/nickname';
+import { useSkipQueue } from '@/lib/skipQueue';
 
 const props = defineProps<{ code: string; found: boolean }>();
 
@@ -26,7 +27,9 @@ const {
     busy,
     retrying,
     secondsLeft,
+    remaining,
     send,
+    sendSkip,
     reload,
 } = useRoom(props.code);
 
@@ -77,10 +80,86 @@ const finished = computed(
     () => revealed.value || (!!mine.value && mine.value.status !== 'playing'),
 );
 
+const skips = useSkipQueue(sendSkip);
+
+watch(() => current.value?.number, skips.drop);
+
+/** The attempts on screen, counting the skips still on their way. */
+const attempts = computed(() => {
+    const confirmed = mine.value?.attempts ?? 0;
+
+    return mine.value?.status === 'playing'
+        ? skips.shown(current.value!.number, confirmed)
+        : confirmed;
+});
+
+const guesses = computed(() => {
+    const confirmed = mine.value?.guesses ?? [];
+
+    return [
+        ...confirmed,
+        ...Array<null>(Math.max(0, attempts.value - confirmed.length)).fill(
+            null,
+        ),
+    ];
+});
+
+/** The scoreboard counts my skips at once too; points still come from the server. */
+const roundPlayers = computed(() =>
+    (state.value?.players ?? []).map((player) =>
+        player.id === state.value?.me?.id && player.progress
+            ? {
+                  ...player,
+                  progress: { ...player.progress, attempts: attempts.value },
+              }
+            : player,
+    ),
+);
+
+/** A typed guess on its way: a skip sent beside it could reach the server first. */
+const guessing = ref(false);
+
+/** Giving up is never queued, so its button waits for the skips before it. */
+const giveUpLocked = computed(
+    () => attempts.value + 1 >= MAX_ATTEMPTS && skips.pending.value > 0,
+);
+
+function skip() {
+    if (guessing.value || busy.value || giveUpLocked.value) {
+        return;
+    }
+
+    const round = current.value!.number;
+
+    if (attempts.value + 1 < MAX_ATTEMPTS) {
+        skips.skip(round, attempts.value);
+    } else {
+        void send('palpite', { guess: null, round });
+    }
+}
+
+/** A typed guess waits for the skips clicked before it. */
+async function guess(text: string) {
+    if (guessing.value) {
+        return;
+    }
+
+    const round = current.value!.number;
+    guessing.value = true;
+
+    try {
+        await skips.idle();
+
+        if (current.value?.number === round) {
+            await send('palpite', { guess: text, round });
+        }
+    } finally {
+        guessing.value = false;
+    }
+}
+
 const limit = computed(() =>
-    finished.value
-        ? 30
-        : DURATIONS[Math.min(mine.value?.attempts ?? 0, MAX_ATTEMPTS - 1)],
+    finished.value ? 30 : DURATIONS[Math.min(attempts.value, MAX_ATTEMPTS - 1)],
 );
 
 const stillPlaying = computed(
@@ -286,6 +365,7 @@ const summary = computed(() => {
 
                 <template v-else-if="state.status === 'playing' && current">
                     <RoundClock
+                        :key="`${state.round}-${revealed}`"
                         :label="
                             revealed
                                 ? state.round < state.rounds
@@ -294,6 +374,7 @@ const summary = computed(() => {
                                 : `Rodada ${state.round} de ${state.rounds}`
                         "
                         :seconds="secondsLeft"
+                        :from="remaining()"
                         :total="revealed ? 10 : state.seconds"
                         :calm="revealed"
                     />
@@ -314,21 +395,17 @@ const summary = computed(() => {
 
                     <template v-if="mine && !revealed">
                         <AttemptTracker
-                            :attempts="mine.attempts"
+                            :attempts="attempts"
+                            :locked="giveUpLocked"
                             :status="mine.status"
                             :near="mine.near"
-                            :guesses="mine.guesses"
+                            :guesses="guesses"
                             :perfect="
                                 mine.status === 'won' && mine.attempts === 0
                             "
                             :celebrate="mine.status === 'won'"
                             last-label="Desistir da rodada"
-                            @skip="
-                                send('palpite', {
-                                    guess: null,
-                                    round: current.number,
-                                })
-                            "
+                            @skip="skip"
                         />
 
                         <template v-if="mine.status === 'playing'">
@@ -337,18 +414,14 @@ const summary = computed(() => {
                                 :busy="busy"
                                 :category="state.category"
                                 :genre="state.genre ?? undefined"
-                                @submit="
-                                    send('palpite', {
-                                        guess: $event,
-                                        round: current.number,
-                                    })
-                                "
+                                @submit="guess"
                             />
                             <GuessList
                                 :hints="mine.hints"
                                 :category="state.category"
                                 :near="mine.near"
-                                :guesses="mine.guesses"
+                                :guesses="guesses"
+                                loading
                             />
                         </template>
 
@@ -387,7 +460,7 @@ const summary = computed(() => {
                     </h2>
                     <Scoreboard
                         :view="revealed ? 'reveal' : 'round'"
-                        :players="state.players"
+                        :players="roundPlayers"
                         :me-id="state.me.id"
                     />
                 </template>

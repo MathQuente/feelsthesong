@@ -319,3 +319,31 @@
         animation: none;
     }
 }
+
+/* A skip shows at once: these soften what changes under the finger. */
+@media (prefers-reduced-motion: no-preference) {
+    .guess-row,
+    .hint-in {
+        animation: row-in 0.2s ease-out backwards;
+    }
+
+    .drain {
+        animation: drain linear forwards;
+    }
+
+    @keyframes row-in {
+        from {
+            opacity: 0;
+            translate: 0 -4px;
+        }
+    }
+
+    @keyframes drain {
+        from {
+            transform: scaleX(var(--from));
+        }
+        to {
+            transform: scaleX(0);
+        }
+    }
+}

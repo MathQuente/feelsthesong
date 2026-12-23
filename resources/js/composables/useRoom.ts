@@ -19,6 +19,7 @@ export function useRoom(code: string) {
     // The server's clock minus this device's.
     let offset = 0;
     let latest = 0;
+    let applied = 0;
     let fetchedAt = 0;
     let stop = () => {};
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -34,8 +35,10 @@ export function useRoom(code: string) {
                 action ? (body ?? {}) : undefined,
             );
 
-            // A slower, older answer must not undo a newer one.
-            if (current === latest) {
+            // A slower, older answer must not undo a newer one. One still in flight
+            // does not count: the server's notice asks again before a POST returns.
+            if (current > applied) {
+                applied = current;
                 offline.value = false;
                 gone.value = next === null;
 
@@ -56,7 +59,7 @@ export function useRoom(code: string) {
                 refused.value = (error as RequestError).message;
                 // What was refused usually means the screen is behind.
                 void load();
-            } else {
+            } else if (current > applied) {
                 offline.value = true;
             }
 
@@ -113,6 +116,19 @@ export function useRoom(code: string) {
             : Math.max(0, Math.ceil((deadline.value - now.value) / 1000)),
     );
 
+    /** The exact time left right now. Not reactive: the clock bar reads it once. */
+    const remaining = () =>
+        deadline.value === null
+            ? 0
+            : Math.max(0, (deadline.value - Date.now() - offset) / 1000);
+
+    /** A skip has its own queue, so it does not take the place of `send`. */
+    const sendSkip = (round: number) => {
+        refused.value = '';
+
+        return load('palpite', { guess: null, round });
+    };
+
     onMounted(async () => {
         void load();
 
@@ -154,7 +170,9 @@ export function useRoom(code: string) {
         busy,
         retrying,
         secondsLeft,
+        remaining,
         send,
+        sendSkip,
         reload,
     };
 }

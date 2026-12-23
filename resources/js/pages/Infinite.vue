@@ -45,6 +45,7 @@ const {
     failed,
     submit,
     skip,
+    giveUpLocked,
     retry,
 } = useGameState(() => rounds.source.value);
 
@@ -154,6 +155,7 @@ const limit = computed(() =>
                         :celebrate="status === 'won'"
                         :attempts="attempts"
                         :status="status"
+                        :locked="giveUpLocked"
                         @skip="skip"
                     />
 
@@ -170,6 +172,7 @@ const limit = computed(() =>
                             :category="category"
                             :near="near"
                             :guesses="guesses"
+                            loading
                         />
                     </template>
 

@@ -19,6 +19,8 @@ const props = withDefaults(
         guesses: Guess[];
         /** What skipping the last attempt does. */
         lastLabel?: string;
+        /** The last skip waits until the ones before it are confirmed. */
+        locked?: boolean;
     }>(),
     { lastLabel: 'Revelar resposta' },
 );
@@ -77,7 +79,7 @@ function tone(index: number) {
         <span
             v-for="number in MAX_ATTEMPTS"
             :key="number"
-            class="flex h-10 flex-1 items-center justify-center rounded border text-sm font-semibold"
+            class="flex h-10 flex-1 items-center justify-center rounded border text-sm font-semibold motion-safe:transition-[color,background-color,border-color,opacity] motion-safe:duration-200"
             :class="[
                 tone(number - 1),
                 celebrate && number === attempts + 1 && 'win-pop',
@@ -100,6 +102,7 @@ function tone(index: number) {
             v-if="status === 'playing'"
             type="button"
             class="btn-secondary w-full"
+            :disabled="locked"
             @click="$emit('skip')"
         >
             {{ skipLabel }}
