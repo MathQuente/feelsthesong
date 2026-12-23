@@ -121,3 +121,11 @@ it('draws the avatar itself, so the content policy has nothing to block', functi
         ->and(simplexml_load_string($svg))->not->toBeFalse()
         ->and(trim((string) simplexml_load_string($svg)->text))->toBe('BC');
 });
+
+it('links the logo and the icon over https behind the proxy', function () {
+    $page = $this->get('/admin/login', ['X-Forwarded-Proto' => 'https'])->assertOk()->getContent();
+
+    foreach (['favicon.svg', 'brand/logo.svg', 'brand/logo-dark.svg'] as $file) {
+        expect($page)->toMatch("#https://[^\"']*/{$file}#")->not->toMatch("#http://[^\"']*/{$file}#");
+    }
+});
