@@ -30,11 +30,12 @@ function versionSong(array $attributes = []): Song
     ]);
 }
 
-function fakeStores(): void
+function fakeStores(int $currentRank = 500_000): void
 {
     Http::fake([
         'api.deezer.com/*' => Http::response(['data' => [
-            ['title' => 'Chão de Giz', 'artist' => ['name' => 'Zé Ramalho'], 'album' => ['title' => 'Antologia Acústica'], 'duration' => 271, 'rank' => 700],
+            ['title' => 'Chão de Giz', 'artist' => ['name' => 'Zé Ramalho'], 'album' => ['title' => 'Antologia Acústica'], 'duration' => 271, 'rank' => 700_000],
+            ['title' => 'Chão de Giz', 'artist' => ['name' => 'Zé Ramalho'], 'album' => ['title' => 'Zé Ramalho'], 'duration' => 285, 'rank' => $currentRank],
         ]]),
         'itunes.apple.com/*' => Http::response(['results' => [[
             'trackId' => 999, 'trackName' => 'Chão de Giz', 'artistName' => 'Zé Ramalho', 'collectionName' => 'Antologia Acústica',
@@ -161,4 +162,14 @@ it('forgets only the asked songs on a fresh check', function () {
     $this->artisan('app:review-versions', ['--fresh' => true, '--ids' => (string) $first->id])->assertSuccessful();
 
     expect(json_decode(File::get(storage_path('app/versions.json')), true))->toHaveKeys([$first->id, $second->id]);
+});
+
+it('does not even ask iTunes when the lead is small', function () {
+    $song = versionSong();
+    fakeStores(currentRank: 650_000);
+
+    $this->artisan('app:review-versions')->assertSuccessful();
+
+    expect(json_decode(File::get(storage_path('app/versions.json')), true)[$song->id]['status'])->toBe('same');
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'itunes.apple.com'));
 });

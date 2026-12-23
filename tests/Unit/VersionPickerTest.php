@@ -72,26 +72,16 @@ it('picks the remaster first, then the album that does not name the artist', fun
         ->and(VersionPicker::track($song, [storeTrack(7, 'Box (Ao Vivo)', 285)], $target))->toBeNull();
 });
 
-it('replaces the same recording only for a remaster or an album that keeps the artist secret', function () {
-    $song = pickerSong(['album' => 'Cidades e Lendas']);
-
-    expect(VersionPicker::improves($song, storeTrack(2, 'Outra Coletânea', 285)))->toBeFalse()
-        ->and(VersionPicker::improves($song, storeTrack(1, 'Cidades e Lendas (Remastered)', 285)))->toBeFalse()
-        ->and(VersionPicker::improves($song, storeTrack(2, 'Cidades (Remastered)', 285)))->toBeTrue()
-        ->and(VersionPicker::improves($song, storeTrack(2, 'Antologia Acústica', 271)))->toBeTrue()
-        // An acoustic take of the same length is still another recording.
-        ->and(VersionPicker::improves($song, storeTrack(2, 'Antologia Acústica', 285)))->toBeTrue()
-        ->and(VersionPicker::improves(pickerSong(['album' => 'Zé Ramalho Sucessos']), storeTrack(2, 'Cidades e Lendas', 285)))->toBeTrue();
+it('swaps only for a lead of 100 thousand on Deezer', function () {
+    expect(VersionPicker::worthSwapping(700_000, 600_000))->toBeTrue()
+        ->and(VersionPicker::worthSwapping(700_000, 600_001))->toBeFalse()
+        ->and(VersionPicker::worthSwapping(700_000, 700_000))->toBeFalse()
+        ->and(VersionPicker::worthSwapping(700_000, null))->toBeFalse();
 });
 
-it('doubts a narrow lead, a current version Deezer does not know and a crowd', function () {
-    $song = pickerSong();
-    $other = storeTrack(2, 'Antologia Acústica', 271);
-
-    expect(VersionPicker::doubts($song, $other, 700, 300))->toBe([])
-        ->and(VersionPicker::doubts($song, $other, 700, 680))->toBe(['popularidade quase igual'])
-        ->and(VersionPicker::doubts($song, $other, 700, null))->toBe(['a versão atual não foi achada no Deezer'])
-        ->and(VersionPicker::doubts($song, storeTrack(2, 'Acústico MTV', 271), 700, 300))->toBe(['acústico que pode ter plateia']);
+it('leaves unticked an acoustic take that may have a crowd', function () {
+    expect(VersionPicker::doubts(storeTrack(2, 'Antologia Acústica', 271)))->toBe([])
+        ->and(VersionPicker::doubts(storeTrack(2, 'Acústico MTV', 271)))->toBe(['acústico que pode ter plateia']);
 });
 
 it('takes "remastered" out of a name and nothing else', function (string $title, string $clean) {

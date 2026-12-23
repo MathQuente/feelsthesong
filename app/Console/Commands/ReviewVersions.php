@@ -66,24 +66,24 @@ class ReviewVersions extends Command
     {
         $candidates = VersionPicker::candidates($song, $this->deezer($song));
         ['target' => $target, 'current_rank' => $currentRank, 'live_leads' => $liveLeads] = VersionPicker::target($song, $candidates);
-        $result = ['status' => 'unmatched', 'live_leads' => $liveLeads];
+        $result = ['status' => $target === null ? 'unmatched' : 'same', 'live_leads' => $liveLeads];
 
-        if ($target !== null) {
+        // iTunes is only asked about the few songs worth changing: it is the slow one.
+        if ($target !== null && VersionPicker::worthSwapping($target['rank'], $currentRank)) {
             $track = VersionPicker::track($song, $this->itunes($song, 'br'), $target)
                 ?? VersionPicker::track($song, $this->itunes($song, 'us'), $target);
 
-            if ($track !== null) {
-                $result['status'] = VersionPicker::improves($song, $track) ? 'proposed' : 'same';
-            }
-
-            if ($result['status'] === 'proposed') {
-                $result += [
+            if ($track === null) {
+                $result['status'] = 'unmatched';
+            } elseif ($track['trackId'] !== $song->itunes_id) {
+                $result = [
+                    'status' => 'proposed',
                     'change' => $this->change($song, $track),
                     'rank' => $target['rank'],
                     'current_rank' => $currentRank,
                     'remaster' => VersionPicker::isRemaster($track),
-                    'doubts' => VersionPicker::doubts($song, $track, $target['rank'], $currentRank),
-                ];
+                    'doubts' => VersionPicker::doubts($track),
+                ] + $result;
             }
         }
 
@@ -115,15 +115,12 @@ class ReviewVersions extends Command
 
         // The title, the artist and the genre of the song stay as they are.
         $new = ItunesLookup::attributes($track);
-        // 1900 stands for a date nobody knows.
-        $current = $song->releaseYear() ? $song->release_date->toDateString() : $new['release_date'];
 
         return $change + [
             'itunes_id' => $new['itunes_id'],
             'album' => $new['album'],
             'length' => $new['length'],
-            // A compilation may carry its own year: for one recording the older date stands.
-            'release_date' => abs($new['length'] - $song->length) <= 3 ? min($new['release_date'], $current) : $new['release_date'],
+            'release_date' => $new['release_date'],
             'preview_url' => $new['preview_url'],
             'artwork_url' => $new['artwork_url'] ?: $song->artwork_url,
         ];

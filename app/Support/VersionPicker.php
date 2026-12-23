@@ -14,8 +14,8 @@ class VersionPicker
     /** Two durations this close are the same recording. */
     private const SAME_LENGTH = 3;
 
-    /** A lead smaller than this is not worth changing a song for. */
-    private const CLOSE_RANK = 0.1;
+    /** A lead smaller than this on Deezer is not worth changing a song for. */
+    private const MIN_GAIN = 100_000;
 
     /**
      * The Deezer search results that are this song by this artist, the most played first.
@@ -86,23 +86,12 @@ class VersionPicker
     }
 
     /**
-     * Whether the chosen track is worth the swap. The same recording is only replaced
-     * for a remaster or for an album that does not give the artist away.
-     *
-     * @param  array<string, mixed>  $track
+     * Only a recording clearly better known than the one in use replaces it. The same
+     * recording gains nothing, and an unknown rank cannot be compared.
      */
-    public static function improves(Song $song, array $track): bool
+    public static function worthSwapping(int $rank, ?int $currentRank): bool
     {
-        if ($track['trackId'] === $song->itunes_id) {
-            return false;
-        }
-
-        if (! self::isSameRecording(self::version($song), self::fromItunes($track))) {
-            return true;
-        }
-
-        return (self::isRemaster($track) && ! str_contains(self::fold($song->title.' '.$song->album), 'remaster'))
-            || (self::namesArtist($song, $song->album) && ! self::namesArtist($song, (string) ($track['collectionName'] ?? '')));
+        return $currentRank !== null && $rank - $currentRank >= self::MIN_GAIN;
     }
 
     /**
@@ -111,24 +100,11 @@ class VersionPicker
      * @param  array<string, mixed>  $track
      * @return list<string>
      */
-    public static function doubts(Song $song, array $track, int $rank, ?int $currentRank): array
+    public static function doubts(array $track): array
     {
-        $doubts = [];
-        $sameRecording = self::isSameRecording(self::version($song), self::fromItunes($track));
-
-        if (! $sameRecording && $currentRank === null) {
-            $doubts[] = 'a versão atual não foi achada no Deezer';
-        }
-
-        if (! $sameRecording && $currentRank !== null && $rank < $currentRank * (1 + self::CLOSE_RANK)) {
-            $doubts[] = 'popularidade quase igual';
-        }
-
-        if (preg_match('/\b(mtv|unplugged)\b/iu', ($track['trackName'] ?? '').' '.($track['collectionName'] ?? ''))) {
-            $doubts[] = 'acústico que pode ter plateia';
-        }
-
-        return $doubts;
+        return preg_match('/\b(mtv|unplugged)\b/iu', ($track['trackName'] ?? '').' '.($track['collectionName'] ?? ''))
+            ? ['acústico que pode ter plateia']
+            : [];
     }
 
     /** @param  array<string, mixed>  $track */

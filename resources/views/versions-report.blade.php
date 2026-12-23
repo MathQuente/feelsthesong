@@ -25,7 +25,7 @@
     <input type="search" id="filter" placeholder="Filtrar artista ou música" aria-label="Filtrar">
     <label><input type="checkbox" id="doubtful"> só as duvidosas</label>
     <button type="button" id="download">Baixar aprovadas.json</button>
-    <small>{{ $counts['checked'] }} conferidas · {{ $counts['proposed'] }} propostas · {{ $counts['same'] }} já certas · {{ $counts['unmatched'] }} sem correspondência segura · {{ $counts['live_leads'] }} em que a mais tocada é ao vivo</small>
+    <small>{{ $counts['checked'] }} conferidas · {{ $counts['proposed'] }} propostas · {{ $counts['same'] }} sem mudança · {{ $counts['unmatched'] }} sem correspondência segura · {{ $counts['live_leads'] }} em que a mais tocada é ao vivo</small>
 </header>
 <main id="list"></main>
 <script>
@@ -51,6 +51,7 @@ const version = (heading, album, year, length, rank, url) => {
     const audio = element('audio');
     audio.controls = true;
     audio.preload = 'none';
+    audio.volume = 0.2;
     audio.src = url;
     box.append(audio);
     return box;
