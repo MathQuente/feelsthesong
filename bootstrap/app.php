@@ -8,6 +8,8 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -30,4 +32,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Inertia would show an error page in a box over the game: load it as the page instead. A partial
+        // reload is the page refreshing itself, and must not take away what the person is doing.
+        $exceptions->respond(function (Response $response, Throwable $error, Request $request) {
+            $failed = $request->isMethod('GET') && $request->header('X-Inertia')
+                && ! $request->header('X-Inertia-Partial-Component') && $response->getStatusCode() >= 400;
+
+            return $failed && ! config('app.debug') ? Inertia::location($request->fullUrl()) : $response;
+        });
     })->create();
