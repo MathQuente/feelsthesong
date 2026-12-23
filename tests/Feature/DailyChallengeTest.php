@@ -46,8 +46,8 @@ it('does not open or link to future challenges', function () {
     $current = makeChallenge(today()->toDateString());
     $future = makeChallenge(today()->addDay()->toDateString(), 2);
 
-    $this->get('/play')->assertInertia(fn (Assert $page) => $page->where('nextId', null));
-    $this->get("/play/{$future->id}")->assertNotFound();
+    $this->get('/play')->assertInertia(fn (Assert $page) => $page->where('nextNumber', null));
+    $this->get('/play/2')->assertNotFound();
     state($future)->assertNotFound();
     state($current)->assertOk();
 });
@@ -330,3 +330,27 @@ it('keeps an album named after its song even when the song names the artist', fu
 
     expect($song->hints()[2]['value'])->toBe('Mesmo nome da música');
 });
+
+it('opens a day by its number within its theme, whatever its id', function (string $category, string $path) {
+    $daysAgo = fn (int $days, int $id) => DailyChallenge::create([
+        'song_id' => makeSong($id)->id, 'date' => today()->subDays($days)->toDateString(), 'category' => $category,
+    ]);
+    $third = $daysAgo(0, 1);
+    $first = $daysAgo(2, 2);
+    $second = $daysAgo(1, 3);
+    $daysAgo(-1, 4);
+
+    foreach ([1 => $first, 2 => $second, 3 => $third] as $number => $day) {
+        $this->get("{$path}/{$number}")->assertInertia(fn (Assert $page) => $page
+            ->where('challenge.id', $day->id)
+            ->where('number', $number)
+            ->where('previousNumber', $number > 1 ? $number - 1 : null)
+            ->where('nextNumber', $number < 3 ? $number + 1 : null));
+    }
+
+    $this->get($path)->assertInertia(fn (Assert $page) => $page->where('challenge.id', $third->id)->where('number', 3));
+
+    foreach (['0', '4', '5', '01', str_repeat('9', 25)] as $missing) {
+        $this->get("{$path}/{$missing}")->assertNotFound();
+    }
+})->with([['geral', '/play'], ['animes', '/play/animes'], ['games', '/play/games']]);

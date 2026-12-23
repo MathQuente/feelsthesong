@@ -30,9 +30,9 @@ function metaDay(string $date, string $category = 'geral', int $id = 1): DailyCh
 
 it('numbers only the preview of a link to one day', function () {
     metaDay(today()->subDay()->toDateString(), 'animes', 1);
-    $day = metaDay(today()->toDateString(), 'animes', 2);
+    metaDay(today()->toDateString(), 'animes', 2);
 
-    expect(meta("/play/{$day->id}", 'og:title'))->toBe('Animes #2 - FeelsTheSong')
+    expect(meta('/play/animes/2', 'og:title'))->toBe('Animes #2 - FeelsTheSong')
         ->and(meta('/play/animes', 'og:title'))->toBe('Desafio do dia - Animes - FeelsTheSong');
 });
 
@@ -66,8 +66,9 @@ it('falls back to the site preview for a room that does not exist', function () 
 });
 
 it('never puts the answer in the head of a page', function (string $category) {
-    $day = metaDay(today()->toDateString(), $category);
-    $head = Str::before($this->get("/play/{$day->id}")->getContent(), '</head>');
+    metaDay(today()->toDateString(), $category);
+    $path = $category === 'geral' ? '/play/1' : "/play/{$category}/1";
+    $head = Str::before($this->get($path)->assertOk()->getContent(), '</head>');
 
     expect($head)->toContain('og:title')->not->toContain('Segredo 1')->not->toContain('Conjunto 1')->not->toContain('Obra 1');
 })->with(['geral', 'animes', 'games']);

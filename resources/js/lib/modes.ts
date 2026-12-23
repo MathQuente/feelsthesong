@@ -37,3 +37,6 @@ export const MODES: Record<
         genres: 'Gêneros do jogo',
     },
 };
+
+export const dayPath = (category: Category, number: number) =>
+    `${MODES[category].path}/${number}`;

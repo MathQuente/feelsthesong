@@ -28,8 +28,8 @@ const props = defineProps<{
     challenge: DailyChallenge;
     category: Category;
     number: number;
-    previousId: number | null;
-    nextId: number | null;
+    previousNumber: number | null;
+    nextNumber: number | null;
     nextResetAt: string;
     today: string;
 }>();
@@ -69,10 +69,10 @@ watch(
 onMounted(() =>
     watch(
         () => props.challenge.id,
-        (id) =>
+        () =>
             rememberDay(
                 props.category,
-                id,
+                props.number,
                 props.challenge.date === props.today,
             ),
         { immediate: true },
@@ -162,7 +162,6 @@ const limit = computed(() =>
                         :key="challenge.id"
                         :category="category"
                         :number="number"
-                        :challenge-id="challenge.id"
                         :won="status === 'won'"
                         :misses="attempts"
                         :guesses="guesses"
@@ -204,14 +203,15 @@ const limit = computed(() =>
             </ErrorNotice>
 
             <DayNav
-                :previous-id="previousId"
-                :next-id="nextId"
+                :category="category"
+                :previous-number="previousNumber"
+                :next-number="nextNumber"
                 :next-reset-at="nextResetAt"
             />
 
             <div class="flex justify-center gap-1 text-sm">
                 <Link
-                    :href="`${MODES[category].path}/dias?dia=${challenge.id}`"
+                    :href="`${MODES[category].path}/dias?dia=${number}`"
                     class="btn-quiet"
                 >
                     Dias anteriores

@@ -75,9 +75,9 @@ it('keeps each category on its own days and numbering', function () {
 
     $this->get('/play/animes')->assertInertia(fn (Assert $page) => $page
         ->where('challenge.id', $today->id)->where('category', 'animes')
-        ->where('number', 2)->where('previousId', $old->id));
+        ->where('number', 2)->where('previousNumber', 1));
     $this->get('/play')->assertInertia(fn (Assert $page) => $page
-        ->where('challenge.id', $geral->id)->where('previousId', null));
+        ->where('challenge.id', $geral->id)->where('previousNumber', null));
 });
 
 it('opens the last released day when a category has none today', function () {

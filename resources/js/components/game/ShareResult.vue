@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { MAX_ATTEMPTS } from '@/composables/useGameState';
-import { MODES } from '@/lib/modes';
+import { dayPath, MODES } from '@/lib/modes';
 import type { Category, Guess, Near } from '@/types/game';
 
 const props = defineProps<{
     category: Category;
     number: number;
-    challengeId: number;
     won: boolean;
     misses: number;
     guesses: Guess[];
@@ -40,7 +39,7 @@ async function share() {
         Array.from({ length: MAX_ATTEMPTS }, (_, index) => square(index)).join(
             '',
         ),
-        `${window.location.origin}/play/${props.challengeId}`,
+        window.location.origin + dayPath(props.category, props.number),
     ].join('\n');
 
     // Phones get their share menu; a desktop one is clumsier than the clipboard.
