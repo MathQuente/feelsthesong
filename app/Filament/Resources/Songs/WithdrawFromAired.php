@@ -32,7 +32,7 @@ class WithdrawFromAired
         $what = $days === 1 ? '1 dia no ar recebe' : "{$days} dias no ar recebem";
         $today = AiredDay::daysOf($songIds)->whereDate('date', today())->exists() ? ', contando o de hoje' : '';
 
-        return "{$what} outra música{$today}. Quem já jogou vai ver como não jogado, e reativar não desfaz.";
+        return "{$what} outra música{$today}: uma ainda sem dia ou, se faltar, uma do fim da agenda, que fica mais curta. Quem já jogou vai ver como não jogado, e reativar não desfaz.";
     }
 
     /** @param  Collection<int, Song>  $songs */
