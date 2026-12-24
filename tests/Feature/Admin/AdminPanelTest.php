@@ -253,14 +253,15 @@ it('filters the general songs by genre, with the genres in Portuguese', function
         ->assertSee('Cristã');
 });
 
-it('freezes the days already released', function () {
+it('keeps the days on air from being deleted', function () {
     $this->actingAs(admin());
     $past = gameDay(adminSong(), today());
     $future = gameDay(adminSong(), today()->addDay());
 
     Livewire::test(ListGameDailyChallenges::class)
-        ->assertTableActionHidden('edit', $past)
-        ->assertTableActionVisible('edit', $future);
+        ->assertTableActionVisible('edit', $past)
+        ->assertTableActionHidden('delete', $past)
+        ->assertTableActionVisible('delete', $future);
 });
 
 it('imports without overwriting what was edited in the panel', function () {

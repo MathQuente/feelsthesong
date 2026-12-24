@@ -4,6 +4,7 @@ namespace App\Filament\Resources\DailyChallenges\Tables;
 
 use App\Filament\Resources\DailyChallenges\Pages\ListDailyChallenges;
 use App\Models\DailyChallenge;
+use App\Support\AiredDay;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -59,7 +60,16 @@ class DailyChallengesTable
                             ? array_values(array_diff($livewire->revealed, [$record->id]))
                             : [...$livewire->revealed, $record->id];
                     }),
-                EditAction::make()->visible(fn (DailyChallenge $record): bool => ! $record->isReleased()),
+                EditAction::make()->using(function (DailyChallenge $record, array $data): DailyChallenge {
+                    if ($record->isReleased()) {
+                        // The locked date does not come with the form.
+                        return AiredDay::put($record->category, $record->date, (int) $data['song_id'], $record);
+                    }
+
+                    $record->update($data);
+
+                    return $record;
+                }),
                 DeleteAction::make()->visible(fn (DailyChallenge $record): bool => ! $record->isReleased()),
             ]);
     }

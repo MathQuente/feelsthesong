@@ -4,6 +4,7 @@ namespace App\Filament\Resources\DailyChallenges\Pages;
 
 use App\Filament\Concerns\RemembersTablePage;
 use App\Models\DailyChallenge;
+use App\Support\AiredDay;
 use App\Support\ScheduleGenerator;
 use App\Support\ScheduleShuffler;
 use Filament\Actions\Action;
@@ -95,7 +96,13 @@ abstract class ListDailyChallenges extends ListRecords
                 }),
             CreateAction::make()
                 ->label('Criar dia')
-                ->mutateDataUsing(fn (array $data): array => [...$data, 'category' => $this->category()]),
+                ->using(function (array $data): DailyChallenge {
+                    $date = Carbon::parse($data['date'])->startOfDay();
+
+                    return AiredDay::covers($date)
+                        ? AiredDay::put($this->category(), $date, (int) $data['song_id'])
+                        : DailyChallenge::create([...$data, 'category' => $this->category()]);
+                }),
         ];
     }
 }

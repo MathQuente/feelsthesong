@@ -56,10 +56,10 @@ abstract class DailyChallengeResource extends Resource
         return 'dias';
     }
 
-    // A day that is already on air never changes: players have seen it.
+    /** A day on air can be edited, under a new id (see AiredDay); it cannot be deleted. */
     public static function canEdit(Model $record): bool
     {
-        return $record instanceof DailyChallenge && ! $record->isReleased();
+        return $record instanceof DailyChallenge;
     }
 
     public static function canDelete(Model $record): bool

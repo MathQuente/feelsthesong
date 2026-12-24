@@ -49,7 +49,8 @@ class PageMeta
     }
 
     /**
-     * The link to one day, which always shows the same challenge and so may carry its number.
+     * The link to one day, which shows one challenge and so may carry its number. A day added before it in
+     * the panel moves the numbers.
      *
      * @return array{title: string, description: string, image: string}
      */

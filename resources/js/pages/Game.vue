@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
 import BrandBar from '@/components/BrandBar.vue';
 import ErrorNotice from '@/components/ErrorNotice.vue';
@@ -48,12 +48,14 @@ const {
     skip,
     giveUpLocked,
     retry,
-} = useGameState(() =>
-    dailySource(
+} = useGameState(() => ({
+    ...dailySource(
         props.challenge.id,
         props.challenge.date === props.today ? props.today : undefined,
     ),
-);
+    // The panel gave this day another song, under a new id.
+    onGone: () => router.reload(),
+}));
 
 const perfect = computed(() => status.value === 'won' && attempts.value === 0);
 
