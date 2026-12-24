@@ -185,7 +185,7 @@ class BatchImport
         // One recording is one song, in whatever mode it already is.
         $ids = Song::whereIn('itunes_id', array_column($chosen, 'itunes_id'))->pluck('itunes_id')->flip();
         $names = Song::where('category', $category)
-            ->when($category !== DailyChallenge::GENERAL, fn ($songs) => $songs->where('work', $work))
+            ->when($category !== DailyChallenge::GENERAL, fn ($songs) => $songs->where('work', $work === null ? null : PlainText::clean($work)))
             ->get(['title', 'artist'])
             ->mapWithKeys(fn (Song $song) => [self::name($song->artist, $song->title) => true])
             ->all();

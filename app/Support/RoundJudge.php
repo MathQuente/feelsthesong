@@ -31,7 +31,10 @@ class RoundJudge
         $status = 'playing';
 
         foreach (array_values($guesses) as $guess) {
-            if ($song->isNamedBy((string) $guess)) {
+            // A round saved in a browser may carry a name as it was stored before.
+            $guess = PlainText::clean((string) $guess);
+
+            if ($song->isNamedBy($guess)) {
                 $status = 'won';
                 break;
             }
@@ -43,9 +46,9 @@ class RoundJudge
                 : collect();
 
             $near[] = match (true) {
-                $siblings->contains(fn (Song $other) => $other->isFromWork((string) $guess)) => 'franchise',
-                $song->sharesArtistWith((string) $guess),
-                $tracks->contains(fn (Song $other) => $other->isFromWork((string) $guess)
+                $siblings->contains(fn (Song $other) => $other->isFromWork($guess)) => 'franchise',
+                $song->sharesArtistWith($guess),
+                $tracks->contains(fn (Song $other) => $other->isFromWork($guess)
                     && $song->sharesArtistWith("{$other->title} — {$other->artist}")) => 'artist',
                 default => null,
             };

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\DailyChallenge;
 use App\Models\Song;
+use App\Support\PlainText;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -49,7 +50,7 @@ class ApplyVersions extends Command
             $song = Song::whereKey($change['id'])->first();
 
             if (! $song || $song->itunes_id !== (int) $change['old_itunes_id']
-                || Song::withoutRemaster($change['title']) !== Song::withoutRemaster($song->title)) {
+                || Song::withoutRemaster(PlainText::clean($change['title'])) !== Song::withoutRemaster($song->title)) {
                 $skipped['changed']++;
 
                 continue;
@@ -62,6 +63,8 @@ class ApplyVersions extends Command
             }
 
             $values = array_intersect_key($change, array_flip([...self::COLUMNS, 'title']));
+            // As it will be stored, or the comparisons with what is stored would miss.
+            $values['title'] = PlainText::clean($values['title']);
 
             if ($this->isTaken($song, $values, $ready)) {
                 $skipped['taken']++;

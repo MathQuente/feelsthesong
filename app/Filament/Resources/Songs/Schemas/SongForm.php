@@ -11,6 +11,7 @@ use App\Support\AniListLookup;
 use App\Support\AudioClip;
 use App\Support\ItunesLookup;
 use App\Support\OpeningTag;
+use App\Support\PlainText;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;
@@ -309,7 +310,7 @@ class SongForm
     /** Fills what is still empty from another song of the same anime or game. */
     private static function copyFromWork(string $category, string $work, Get $get, Set $set): void
     {
-        $sibling = Song::where('category', $category)->where('work', $work)->first();
+        $sibling = Song::where('category', $category)->where('work', PlainText::clean($work))->first();
 
         if ($sibling === null) {
             // A new anime: AniList knows its year, genres, status, episodes and lead.

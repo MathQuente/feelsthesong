@@ -6,6 +6,7 @@ use App\Models\DailyChallenge;
 use App\Models\Song;
 use App\Support\AniListLookup;
 use App\Support\OpeningTag;
+use App\Support\PlainText;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
@@ -108,7 +109,7 @@ class AnimeSource implements Source
      */
     private static function work(array $names, Collection $catalogued): ?array
     {
-        $folded = array_map(fn (string $name) => Str::lower($name), $names);
+        $folded = array_map(fn (string $name) => Str::lower(PlainText::clean($name)), $names);
 
         $known = $catalogued->first(
             fn (Song $song) => array_intersect($folded, array_map(fn (string $name) => Str::lower($name), [(string) $song->work, ...($song->work_aliases ?? [])])) !== [],
