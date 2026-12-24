@@ -35,18 +35,24 @@ class BatchImport
                 $parts = preg_split('/\s+[-–—]\s+/u', $line, 2) ?: [];
                 [$artist, $title] = count($parts) === 2 ? array_map('trim', $parts) : ['', ''];
 
-                return [
-                    'line' => $line,
-                    'artist' => $artist,
-                    'title' => $title,
-                    'state' => $artist === '' || $title === '' ? 'invalid' : 'pending',
-                    'store' => 0,
-                    'deezer' => null,
-                    'loose' => [],
-                    'versions' => [],
-                ];
+                return self::row($line, $artist, $title);
             })
             ->all());
+    }
+
+    /** @return Row */
+    public static function row(string $line, string $artist, string $title): array
+    {
+        return [
+            'line' => $line,
+            'artist' => $artist,
+            'title' => $title,
+            'state' => $artist === '' || $title === '' ? 'invalid' : 'pending',
+            'store' => 0,
+            'deezer' => null,
+            'loose' => [],
+            'versions' => [],
+        ];
     }
 
     /**

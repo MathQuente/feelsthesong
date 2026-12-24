@@ -67,6 +67,7 @@ class ItunesLookup
      * Songs matching a name, to pick from, keyed "store:track id". A store that does not
      * answer is skipped, and a song found in several stores shows once. Titles in the
      * Latin alphabet come first, since the others are hard to tell apart at a glance.
+     * Each store is asked for all it gives, 200: whoever shows them pages them.
      *
      * @param  list<string>  $countries
      * @return array<string, array{title: string, artist: string, album: string, cover: string|null, preview: string, country: string}>
@@ -78,7 +79,7 @@ class ItunesLookup
         foreach ($countries as $country) {
             try {
                 $results = Http::timeout(8)
-                    ->get('https://itunes.apple.com/search', ['term' => $term, 'entity' => 'song', 'limit' => 8, 'country' => $country])
+                    ->get('https://itunes.apple.com/search', ['term' => $term, 'entity' => 'song', 'limit' => 200, 'country' => $country])
                     ->throw()
                     ->collect('results');
             } catch (Throwable) {
@@ -105,7 +106,7 @@ class ItunesLookup
 
         $results = [];
 
-        foreach (collect($found)->sortBy(fn (array $song) => preg_match('/[\p{Han}\p{Hiragana}\p{Katakana}]/u', $song['title']) ? 1 : 0)->take(12) as $song) {
+        foreach (collect($found)->sortBy(fn (array $song) => preg_match('/[\p{Han}\p{Hiragana}\p{Katakana}]/u', $song['title']) ? 1 : 0) as $song) {
             $results[$song['key']] = [
                 'title' => $song['title'],
                 'artist' => $song['artist'],
@@ -127,7 +128,7 @@ class ItunesLookup
      */
     public static function cachedSearch(string $term, array $countries): array
     {
-        $key = 'itunes-search:v2:'.md5($term.'|'.implode(',', $countries));
+        $key = 'itunes-search:v3:'.md5($term.'|'.implode(',', $countries));
 
         return Cache::get($key) ?? tap(self::search($term, $countries), fn (array $found) => $found === [] || Cache::put($key, $found, 600));
     }

@@ -5,9 +5,11 @@ namespace App\Filament\Resources\Songs\Pages;
 use App\Filament\Resources\Songs\Schemas\SongForm;
 use App\Models\DailyChallenge;
 use App\Models\Song;
+use App\Support\ArtistLines;
 use App\Support\BatchImport;
 use App\Support\OpeningTag;
 use App\Support\VersionPicker;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
@@ -54,7 +56,7 @@ class ImportSongsPage extends Page
         abort_unless(static::getResource()::canCreate(), 403);
 
         $batch = $this->batch();
-        $this->form->fill($batch['work'] ?? []);
+        $this->form->fill(['per_artist' => ArtistLines::PER_ARTIST[0], ...$batch['work'] ?? []]);
         $this->ticked = $batch['ticked'] ?? [];
         $this->picked = $batch['picked'] ?? [];
         $this->openings = $batch['openings'] ?? [];
@@ -82,10 +84,16 @@ class ImportSongsPage extends Page
             ...($this->category() === DailyChallenge::GENERAL ? [] : SongForm::workSections($this->category(), withOpening: false)),
             Textarea::make('lines')
                 ->label('Músicas, uma por linha')
-                ->placeholder('Artista - Música')
-                ->helperText('Até '.BatchImport::MAX.' linhas. Cada uma leva de 3 a 9 segundos. Deixe a aba aberta.')
+                ->placeholder($this->takesArtists() ? 'Artista - Música, ou só o artista' : 'Artista - Música')
+                ->helperText('Até '.BatchImport::MAX.' linhas.'.($this->takesArtists() ? ' Uma linha só com o artista traz as mais tocadas dele que faltam no catálogo.' : '').' Cada música leva de 3 a 9 segundos. Deixe a aba aberta.')
                 ->rows(10)
                 ->visible(fn (): bool => $this->rows() === []),
+            Select::make('per_artist')
+                ->label('Quantas por artista')
+                ->options(array_combine(ArtistLines::PER_ARTIST, array_map(strval(...), ArtistLines::PER_ARTIST)))
+                ->default(ArtistLines::PER_ARTIST[0])
+                ->selectablePlaceholder(false)
+                ->visible(fn (): bool => $this->takesArtists() && $this->rows() === []),
         ]);
     }
 
@@ -101,9 +109,9 @@ class ImportSongsPage extends Page
     public function start(): bool
     {
         $data = $this->form->getState();
-        $rows = BatchImport::parse((string) ($data['lines'] ?? ''));
+        $rows = $this->read((string) ($data['lines'] ?? ''));
 
-        if (! $this->accepts(count($rows))) {
+        if ($rows === null) {
             return false;
         }
 
@@ -129,9 +137,9 @@ class ImportSongsPage extends Page
     public function searchMissing(): bool
     {
         $kept = array_filter($this->rows(), fn (array $row) => ! in_array($row['state'], ['missing', 'invalid', 'failed'], true));
-        $new = BatchImport::parse($this->missingLines);
+        $new = $this->read($this->missingLines, array_values($kept));
 
-        if (! $this->accepts(count($kept) + count($new))) {
+        if ($new === null) {
             return false;
         }
 
@@ -275,21 +283,78 @@ class ImportSongsPage extends Page
         return $columns;
     }
 
-    private function accepts(int $lines): bool
+    private function takesArtists(): bool
     {
-        if ($lines === 0) {
+        return $this->category() === DailyChallenge::GENERAL;
+    }
+
+    private function refuseTooMany(int $total, int $artists, int $each, bool $canChooseEach): void
+    {
+        $notification = Notification::make()->danger();
+
+        if ($artists === 0) {
+            $notification->title("São {$total} linhas.")->body('Tire '.($total - BatchImport::MAX).' ou faça dois lotes.')->send();
+
+            return;
+        }
+
+        $read = $artists === 1 ? '1 linha foi lida como artista' : "{$artists} linhas foram lidas como artista";
+
+        // With rows already listed, the quantity field is not on the screen.
+        $less = $canChooseEach ? 'Diminua os artistas ou a quantidade por artista.' : 'Diminua os artistas.';
+
+        $notification->title("Pode dar {$total} músicas, e o lote leva ".BatchImport::MAX.'.')
+            ->body("{$read}, com até {$each} músicas cada. {$less}")
+            ->send();
+    }
+
+    /**
+     * The rows of a text, artists already turned into their songs, or null when the
+     * batch cannot take them.
+     *
+     * @param  list<Row>  $kept  rows that stay in the batch
+     * @return list<Row>|null
+     */
+    private function read(string $text, array $kept = []): ?array
+    {
+        $rows = BatchImport::parse($text);
+        $each = (int) ($this->data['per_artist'] ?? 0);
+        $each = in_array($each, ArtistLines::PER_ARTIST, true) ? $each : ArtistLines::PER_ARTIST[0];
+        $artists = $this->takesArtists() ? count(array_filter($rows, ArtistLines::is(...))) : 0;
+        // Counted before asking Deezer anything, as if every artist filled their share.
+        $total = count($kept) + count($rows) + $artists * ($each - 1);
+
+        if (count($kept) + count($rows) === 0) {
             Notification::make()->danger()->title('Escreva pelo menos uma música.')->send();
 
-            return false;
+            return null;
         }
 
-        if ($lines > BatchImport::MAX) {
-            Notification::make()->danger()->title("São {$lines} linhas.")->body('Tire '.($lines - BatchImport::MAX).' ou faça dois lotes.')->send();
+        if ($total > BatchImport::MAX) {
+            $this->refuseTooMany($total, $artists, $each, $kept === []);
 
-            return false;
+            return null;
         }
 
-        return true;
+        if ($artists === 0) {
+            return $rows;
+        }
+
+        $expanded = ArtistLines::expand($rows, $each, $kept);
+
+        if ($expanded['nothing'] !== []) {
+            Notification::make()->warning()
+                ->title('Nada novo de '.implode(', ', $expanded['nothing']).'.')
+                ->body('O que há já está no catálogo ou é ao vivo, remix etc.')
+                ->send();
+
+            // Nothing to search: what was written stays in the field.
+            if ($expanded['rows'] === []) {
+                return null;
+            }
+        }
+
+        return $expanded['rows'];
     }
 
     /** Ticks what is new and ready, and lists what found nothing to be corrected. */

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Song;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -18,10 +19,17 @@ class Deezer
         return self::data('search', ['q' => $term, 'limit' => 50]);
     }
 
-    /** @return array<string, mixed>|null the first artist by that name */
+    /**
+     * Only an artist of that very name: a similar one would bring someone else's songs.
+     *
+     * @return array<string, mixed>|null
+     */
     public static function artist(string $name): ?array
     {
-        return self::data('search/artist', ['q' => $name, 'limit' => 1])[0] ?? null;
+        return array_find(
+            self::data('search/artist', ['q' => $name, 'limit' => 5]),
+            fn (array $artist) => VersionPicker::fold($artist['name']) === VersionPicker::fold($name),
+        );
     }
 
     /** @return array<int, array<string, mixed>> */
@@ -30,10 +38,17 @@ class Deezer
         return self::data("artist/{$artist}/related", ['limit' => 20]);
     }
 
-    /** @return array<int, array<string, mixed>> the most played tracks of the artist */
-    public static function top(int $artist): array
+    /**
+     * The most played tracks of the artist, without live takes, remixes and the like.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function top(int $artist, int $limit = 10): array
     {
-        return self::data("artist/{$artist}/top", ['limit' => 10]);
+        return array_values(array_filter(
+            self::data("artist/{$artist}/top", ['limit' => $limit]),
+            fn (array $track) => ! Song::isAlternateVersion($track['title'], $track['album']['title'] ?? '', true),
+        ));
     }
 
     /**

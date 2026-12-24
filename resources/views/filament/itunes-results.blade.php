@@ -40,6 +40,12 @@
                     </div>
                 @endforeach
             </div>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.5rem;">
+                <span style="font-size: 0.75rem; opacity: 0.65;">{{ count($results) }} de {{ $total }}</span>
+                @if (count($results) < $total)
+                    <x-filament::button color="gray" size="sm" wire:click="showMoreItunes" wire:loading.attr="disabled">Ver mais</x-filament::button>
+                @endif
+            </div>
         @endif
     </div>
 </div>

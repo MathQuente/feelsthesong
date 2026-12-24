@@ -8,6 +8,16 @@ use Filament\Notifications\Notification;
 /** @property array<string, mixed>|null $data */
 trait PicksFromItunes
 {
+    public const ITUNES_PAGE = 20;
+
+    /** How many of the results under the search field are listed. */
+    public int $itunesShown = self::ITUNES_PAGE;
+
+    public function showMoreItunes(): void
+    {
+        $this->itunesShown += self::ITUNES_PAGE;
+    }
+
     /** Called by the results listed under the iTunes search field. */
     public function pickItunes(string $key): void
     {
