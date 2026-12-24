@@ -115,3 +115,20 @@ it('does not import again a song stored before "remastered" left the names', fun
 
     expect(Song::count())->toBe(1);
 });
+
+it('knows a song that arrives written another way under another id', function () {
+    Song::create([
+        'itunes_id' => 1, 'title' => "Don't", 'artist' => 'Doja Cat', 'album' => 'Hot Pink', 'genre' => 'Pop',
+        'length' => 200, 'release_date' => '2019-11-07',
+        'preview_url' => 'https://example.com/preview.m4a', 'artwork_url' => 'https://example.com/cover.jpg',
+    ]);
+    Http::fake(['*' => Http::response(['results' => [[
+        'trackId' => 2, 'trackName' => 'Don’t', 'artistName' => 'Doja Cat', 'collectionName' => 'Outro',
+        'previewUrl' => 'https://example.com/other.m4a', 'releaseDate' => '2020-01-01T00:00:00Z',
+        'trackTimeMillis' => 200000, 'primaryGenreName' => 'Pop', 'artworkUrl100' => 'https://example.com/100x100.jpg',
+    ]]])]);
+
+    $this->artisan('app:import-songs', ['artist' => 'Doja Cat'])->assertSuccessful();
+
+    expect(Song::count())->toBe(1);
+});

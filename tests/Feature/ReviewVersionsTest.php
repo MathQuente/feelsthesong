@@ -186,3 +186,12 @@ it('leaves unticked a newer take, a compilation and a crowd', function (string $
     'soundtrack' => ['Music From The Netflix Film', '1986-01-01', ['a nova é de coletânea ou trilha']],
     'crowd' => ['Acústico MTV', '1986-01-01', ['acústico que pode ter plateia']],
 ]);
+
+it('applies a list made while the title still had its old spelling', function () {
+    $song = versionSong(['title' => "Don't"]);
+
+    $this->artisan('app:apply-versions', ['file' => approved([change($song, ['title' => 'Don’t'])])])
+        ->expectsConfirmation('Change them?', 'yes')->assertSuccessful();
+
+    expect($song->fresh()->itunes_id)->toBe(999);
+});

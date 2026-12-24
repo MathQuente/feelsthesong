@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Song;
 use App\Support\ArtistMatcher;
 use App\Support\GenreResolver;
+use App\Support\PlainText;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -79,10 +80,11 @@ class ImportSongs extends Command
                 continue;
             }
 
-            $title = Song::withoutRemaster($track['trackName']);
+            $title = PlainText::clean(Song::withoutRemaster($track['trackName']));
+            $artist = PlainText::clean($track['artistName']);
 
             // The same song comes on every compilation; one copy is one answer.
-            $known = Song::whereIn('title', [$title, $track['trackName']])->where('artist', $track['artistName'])
+            $known = Song::whereIn('title', [$title, PlainText::clean($track['trackName'])])->where('artist', $artist)
                 ->where(fn ($songs) => $songs->whereNull('itunes_id')->orWhere('itunes_id', '!=', $track['trackId']))->exists();
 
             if ($known) {

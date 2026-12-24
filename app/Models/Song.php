@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\GenreGroups;
 use App\Support\GenreLabel;
 use App\Support\NameMask;
+use App\Support\PlainText;
 use App\Support\ScheduleGenerator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -126,9 +127,29 @@ class Song extends Model
         'category', 'active', 'work', 'franchise', 'work_aliases', 'work_year', 'work_genre', 'details',
     ];
 
+    /** Names are stored in plain form, however the store wrote them. */
+    public function setAttribute($key, $value)
+    {
+        if (in_array($key, ['title', 'artist', 'album', 'work', 'franchise'], true) && is_string($value)) {
+            $value = PlainText::clean($value);
+        }
+
+        if ($key === 'work_aliases' && is_array($value)) {
+            $value = array_map(fn ($alias) => is_string($alias) ? PlainText::clean($alias) : $alias, $value);
+        }
+
+        return parent::setAttribute($key, $value);
+    }
+
     public static function largeArtwork(string $url): string
     {
         return str_replace('100x100', '300x300', $url);
+    }
+
+    /** Players leave them out: "dont" is "don't". */
+    private static function withoutApostrophes(string $value): string
+    {
+        return str_replace("'", '', $value);
     }
 
     /**
@@ -137,8 +158,8 @@ class Song extends Model
      */
     public function isNamedBy(string $guess): bool
     {
-        $guess = Str::lower(trim($guess));
-        $title = Str::lower(self::withoutRemaster($this->title));
+        $guess = self::withoutApostrophes(Str::lower(trim($guess)));
+        $title = self::withoutApostrophes(Str::lower(self::withoutRemaster($this->title)));
         // A round saved in a browser may still carry the name from before it was cleaned.
         $named = fn (string $name) => self::withoutRemaster($name) === $title;
 
@@ -154,22 +175,30 @@ class Song extends Model
      * no default escape character.
      */
     private const MATCHABLE = [
-        'title' => ['"title" LIKE ? ESCAPE \'\\\'', '"title"::text ILIKE ? ESCAPE \'\\\''],
-        'artist' => ['"artist" LIKE ? ESCAPE \'\\\'', '"artist"::text ILIKE ? ESCAPE \'\\\''],
-        'work' => ['"work" LIKE ? ESCAPE \'\\\'', '"work"::text ILIKE ? ESCAPE \'\\\''],
-        'work_aliases' => ['"work_aliases" LIKE ? ESCAPE \'\\\'', '"work_aliases"::text ILIKE ? ESCAPE \'\\\''],
+        'title' => ['REPLACE("title", \'\'\'\', \'\') LIKE ? ESCAPE \'\\\'', 'REPLACE("title"::text, \'\'\'\', \'\') ILIKE ? ESCAPE \'\\\''],
+        'artist' => ['REPLACE("artist", \'\'\'\', \'\') LIKE ? ESCAPE \'\\\'', 'REPLACE("artist"::text, \'\'\'\', \'\') ILIKE ? ESCAPE \'\\\''],
+        'work' => ['REPLACE("work", \'\'\'\', \'\') LIKE ? ESCAPE \'\\\'', 'REPLACE("work"::text, \'\'\'\', \'\') ILIKE ? ESCAPE \'\\\''],
+        'work_aliases' => ['REPLACE("work_aliases", \'\'\'\', \'\') LIKE ? ESCAPE \'\\\'', 'REPLACE("work_aliases"::text, \'\'\'\', \'\') ILIKE ? ESCAPE \'\\\''],
     ];
 
     /**
-     * Songs where any column contains the term, ignoring case. `%`, `_` and `\` in the term are literal.
+     * Songs where any column contains the term, ignoring case and apostrophes. `%`, `_` and `\` in the term are literal.
      *
      * @param  Builder<Song>  $query
      * @param  list<'title'|'artist'|'work'|'work_aliases'>  $columns
      */
     public function scopeMatching(Builder $query, array $columns, string $term): void
     {
+        $term = self::withoutApostrophes(PlainText::clean($term));
         $pattern = '%'.addcslashes($term, '%_\\').'%';
         $postgres = $query->getModel()->getConnection()->getDriverName() === 'pgsql';
+
+        // With nothing left to look for, the pattern would match every song.
+        if ($term === '') {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
 
         $query->where(function (Builder $matches) use ($columns, $pattern, $postgres) {
             foreach ($columns as $column) {
@@ -186,10 +215,10 @@ class Song extends Model
 
     public function isFromWork(string $guess): bool
     {
-        $guess = Str::lower(trim($guess));
+        $guess = self::withoutApostrophes(Str::lower(trim($guess)));
 
         foreach ($this->workNames() as $name) {
-            $name = Str::lower($name);
+            $name = self::withoutApostrophes(Str::lower($name));
 
             if ($guess === $name || Str::startsWith($guess, "{$name}: ")) {
                 return true;
