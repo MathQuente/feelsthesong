@@ -10,6 +10,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -41,6 +42,10 @@ class DailyChallengesTable
                         false: fn (Builder $query) => $query->scopes(['upcoming']),
                         blank: fn (Builder $query) => $query,
                     ),
+                Filter::make('inactive_song')
+                    ->label('Música desativada')
+                    ->toggle()
+                    ->query(fn (Builder $query) => $query->whereHas('song', fn (Builder $song) => $song->where('active', false))),
             ])
             ->recordActions([
                 Action::make('listen')

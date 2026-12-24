@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Songs\Schemas;
 
 use App\Filament\Resources\Songs\Pages\CreateSong;
 use App\Filament\Resources\Songs\Pages\EditSong;
+use App\Filament\Resources\Songs\WithdrawFromAired;
 use App\Models\DailyChallenge;
 use App\Models\Song;
 use App\Support\AniListLookup;
@@ -128,7 +129,12 @@ class SongForm
                 Toggle::make('active')
                     ->label('Ativa')
                     ->default(true)
-                    ->helperText('Desativada, a música sai da busca e da agenda. Os dias futuros dela passam para outra música ainda sem dia; os que já foram ao ar ficam.')
+                    ->live()
+                    ->helperText('Desativada, a música deixa de ser sorteada e agendada, e os dias futuros dela passam para outra. Os que já saíram só mudam se você ligar a chave que aparece abaixo; ficando com ela, ela segue na busca.')
+                    ->columnSpanFull(),
+                WithdrawFromAired::toggle()
+                    ->visible(fn (Get $get, ?Song $record): bool => ! $get('active') && $record !== null && WithdrawFromAired::days([$record->id]) > 0)
+                    ->helperText(fn (?Song $record): string => WithdrawFromAired::warning([(int) $record?->id]))
                     ->columnSpanFull(),
                 TextInput::make('itunes_id')
                     ->label('Id do iTunes')
