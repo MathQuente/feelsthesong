@@ -192,7 +192,7 @@ class VersionPicker
     }
 
     /** The whole name, or the main artist of a list: a looser match would let cover acts in. */
-    private static function isSameArtist(string $ours, string $theirs): bool
+    public static function isSameArtist(string $ours, string $theirs): bool
     {
         $main = fn (string $names) => preg_split('/\s*(?:,|\bfeat\.|\bft\.|\bfeaturing\b)\s*/iu', $names)[0] ?? $names;
         $fold = fn (string $name) => preg_replace('/^(?:the|os|as|o|a) /', '', self::fold((string) preg_replace('/\s+(?:&|e|and)\s+/iu', ' ', $name)));

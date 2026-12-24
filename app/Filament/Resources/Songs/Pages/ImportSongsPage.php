@@ -126,7 +126,7 @@ class ImportSongsPage extends Page
     public function step(): string
     {
         $rows = $this->rows();
-        $result = BatchImport::step($rows, $this->category());
+        $result = BatchImport::step($rows, $this->category(), explicit: true);
         $this->store($rows);
         $this->refreshRows();
 

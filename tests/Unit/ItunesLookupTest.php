@@ -32,7 +32,7 @@ it('searches the stores by name, with the store of each result and latin titles 
     $results = ItunesLookup::search('x', ['us', 'jp']);
 
     expect(array_keys($results))->toBe(['us:1', 'jp:4', 'jp:3'])
-        ->and($results['us:1'])->toBe(['title' => 'Greenpath', 'artist' => 'Christopher Larkin', 'album' => 'Hollow Knight', 'cover' => 'https://x/60x60.jpg', 'preview' => 'https://x/1.m4a', 'country' => 'us']);
+        ->and($results['us:1'])->toBe(['title' => 'Greenpath', 'artist' => 'Christopher Larkin', 'album' => 'Hollow Knight', 'cover' => 'https://x/60x60.jpg', 'preview' => 'https://x/1.m4a', 'country' => 'us', 'explicit' => false, 'replaces' => []]);
 });
 
 it('answers a failed search with no results', function () {
