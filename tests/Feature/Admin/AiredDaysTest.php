@@ -352,3 +352,53 @@ it('warns about today only when today is one of the days', function (int $offset
 
     expect(str_contains(WithdrawFromAired::warning([$song->id]), 'hoje'))->toBe($mentioned);
 })->with(['today' => [0, true], 'past' => [-1, false]]);
+
+it('pulls from the end of the schedule, not from old days, when no song is waiting', function () {
+    $song = airedSong();
+    $old = airedSong();
+    dayOf($old, -500);
+    $past = [dayOf($song, -6), dayOf($song, -5)];
+    $future = [airedSong(), airedSong(), airedSong()];
+    foreach ($future as $offset => $scheduled) {
+        dayOf($scheduled, $offset + 1);
+    }
+    $ids = array_map(fn (Song $song) => $song->id, $future);
+
+    deactivate($song)->assertNotified('2 dias trocados.');
+
+    // Taken from the last day backwards, so no other day changes and no date is left empty.
+    expect([songOn(-6), songOn(-5)])->toBe([$ids[2], $ids[1]])
+        ->and(DailyChallenge::upcoming()->count())->toBe(1)
+        ->and(songOn(1))->toBe($ids[0])
+        ->and(DailyChallenge::pluck('song_id')->duplicates())->toBeEmpty()
+        ->and(songOn(-500))->toBe($old->id);
+});
+
+it('uses a song waiting for a day before pulling one from the schedule', function () {
+    $song = airedSong();
+    $waiting = airedSong();
+    dayOf($song, -5);
+    $scheduled = dayOf(airedSong(), 1);
+
+    deactivate($song);
+
+    expect(songOn(-5))->toBe($waiting->id)
+        ->and($scheduled->fresh()->song_id)->toBe($scheduled->song_id);
+});
+
+it('passes over the last song when it repeats the franchise of the days around', function () {
+    $song = airedSong('Alvo');
+    dayOf(airedSong('Vizinho'), -6);
+    dayOf($song, -5);
+    $other = airedSong('Outro');
+    $same = airedSong('Vizinho');
+    dayOf($other, 1);
+    dayOf($same, 2);
+
+    deactivate($song);
+
+    // The date it left takes the last song, and the agenda ends a day sooner.
+    expect(songOn(-5))->toBe($other->id)
+        ->and(songOn(1))->toBe($same->id)
+        ->and(DailyChallenge::upcoming()->count())->toBe(1);
+});

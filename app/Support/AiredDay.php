@@ -54,7 +54,8 @@ class AiredDay
     }
 
     /**
-     * Takes deactivated songs off the days on air: each keeps its date and gets another song. A day
+     * Takes deactivated songs off the days on air: each keeps its date and gets another song, one
+     * waiting for a day or, with none, one from the end of the schedule, which gets shorter. A day
      * with no song left to give stays as it is, since removing it would renumber the ones after.
      * No song is handed out twice.
      *
@@ -68,7 +69,7 @@ class AiredDay
             $given = [];
 
             foreach ($days as $day) {
-                $replacement = ScheduleGenerator::replacementFor($day, $given);
+                $replacement = ScheduleGenerator::replacementFor($day, $given, pull: true);
 
                 if ($replacement) {
                     self::put($day->category, $day->date, $replacement->id, $day);

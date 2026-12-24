@@ -76,6 +76,19 @@ class ScheduleGenerator
     }
 
     /**
+     * Playable songs of the last days of the schedule, the last one first.
+     *
+     * @return EloquentCollection<int, Song>
+     */
+    private static function latest(string $category, int $days): EloquentCollection
+    {
+        $ids = DailyChallenge::where('category', $category)->upcoming()->orderByDesc('date')->limit($days)->pluck('song_id');
+        $order = $ids->flip();
+
+        return Song::playable($category)->whereKey($ids)->get()->sortBy(fn (Song $song) => $order[$song->id])->values();
+    }
+
+    /**
      * What neighbouring days must not repeat. Openings and game tracks have no genre worth
      * spacing, so each franchise is kept apart instead; null keeps the genre spacing.
      *
@@ -94,8 +107,9 @@ class ScheduleGenerator
      * the distance, the closest fit; null when nothing is left.
      *
      * @param  list<int>  $except  old songs not to bring back again
+     * @param  bool  $pull  with none waiting, take one still to come before bringing one back
      */
-    public static function replacementFor(DailyChallenge $day, array $except = []): ?Song
+    public static function replacementFor(DailyChallenge $day, array $except = [], bool $pull = false): ?Song
     {
         $category = $day->category;
         $key = self::spacingKey($category) ?? fn (Song $song) => ScheduleSpacer::group($song->genre);
@@ -113,6 +127,11 @@ class ScheduleGenerator
         $artists = $around->map(fn (DailyChallenge $other) => $other->song->artist)->filter()->all();
 
         $candidates = Song::playable($category)->whereDoesntHave('dailyChallenges')->get()->shuffle();
+
+        // Not shuffled: taking the very last day leaves no gap for another song to be moved into.
+        if ($candidates->isEmpty() && $pull) {
+            $candidates = self::latest($category, 50);
+        }
 
         if ($candidates->isEmpty()) {
             $candidates = self::oldest($category, 50, $except)->shuffle();
