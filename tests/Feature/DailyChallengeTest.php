@@ -270,14 +270,14 @@ it('changes nothing on a dry run', function () {
     expect(DailyChallenge::orderBy('id')->get(['id', 'song_id', 'date'])->toArray())->toBe($before);
 });
 
-it('keeps the artist out of the album hint', function (string $artist, string $album, string $hint) {
+it('shows the album as it is in the hint, and tells which albums name the artist', function (string $artist, string $album, ?string $masked) {
     $song = makeSong(9);
     $song->artist = $artist;
     $song->album = $album;
 
-    expect($song->hints()[2]['value'])->toBe($hint)
-        // The result card after the round still shows the album as it is.
-        ->and($song->albumName())->toBe($album);
+    expect($song->hints()[2]['value'])->toBe($album)
+        // The version picker prefers an album that does not name the artist.
+        ->and($song->maskedAlbum())->toBe($masked);
 })->with([
     'artist after a dash' => ['Biquini Cavadão', 'Fundamental - Biquini Cavadão', 'Fundamental'],
     'artist before a dash' => ['Biquini Cavadão', 'Biquini Cavadão - Ao Vivo', 'Ao Vivo'],
@@ -285,23 +285,23 @@ it('keeps the artist out of the album hint', function (string $artist, string $a
     'case and accents do not matter' => ['Biquini Cavadão', 'Fundamental - BIQUINI CAVADAO', 'Fundamental'],
     'in brackets' => ['Grupo Farol', 'Janelas (Grupo Farol)', 'Janelas'],
     'one of several artists' => ['Grupo Farol & Banda Aurora', 'Janelas - Banda Aurora', 'Janelas'],
-    'self titled' => ['Grupo Farol', 'Grupo Farol', 'Mesmo nome do artista'],
+    'self titled' => ['Grupo Farol', 'Grupo Farol', null],
     'inside a longer name' => ['Farol', 'Farol da Barra', '___ da Barra'],
     'artist not in the album' => ['Grupo Farol', 'Janelas', 'Janelas'],
     'followed by more words' => ['Farol', 'Janelas - Farol Ao Vivo', 'Janelas - ___ Ao Vivo'],
     'in the middle of a name' => ['Farol', 'Janelas Farol - Ao Vivo', 'Janelas ___ - Ao Vivo'],
     'inside a phrase' => ['Michael Jackson', 'The Essential Michael Jackson', 'The Essential ___'],
     'only part of the name' => ['Harry Styles', "Harry's House", "___'s House"],
-    'nothing left but the name' => ['Camila Cabello', 'Camila', 'Mesmo nome do artista'],
-    'two artists and nothing else' => ['Zezé Di Camargo & Luciano', 'Camargo & Luciano', 'Mesmo nome do artista'],
+    'nothing left but the name' => ['Camila Cabello', 'Camila', null],
+    'two artists and nothing else' => ['Zezé Di Camargo & Luciano', 'Camargo & Luciano', null],
     'written without the space' => ['CPM 22', 'CPM22 Acústico', '___ Acústico'],
     'without its leading article' => ['O Rappa', 'Rappa-Mundi', '___-Mundi'],
     'known nickname' => ['Eminem', 'The Marshall Mathers LP', 'The ___ LP'],
-    'nickname inside a word' => ['Feid', 'FERXXOCALIPSIS', 'Mesmo nome do artista'],
+    'nickname inside a word' => ['Feid', 'FERXXOCALIPSIS', null],
     'generic word of a name stays' => ['Grupo Farol', 'Grupo Aurora', 'Grupo Aurora'],
     'short name is not a substring' => ['Sia', 'Ansiada', 'Ansiada'],
     'a title made of a symbol' => ['Ed Sheeran', '÷', '÷'],
-    'an album that is only the name in brackets' => ['Grupo Farol', '(Grupo Farol)', 'Mesmo nome do artista'],
+    'an album that is only the name in brackets' => ['Grupo Farol', '(Grupo Farol)', null],
     'short name left after the article' => ['The Who', "Who's Next", "___'s Next"],
     'three letter word of a longer name stays' => ['Jorge Ben', 'Big Ben', 'Big Ben'],
 ]);
@@ -316,11 +316,12 @@ it('lists a song once when it comes on several albums', function () {
         ->assertJsonCount(2, 'results');
 });
 
-it('hides a guest named only in the title from the album hint', function () {
+it('counts a guest named only in the title as an artist of the album', function () {
     $song = makeSong(9, 'Maré Alta (feat. Banda Aurora)');
     $song->album = 'Noites de Aurora';
 
-    expect($song->hints()[2]['value'])->toBe('Noites de ___');
+    expect($song->maskedAlbum())->toBe('Noites de ___')
+        ->and($song->hints()[2]['value'])->toBe('Noites de Aurora');
 });
 
 it('keeps an album named after its song even when the song names the artist', function () {
@@ -328,7 +329,7 @@ it('keeps an album named after its song even when the song names the artist', fu
     $song->artist = 'Farol';
     $song->album = 'Farol Aceso - Single';
 
-    expect($song->hints()[2]['value'])->toBe('___ Aceso');
+    expect($song->maskedAlbum())->toBe('___ Aceso');
 });
 
 it('opens a day by its number within its theme, whatever its id', function (string $category, string $path) {

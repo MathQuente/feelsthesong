@@ -28,10 +28,10 @@ it('starts gospel songs 15 seconds in', function (string $genre, int $start) {
     'rock' => ['Rock', 0],
 ]);
 
-it('shows the album even when it is named after the song, without the guests', function (string $title, string $album, string $hint) {
+it('does not mask an album named after the song, and drops its guests', function (string $title, string $album, string $hint) {
     $song = new Song(['title' => $title, 'artist' => 'Doja Cat', 'album' => $album]);
 
-    expect($song->albumHint())->toBe($hint);
+    expect($song->maskedAlbum())->toBe($hint);
 })->with([
     'same name' => ['Kiss Me More', 'Kiss Me More', 'Kiss Me More'],
     'single' => ['Kiss Me More', 'Kiss Me More - Single', 'Kiss Me More'],
