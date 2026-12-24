@@ -76,7 +76,7 @@
                         {{ $summary['saved'] - $summary['playable'] }} ficaram de fora por falta de dado, como capa ou data.
                     @endif
                 </p>
-                <p style="{{ $muted }} margin-top: 0.5rem;">No desafio diário elas ganham dia só quando você usar “Gerar agenda”, depois do último dia já marcado.</p>
+                <p style="{{ $muted }} margin-top: 0.5rem;">No desafio diário elas ganham dia quando você marca e usa “Colocar em dias” na lista, ou com “Gerar agenda”, depois do último dia.</p>
                 <div style="{{ $line }} margin-top: 1rem;">
                     <x-filament::button tag="a" :href="static::getResource()::getUrl('index')">Ver as músicas</x-filament::button>
                     <x-filament::button color="gray" wire:click="$set('summary', null)">Começar outro lote</x-filament::button>
