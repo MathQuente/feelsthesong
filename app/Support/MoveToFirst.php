@@ -3,69 +3,86 @@
 namespace App\Support;
 
 use App\Models\DailyChallenge;
+use App\Models\Song;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
+use InvalidArgumentException;
 
 /**
- * Brings the songs of days still to come to the first days of their mode. The others move forward
- * to make room, and the dates stay.
+ * Takes songs from days still to come and gives each a new day before the first of its mode, so
+ * it becomes number 1. No day on air changes; the days still to come close the gaps and the
+ * schedule ends earlier.
+ *
+ * @phpstan-type Plan array{
+ *     songs: Collection<int, Song>, changes: array<int, int>, removed: array<int, int|string>,
+ *     moved: int, leftOut: int, start: ?Carbon, end: ?Carbon
+ * }
  */
 class MoveToFirst
 {
     /**
-     * What bringing these days would do, without doing it. Days whose song is out of the game stay
-     * where they are, so the first day taken may not be number 1.
+     * What bringing these days would do, without doing it. A song that already aired stays, since
+     * it would be on two days that are over.
      *
      * @param  array<int, int|string>  $dayIds
-     * @return array{changes: array<int, int>, moved: int, leftOut: int, aired: int, repeats: int, position: int}
+     * @return Plan `start` is the date of the new number 1 and `end` the last date left
+     *
+     * @throws InvalidArgumentException when the new days would pass the floor
      */
     public static function plan(string $category, array $dayIds): array
     {
-        $days = DailyChallenge::where('category', $category)->orderBy('date')->get();
-        $movable = ScheduleShuffler::movable($category, $days);
-        $picked = $movable->whereIn('id', $dayIds)->reject->isReleased();
+        $days = DailyChallenge::with('song')->where('category', $category)->orderBy('date')->get();
+        $upcoming = $days->reject->isReleased()->values();
+        $aired = $days->filter->isReleased()->pluck('song_id')->flip();
 
-        $plan = ['changes' => [], 'moved' => $picked->count(), 'leftOut' => count($dayIds) - $picked->count(), 'aired' => 0, 'repeats' => 0, 'position' => 1];
+        $picked = ScheduleShuffler::movable($category, $upcoming)->whereIn('id', $dayIds)
+            ->reject(fn (DailyChallenge $day) => $aired->has($day->song_id))
+            ->unique('song_id')->values();
+
+        $plan = [
+            'songs' => new Collection($picked->map(fn (DailyChallenge $day): Song => $day->song)->all()),
+            'changes' => [], 'removed' => [],
+            'moved' => $picked->count(), 'leftOut' => count($dayIds) - $picked->count(),
+            'start' => null, 'end' => null,
+        ];
 
         if ($picked->isEmpty()) {
             return $plan;
         }
 
-        $until = $picked->last()->date;
-        $window = $movable->filter(fn (DailyChallenge $day) => $day->date->lte($until))->values();
-        $order = $picked->concat($window->whereNotIn('id', $picked->modelKeys()))->pluck('song_id')->values();
+        $rest = $upcoming->whereNotIn('id', $picked->modelKeys())->values();
 
-        $aired = $window->filter->isReleased()->pluck('song_id')->flip();
-
-        foreach ($window as $i => $day) {
-            $songId = $order[$i];
-
-            if ($songId === $day->song_id) {
-                continue;
+        foreach ($rest as $i => $day) {
+            if ($upcoming[$i]->song_id !== $day->song_id) {
+                $plan['changes'][$upcoming[$i]->id] = $day->song_id;
             }
-
-            // Today counts too: it comes back unplayed.
-            if ($day->date->gte(today()) && $aired->has($songId)) {
-                $plan['repeats']++;
-            }
-
-            $plan['changes'][$day->id] = $songId;
-            $plan['aired'] += (int) $day->isReleased();
         }
 
-        $plan['position'] = $days->search(fn (DailyChallenge $day) => $day->is($window->first())) + 1;
+        $plan['removed'] = $upcoming->slice($rest->count())->modelKeys();
+        $plan['start'] = BulkDays::start($category, $picked->count(), BulkDays::BEFORE);
+        $plan['end'] = $days->whereNotIn('id', $plan['removed'])->last()?->date;
 
         return $plan;
     }
 
     /**
      * @param  array<int, int|string>  $dayIds
-     * @return array{changes: array<int, int>, moved: int, leftOut: int, aired: int, repeats: int, position: int}
+     * @return Plan
+     *
+     * @throws InvalidArgumentException when the new days would pass the floor
+     * @throws UniqueConstraintViolationException when one of the dates was taken meanwhile
      */
     public static function move(string $category, array $dayIds): array
     {
         return ScheduleRewrite::locked($category, function () use ($category, $dayIds) {
             $plan = self::plan($category, $dayIds);
 
-            ScheduleRewrite::write(DailyChallenge::whereKey(array_keys($plan['changes']))->get(), $plan['changes']);
+            if ($plan['start'] !== null) {
+                DailyChallenge::whereKey($plan['removed'])->delete();
+                ScheduleRewrite::write(DailyChallenge::whereKey(array_keys($plan['changes']))->get(), $plan['changes']);
+                ScheduleGenerator::insert($plan['songs'], $category, $plan['start']);
+            }
 
             return $plan;
         });
