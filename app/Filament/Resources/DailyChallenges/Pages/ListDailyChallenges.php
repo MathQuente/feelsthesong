@@ -10,7 +10,7 @@ use App\Support\ScheduleShuffler;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\Radio;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Icons\Heroicon;
@@ -61,13 +61,22 @@ abstract class ListDailyChallenges extends ListRecords
                 ->modalDescription('Muda a ordem das músicas ativas, mantendo as datas e afastando as franquias.')
                 ->modalSubmitActionLabel('Embaralhar')
                 ->schema([
-                    Toggle::make('include_released')
-                        ->label('Incluir os dias que já foram ao ar')
-                        ->helperText('Desligado, só os dias que ainda vão chegar mudam. Ligado, a música de qualquer dia pode mudar, e quem já jogou um desses dias fica com um resultado que não bate com a música nova.')
-                        ->default(false),
+                    Radio::make('days')
+                        ->label('Quais dias')
+                        ->options([
+                            'upcoming' => 'Só os que vão chegar',
+                            'released' => 'Só os que já saíram',
+                            'all' => 'Todos',
+                        ])
+                        ->descriptions([
+                            'released' => 'Até ontem. Quem já jogou um desses dias fica com um resultado que não bate com a música nova.',
+                            'all' => 'Inclui hoje. A música de qualquer dia pode mudar, com o mesmo efeito para quem já jogou.',
+                        ])
+                        ->default('upcoming')
+                        ->required(),
                 ])
                 ->action(function (array $data) {
-                    $count = ScheduleShuffler::shuffle($this->category(), (bool) ($data['include_released'] ?? false));
+                    $count = ScheduleShuffler::shuffle($this->category(), $data['days']);
 
                     Notification::make()->success()
                         ->title($count === 0 ? 'Não há o que embaralhar: precisa de pelo menos 2 dias.' : "{$count} dias reordenados.")
