@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\DailyChallenge;
 use App\Models\Song;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -63,6 +64,144 @@ class ItunesLookup
             ->json('results', []);
     }
 
+    /** How many artists one lookup of explicit tracks takes. */
+    private const EXPLICIT_ARTISTS = 3;
+
+    private const TRACK_FIELDS = [
+        'trackId', 'trackName', 'artistId', 'artistName', 'collectionName', 'trackExplicitness', 'primaryGenreName',
+        'trackTimeMillis', 'releaseDate', 'previewUrl', 'artworkUrl60', 'artworkUrl100',
+    ];
+
+    /**
+     * The artists a store knows by these words.
+     *
+     * @param  (\Closure(): void)|null  $pace  called before a real request
+     * @return list<array{artistId: int, artistName: string}>
+     */
+    public static function artistsNamed(string $term, string $country, ?\Closure $pace = null): array
+    {
+        return Cache::remember('itunes-artists:'.$country.':'.md5($term), 3600, function () use ($term, $country, $pace) {
+            $pace && $pace();
+
+            /** @var array<int, array<string, mixed>> $artists */
+            $artists = (array) Http::timeout(8)
+                ->get('https://itunes.apple.com/search', ['term' => $term, 'entity' => 'musicArtist', 'limit' => self::EXPLICIT_ARTISTS, 'country' => $country])
+                ->throw()
+                ->json('results', []);
+
+            return array_values(array_map(
+                fn (array $artist) => ['artistId' => (int) $artist['artistId'], 'artistName' => (string) $artist['artistName']],
+                array_filter($artists, fn (array $artist) => isset($artist['artistId'], $artist['artistName'])),
+            ));
+        });
+    }
+
+    /**
+     * The explicit songs of these artists. The search leaves them out, even when asked for them;
+     * the lookup of an artist still gives them, up to 200 of each.
+     *
+     * @param  array<int, mixed>  $artistIds  the likeliest first: only the first few are asked for
+     * @param  (\Closure(): void)|null  $pace  called before a real request
+     * @return list<array<string, mixed>>
+     */
+    public static function explicitTracks(array $artistIds, string $country, ?\Closure $pace = null): array
+    {
+        $artistIds = array_slice(array_unique(array_map(intval(...), $artistIds)), 0, self::EXPLICIT_ARTISTS);
+
+        if ($artistIds === []) {
+            return [];
+        }
+
+        // In one order, so the same artists are not asked for twice.
+        sort($artistIds);
+        $ids = implode(',', $artistIds);
+
+        return Cache::remember("itunes-explicit:{$country}:{$ids}", 3600, function () use ($ids, $country, $pace) {
+            $pace && $pace();
+
+            /** @var array<int, array<string, mixed>> $tracks */
+            // The first ask for an artist takes several seconds: the store has to gather it.
+            $tracks = (array) Http::timeout(15)
+                ->get('https://itunes.apple.com/lookup', ['id' => $ids, 'entity' => 'song', 'limit' => 200, 'country' => $country])
+                ->throw()
+                ->json('results', []);
+
+            return array_values(array_map(
+                // The store it was read from: the id is picked and fetched there.
+                fn (array $track) => [...Arr::only($track, self::TRACK_FIELDS), 'country' => $country],
+                array_filter($tracks, fn (array $track) => ($track['trackExplicitness'] ?? null) === 'explicit'
+                    && isset($track['trackId'], $track['trackName'], $track['artistId'], $track['previewUrl'])
+                    && ! Song::isAlternateVersion((string) $track['trackName'], (string) ($track['collectionName'] ?? ''), true)),
+            ));
+        });
+    }
+
+    /**
+     * Puts each explicit track in the place of its censored take, which its "replaces" then
+     * names, adds the wanted ones the search did not show at all, and lists the wanted ones first.
+     *
+     * @param  array<int, array<string, mixed>>  $results
+     * @param  list<array<string, mixed>>  $explicit
+     * @param  \Closure(array<string, mixed>): bool  $wanted
+     * @return list<array<string, mixed>>
+     */
+    public static function uncensor(array $results, array $explicit, \Closure $wanted): array
+    {
+        $song = fn (array $track): string => ($track['artistId'] ?? '').'|'.VersionPicker::fold(Song::withoutRemaster($track['trackName'] ?? ''));
+        $album = fn (array $track): string => $song($track).'|'.VersionPicker::fold($track['collectionName'] ?? '');
+        $takes = [];
+
+        foreach ($explicit as $track) {
+            $takes[$song($track)][] = $track;
+        }
+
+        $merged = [];
+
+        foreach ($results as $track) {
+            $twins = ($track['trackExplicitness'] ?? null) === 'cleaned' ? $takes[$song($track)] ?? [] : [];
+
+            if ($twins !== []) {
+                $twin = array_find($twins, fn (array $twin) => $album($twin) === $album($track)) ?? $twins[0];
+                // Two censored takes may give way to one explicit: both ids are kept.
+                $replaced = [...$merged[$twin['trackId']]['replaces'] ?? [], $track['trackId']];
+                $merged[$twin['trackId']] = [...$twin, 'replaces' => $replaced];
+
+                continue;
+            }
+
+            $merged[$track['trackId']] ??= $track;
+        }
+
+        $shown = [];
+
+        foreach ($merged as $track) {
+            if (($track['trackExplicitness'] ?? null) === 'explicit') {
+                $shown[$album($track)] = true;
+            }
+        }
+
+        $hidden = [];
+
+        foreach ($explicit as $track) {
+            if (! isset($shown[$album($track)]) && $wanted($track)) {
+                $hidden[$album($track)] ??= $track;
+            }
+        }
+
+        $first = [];
+        $rest = [];
+
+        foreach ([...array_values($hidden), ...array_values($merged)] as $track) {
+            if (($track['trackExplicitness'] ?? null) === 'explicit' && $wanted($track)) {
+                $first[] = $track;
+            } else {
+                $rest[] = $track;
+            }
+        }
+
+        return [...$first, ...$rest];
+    }
+
     /**
      * Songs matching a name, to pick from, keyed "store:track id". A store that does not
      * answer is skipped, and a song found in several stores shows once. Titles in the
@@ -70,11 +209,21 @@ class ItunesLookup
      * Each store is asked for all it gives, 200: whoever shows them pages them.
      *
      * @param  list<string>  $countries
-     * @return array<string, array{title: string, artist: string, album: string, cover: string|null, preview: string, country: string}>
+     * @return array<string, array{title: string, artist: string, album: string, cover: string|null, preview: string, country: string, explicit: bool, replaces: list<int>}>
      */
     public static function search(string $term, array $countries): array
     {
+        return self::find($term, $countries)[0];
+    }
+
+    /**
+     * @param  list<string>  $countries
+     * @return array{0: array<string, array{title: string, artist: string, album: string, cover: string|null, preview: string, country: string, explicit: bool, replaces: list<int>}>, 1: bool} the songs, and whether the explicit ones could be looked for
+     */
+    private static function find(string $term, array $countries): array
+    {
         $found = [];
+        $complete = true;
 
         foreach ($countries as $country) {
             try {
@@ -92,45 +241,101 @@ class ItunesLookup
                     continue;
                 }
 
-                $found[$track['trackId']] = [
-                    'key' => "{$country}:{$track['trackId']}",
-                    'title' => $track['trackName'],
-                    'artist' => $track['artistName'],
-                    'album' => $track['collectionName'] ?? '',
-                    'cover' => $track['artworkUrl60'] ?? null,
-                    'preview' => $track['previewUrl'],
-                    'country' => $country,
-                ];
+                $found[$track['trackId']] = [...$track, 'country' => $country];
             }
+        }
+
+        try {
+            $found = self::withExplicit($term, $countries[0], $found, $complete);
+        } catch (Throwable) {
+            $complete = false;
         }
 
         $results = [];
 
-        foreach (collect($found)->sortBy(fn (array $song) => preg_match('/[\p{Han}\p{Hiragana}\p{Katakana}]/u', $song['title']) ? 1 : 0) as $song) {
-            $results[$song['key']] = [
-                'title' => $song['title'],
-                'artist' => $song['artist'],
-                'album' => $song['album'],
-                'cover' => $song['cover'],
-                'preview' => $song['preview'],
-                'country' => $song['country'],
+        foreach (collect($found)->sortBy(fn (array $track) => preg_match('/[\p{Han}\p{Hiragana}\p{Katakana}]/u', $track['trackName']) ? 1 : 0) as $track) {
+            $country = $track['country'];
+            $results["{$country}:{$track['trackId']}"] = [
+                'title' => $track['trackName'],
+                'artist' => $track['artistName'],
+                'album' => $track['collectionName'] ?? '',
+                'cover' => $track['artworkUrl60'] ?? null,
+                'preview' => $track['previewUrl'],
+                'country' => $country,
+                'explicit' => ($track['trackExplicitness'] ?? null) === 'explicit',
+                'replaces' => $track['replaces'] ?? [],
             ];
         }
 
-        return $results;
+        return [$results, $complete];
+    }
+
+    /**
+     * The results with the explicit songs of the artists the term is about. Only the artists
+     * it names, or whose censored song it names, are looked up.
+     *
+     * @param  array<int, array<string, mixed>>  $found
+     * @param  bool  $complete  turned false when the artists could not be searched for
+     * @return array<int, array<string, mixed>>
+     */
+    private static function withExplicit(string $term, string $country, array $found, bool &$complete): array
+    {
+        $words = self::words($term);
+        $named = fn (string $name) => self::words($name) !== [] && array_diff(self::words($name), $words) === [];
+        $about = fn (array $track) => isset($track['artistId']);
+
+        // Every word typed must start a word of the artist or the title: "matue ken" finds "Kenny G".
+        $wanted = function (array $track) use ($words): bool {
+            $text = ' '.implode(' ', self::words(($track['artistName'] ?? '').' '.($track['trackName'] ?? '')));
+
+            return array_all($words, fn (string $word) => str_contains($text, " {$word}"));
+        };
+
+        // The censored song typed first: artists named like it would take its place.
+        $censored = collect($found)->filter($about)->filter(fn (array $track) => ($track['trackExplicitness'] ?? null) === 'cleaned' && $wanted($track));
+        // Without this search the artists already in the results can still be looked up.
+        try {
+            $searched = self::artistsNamed($term, $country);
+        } catch (Throwable) {
+            [$searched, $complete] = [[], false];
+        }
+
+        $artists = $censored->pluck('artistId')
+            ->concat(collect($searched)->filter(fn (array $artist) => $named($artist['artistName']))->pluck('artistId'))
+            ->concat(collect($found)->filter($about)->filter(fn (array $track) => $named($track['artistName']))->pluck('artistId'))
+            ->unique()->all();
+
+        return self::uncensor($found, self::explicitTracks($artists, $country), $wanted);
+    }
+
+    /** @return list<string> */
+    private static function words(string $text): array
+    {
+        return preg_split('/ /', VersionPicker::fold($text), -1, PREG_SPLIT_NO_EMPTY) ?: [];
     }
 
     /**
      * Like search(), remembered for a while: the form asks again on every redraw.
      *
      * @param  list<string>  $countries
-     * @return array<string, array{title: string, artist: string, album: string, cover: string|null, preview: string, country: string}>
+     * @return array<string, array{title: string, artist: string, album: string, cover: string|null, preview: string, country: string, explicit: bool, replaces: list<int>}>
      */
     public static function cachedSearch(string $term, array $countries): array
     {
-        $key = 'itunes-search:v3:'.md5($term.'|'.implode(',', $countries));
+        $key = 'itunes-search:v4:'.md5($term.'|'.implode(',', $countries));
 
-        return Cache::get($key) ?? tap(self::search($term, $countries), fn (array $found) => $found === [] || Cache::put($key, $found, 600));
+        if (($cached = Cache::get($key)) !== null) {
+            return $cached;
+        }
+
+        [$found, $complete] = self::find($term, $countries);
+
+        // An incomplete list is kept only long enough not to ask again on every redraw.
+        if ($found !== []) {
+            Cache::put($key, $found, $complete ? 600 : 60);
+        }
+
+        return $found;
     }
 
     /**

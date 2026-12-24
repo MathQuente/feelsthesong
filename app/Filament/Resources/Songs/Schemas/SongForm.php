@@ -99,16 +99,21 @@ class SongForm
                     ->autocomplete(false)
                     ->columnSpanFull(),
                 View::make('filament.itunes-results')
-                    ->viewData(function (Get $get, CreateSong|EditSong $livewire) use ($category): array {
+                    ->viewData(function (Get $get, ?Song $record, CreateSong|EditSong $livewire) use ($category): array {
                         $results = ItunesLookup::cachedSearch(trim((string) $get('itunes_search')), ItunesLookup::STORES[$category]);
-                        $taken = Song::whereIn('itunes_id', array_map(fn (string $key) => (int) substr($key, 3), array_keys($results)))->pluck('itunes_id')->all();
+                        // A song registered in its censored take is the same one, unless it is the one being edited.
+                        $ids = fn (array $song, string $key) => [(int) substr($key, 3), ...$song['replaces']];
+                        $registered = Song::whereIn('itunes_id', collect($results)->flatMap($ids)->all())
+                            ->when($record, fn ($songs) => $songs->whereKeyNot($record->getKey()))
+                            ->pluck('itunes_id')->all();
+                        $taken = collect($results)->filter(fn (array $song, string $key) => array_intersect($ids($song, $key), $registered) !== [])->keys()->all();
                         // The ones already in the catalogue cannot be picked: they go last.
-                        $sorted = collect($results)->sortBy(fn (array $song, string $key) => in_array((int) substr($key, 3), $taken, true));
+                        $sorted = collect($results)->sortBy(fn (array $song, string $key) => in_array($key, $taken, true));
 
                         return [
                             'results' => $sorted->take($livewire->itunesShown)->all(),
                             'total' => count($results),
-                            'taken_ids' => $taken,
+                            'taken' => $taken,
                         ];
                     })
                     ->visible(fn (Get $get): bool => mb_strlen(trim((string) $get('itunes_search'))) >= 2)

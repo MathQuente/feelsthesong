@@ -56,13 +56,15 @@ class BatchImport
     }
 
     /**
-     * Looks up the next pending row, with at most one request to iTunes.
+     * Looks up the next pending row, with one search on iTunes, plus up to two requests for the
+     * explicit take when the song comes censored or does not come, if asked to look for it. The
+     * import page asks; the schedule that fills itself does not, as nobody reviews what it adds.
      * "paused" means iTunes asked to wait, and the row stays as it was.
      *
      * @param  list<Row>  $rows
      * @return 'more'|'done'|'paused'
      */
-    public static function step(array &$rows, string $category): string
+    public static function step(array &$rows, string $category, bool $explicit = false): string
     {
         $index = array_find_key($rows, fn (array $row) => $row['state'] === 'pending');
 
@@ -90,7 +92,7 @@ class BatchImport
             self::pace();
             $results = ItunesLookup::results($row['artist'].' '.VersionPicker::baseTitle($row['title']), $stores[$row['store']]);
         } catch (Throwable $problem) {
-            if ($problem instanceof RequestException && in_array($problem->response->status(), [403, 429], true)) {
+            if (self::refused($problem)) {
                 return 'paused';
             }
 
@@ -100,6 +102,20 @@ class BatchImport
         }
 
         $versions = self::versions($song, $results, $row['deezer'], $category);
+
+        $censored = array_column(array_filter($results, fn (array $track) => ($track['trackExplicitness'] ?? null) === 'cleaned'), 'trackId');
+
+        if ($explicit && ($versions === [] || array_intersect(array_column($versions, 'itunes_id'), $censored) !== [])) {
+            try {
+                $results = self::uncensored($row['artist'], $row['title'], $results, $stores[0]);
+                $versions = self::versions($song, $results, $row['deezer'], $category);
+            } catch (Throwable $problem) {
+                if (self::refused($problem)) {
+                    return 'paused';
+                }
+                // Otherwise the row goes on with what the search gave.
+            }
+        }
 
         if ($versions !== []) {
             $row = [...$row, 'state' => 'ready', 'versions' => $versions, 'deezer' => [], 'loose' => []];
@@ -115,6 +131,37 @@ class BatchImport
         $rows[$index] = $row;
 
         return self::left($rows);
+    }
+
+    /** Whether iTunes is asking to wait. */
+    private static function refused(Throwable $problem): bool
+    {
+        return $problem instanceof RequestException && in_array($problem->response->status(), [403, 429], true);
+    }
+
+    /**
+     * The search results with the explicit takes of the wanted song.
+     *
+     * @param  array<int, array<string, mixed>>  $results
+     * @return list<array<string, mixed>>
+     */
+    private static function uncensored(string $artist, string $title, array $results, string $country): array
+    {
+        $pace = self::pace(...);
+        $theirs = fn (array $track) => VersionPicker::isSameArtist($artist, $track['artistName'] ?? '');
+        $ids = collect($results)->filter($theirs)->pluck('artistId')->filter();
+
+        if ($ids->isEmpty()) {
+            $ids = collect(ItunesLookup::artistsNamed($artist, $country, $pace))->filter($theirs)->pluck('artistId');
+        }
+
+        $base = VersionPicker::baseTitle($title);
+
+        return ItunesLookup::uncensor(
+            $results,
+            ItunesLookup::explicitTracks($ids->all(), $country, $pace),
+            fn (array $track) => VersionPicker::baseTitle($track['trackName']) === $base,
+        );
     }
 
     /**
