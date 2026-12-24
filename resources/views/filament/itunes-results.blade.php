@@ -14,10 +14,10 @@
                     this.audio.volume = 0.15;
                     this.audio.play();
                     this.playing = url;
-                 } }"
+                 },
+                 {{-- The player is not in the page: it goes on when the list leaves unless stopped here. --}}
+                 destroy() { this.audio?.pause(); } }"
                  x-on:livewire:navigating.window="audio?.pause()"
-                 x-init="$el.addEventListener('alpine:destroy', () => audio?.pause())"
-                 x-on:destroy="audio?.pause()"
                  style="max-height: 22rem; overflow-y: auto; border: 1px solid {{ $line }}; border-radius: 0.5rem;">
                 @foreach ($results as $key => $song)
                     @php($isTaken = in_array($key, $taken, true))
