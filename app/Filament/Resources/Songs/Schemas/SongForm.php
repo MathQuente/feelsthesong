@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Songs\Schemas;
 
+use App\Filament\Resources\Songs\Pages\CreateSong;
+use App\Filament\Resources\Songs\Pages\EditSong;
 use App\Models\DailyChallenge;
 use App\Models\Song;
 use App\Support\AniListLookup;
@@ -92,16 +94,21 @@ class SongForm
                     ->placeholder('Digite o nome da música ou do artista')
                     ->helperText('Escolha na lista que aparece e o painel preenche áudio, capa, álbum, duração e data.')
                     ->live(debounce: 800)
+                    ->afterStateUpdated(fn (CreateSong|EditSong $livewire) => $livewire->itunesShown = $livewire::ITUNES_PAGE)
                     ->dehydrated(false)
                     ->autocomplete(false)
                     ->columnSpanFull(),
                 View::make('filament.itunes-results')
-                    ->viewData(function (Get $get) use ($category): array {
+                    ->viewData(function (Get $get, CreateSong|EditSong $livewire) use ($category): array {
                         $results = ItunesLookup::cachedSearch(trim((string) $get('itunes_search')), ItunesLookup::STORES[$category]);
+                        $taken = Song::whereIn('itunes_id', array_map(fn (string $key) => (int) substr($key, 3), array_keys($results)))->pluck('itunes_id')->all();
+                        // The ones already in the catalogue cannot be picked: they go last.
+                        $sorted = collect($results)->sortBy(fn (array $song, string $key) => in_array((int) substr($key, 3), $taken, true));
 
                         return [
-                            'results' => $results,
-                            'taken_ids' => Song::whereIn('itunes_id', array_map(fn (string $key) => (int) substr($key, 3), array_keys($results)))->pluck('itunes_id')->all(),
+                            'results' => $sorted->take($livewire->itunesShown)->all(),
+                            'total' => count($results),
+                            'taken_ids' => $taken,
                         ];
                     })
                     ->visible(fn (Get $get): bool => mb_strlen(trim((string) $get('itunes_search'))) >= 2)

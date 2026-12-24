@@ -243,8 +243,12 @@ class VersionPicker
         ];
     }
 
-    private static function fold(string $value): string
+    /** A name as compared: no accents, case or punctuation. */
+    public static function fold(string $value): string
     {
-        return trim((string) preg_replace('/[^\pL\pN]+/u', ' ', Str::lower(Str::ascii($value))));
+        // Transliterating would wipe these out, and every such name would be the same one.
+        $value = preg_match('/[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]/u', $value) ? $value : Str::ascii($value);
+
+        return trim((string) preg_replace('/[^\pL\pM\pN]+/u', ' ', Str::lower($value)));
     }
 }

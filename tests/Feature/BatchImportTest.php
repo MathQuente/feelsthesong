@@ -6,6 +6,7 @@ use App\Models\DailyChallenge;
 use App\Models\Song;
 use App\Models\User;
 use App\Support\BatchImport;
+use App\Support\Deezer;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -344,4 +345,163 @@ it('keeps a sung song that comes from a karaoke album of its own artist', functi
     batchStores([batchTrack(5, 'Baka Mitai', 'Kazuma Kiryu', 'Karaoke Hit Song Collection')]);
 
     expect(searched('Kazuma Kiryu - Baka Mitai', DailyChallenge::GAMES)[0]['state'])->toBe('ready');
+});
+
+/** @param  array<string, list<array<string, mixed>>>  $tops  top tracks by artist name, in the order asked */
+function artistStores(array $tops): void
+{
+    $names = array_keys($tops);
+
+    Http::fake(function (Request $request) use ($tops, $names) {
+        if (str_contains($request->url(), 'search/artist')) {
+            $at = array_search($request['q'], $names, true);
+
+            return Http::response(['data' => $at === false ? [] : [['id' => 99, 'name' => $request['q'].' Cover'], ['id' => $at + 1, 'name' => $request['q']]]]);
+        }
+
+        preg_match('#artist/(\d+)/top#', $request->url(), $found);
+
+        return Http::response(['data' => $found === [] ? [] : $tops[$names[(int) $found[1] - 1]]]);
+    });
+}
+
+/** @return array<string, mixed> */
+function topTrack(string $title, string $artist, string $album = 'Disco'): array
+{
+    return ['title' => $title, 'artist' => ['name' => $artist], 'album' => ['title' => $album], 'duration' => 200, 'rank' => 500_000];
+}
+
+function catalogueSong(string $artist, string $title, array $columns = []): Song
+{
+    return Song::create($columns + [
+        'itunes_id' => random_int(1, 999999999), 'title' => $title, 'artist' => $artist, 'album' => 'A', 'genre' => 'Rock',
+        'length' => 200, 'release_date' => '1990-01-01', 'preview_url' => 'https://example.com/a', 'category' => DailyChallenge::GENERAL,
+    ]);
+}
+
+it('turns a line with only the artist into the most played songs not in the catalogue', function () {
+    catalogueSong('Anitta & Outro', 'Envolver');
+    catalogueSong('Anitta', 'Sórte', ['active' => false]);
+    catalogueSong('Anittaria', 'Downtown');
+    catalogueSong('Outro', 'Juntos');
+    artistStores(['Anitta' => [
+        topTrack('Envolver', 'Anitta'),
+        topTrack('Juntos', 'Anitta & Outro'),
+        topTrack('Sorte', 'Anitta'),
+        topTrack('Funk Rave (Ao Vivo)', 'Anitta'),
+        topTrack('Bellakeo', 'Peso Pluma'),
+        topTrack('Downtown', 'Anitta'),
+        topTrack('Downtown (feat. J Balvin)', 'Anitta'),
+        topTrack('Girl from Rio', 'Anitta'),
+        topTrack('Boys Don\'t Cry', 'Anitta'),
+    ]]);
+
+    $page = Livewire::test(ImportGeneralSongs::class)->fillForm(['lines' => "Anitta\nanitta\nPeso Pluma - Bellakeo"])->call('start');
+
+    expect(array_column($page->instance()->rows(), 'line'))
+        ->toBe(['Anitta - Downtown', 'Anitta - Girl from Rio', 'Anitta - Boys Don\'t Cry', 'Peso Pluma - Bellakeo']);
+});
+
+it('brings as many per artist as asked', function () {
+    artistStores(['Skank' => array_map(fn (int $i) => topTrack("Música {$i}", 'Skank'), range(1, 30))]);
+
+    $page = Livewire::test(ImportGeneralSongs::class)->assertFormSet(['per_artist' => 10])
+        ->fillForm(['lines' => 'Skank'])->call('start');
+    expect($page->instance()->rows())->toHaveCount(10);
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'artist/1/top') && (int) $request['limit'] === 100);
+
+    $page->call('discard')->assertFormSet(['per_artist' => 10])->fillForm(['lines' => 'Skank', 'per_artist' => 20])->call('start');
+    expect($page->instance()->rows())->toHaveCount(20);
+});
+
+it('asks Deezer nothing when the artists would pass the limit of a batch', function (string $lines, int $each) {
+    Http::fake();
+
+    $page = Livewire::test(ImportGeneralSongs::class)->fillForm(['lines' => $lines, 'per_artist' => $each])->call('start')->assertNotified();
+
+    expect($page->instance()->rows())->toBe([]);
+    Http::assertNothingSent();
+})->with([
+    ["A\nB\nC\nD\nE\nF\nG\nH\nI\nJ\nK", 10],
+    ["Skank\nArtista - Música", 100],
+]);
+
+it('keeps the artist it does not know among the lines not found', function () {
+    artistStores([]);
+
+    $page = Livewire::test(ImportGeneralSongs::class)->fillForm(['lines' => 'Ninguém'])->call('start');
+
+    expect(array_column($page->instance()->rows(), 'state'))->toBe(['invalid'])
+        ->and($page->get('missingLines'))->toBe('Ninguém');
+});
+
+it('says there is nothing new of an artist and keeps what was written', function () {
+    catalogueSong('Skank', 'Resposta');
+    artistStores(['Skank' => [topTrack('Resposta', 'Skank')]]);
+
+    $page = Livewire::test(ImportGeneralSongs::class)->fillForm(['lines' => 'Skank'])->call('start')
+        ->assertReturned(false)
+        ->assertNotified('Nada novo de Skank.')
+        ->assertFormSet(['lines' => 'Skank']);
+
+    expect($page->instance()->rows())->toBe([]);
+});
+
+it('stops asking at the first failure of Deezer', function () {
+    Http::fake(['api.deezer.com/*' => Http::sequence()
+        ->push(['data' => [['id' => 1, 'name' => 'Skank']]])
+        ->push(['data' => [topTrack('Resposta', 'Skank')]])
+        ->push('', 500)
+        // Would answer again: it must not be asked.
+        ->whenEmpty(Http::response(['data' => []])),
+    ]);
+
+    $page = Livewire::test(ImportGeneralSongs::class)->fillForm(['lines' => "Skank\nAnitta\nPitty"])->call('start');
+
+    expect(array_column($page->instance()->rows(), 'line'))->toBe(['Skank - Resposta', 'Anitta', 'Pitty'])
+        ->and(array_column($page->instance()->rows(), 'state'))->toBe(['pending', 'failed', 'failed']);
+    Http::assertSentCount(3);
+});
+
+it('also takes an artist when searching again what was missing, counting what stays', function () {
+    artistStores(['Skank' => [topTrack('Resposta', 'Skank'), topTrack('Sutilmente', 'Skank')]]);
+    $page = Livewire::test(ImportGeneralSongs::class)->fillForm(['lines' => "Ninguém\nSkank - Resposta"])->call('start');
+
+    $page->set('missingLines', 'Skank')->call('searchMissing');
+
+    expect(array_column($page->instance()->rows(), 'line'))->toBe(['Skank - Resposta', 'Skank - Sutilmente']);
+});
+
+it('reads a lone name as an artist only in general music', function () {
+    Http::fake();
+
+    $page = Livewire::test(ImportAnimeSongs::class)
+        ->fillForm(['work' => 'Naruto', 'work_year' => 2002, 'work_genre' => 'Ação', 'lines' => 'FLOW'])->call('start');
+
+    expect(array_column($page->instance()->rows(), 'state'))->toBe(['invalid']);
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'deezer'));
+});
+
+it('counts the rows that stay when searching an artist again', function () {
+    artistStores(['Skank' => [topTrack('Sutilmente', 'Skank')]]);
+    $page = Livewire::test(ImportGeneralSongs::class)->fillForm(['lines' => "Ninguém\nSkank - Resposta", 'per_artist' => 10])->call('start');
+
+    $page->set('data.per_artist', 100)->set('missingLines', 'Skank')->call('searchMissing')->assertReturned(false);
+
+    expect(array_column($page->instance()->rows(), 'line'))->toBe(['Ninguém', 'Skank - Resposta']);
+});
+
+it('tells apart names Latin letters cannot spell', function () {
+    catalogueSong('米津玄師', '感電');
+    artistStores(['米津玄師' => [topTrack('感電', '米津玄師'), topTrack('夜に駆ける', '米津玄師'), topTrack('群青', '米津玄師')]]);
+
+    $page = Livewire::test(ImportGeneralSongs::class)->fillForm(['lines' => '米津玄師'])->call('start');
+
+    expect(array_column($page->instance()->rows(), 'title'))->toBe(['夜に駆ける', '群青']);
+});
+
+it('does not take one Japanese artist for another', function () {
+    Http::fake(['api.deezer.com/*' => Http::response(['data' => [['id' => 1, 'name' => '宇多田ヒカル']]])]);
+
+    expect(Deezer::artist('米津玄師'))->toBeNull();
 });
