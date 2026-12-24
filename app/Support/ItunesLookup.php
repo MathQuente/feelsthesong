@@ -396,7 +396,7 @@ class ItunesLookup
             'title' => Song::withoutRemaster($track['trackName'] ?? ''),
             'artist' => $track['artistName'] ?? '',
             'album' => $track['collectionName'] ?? '',
-            'genre' => self::GENRE_NAMES[$genre] ?? $genre,
+            'genre' => GenreResolver::ofWorld(self::GENRE_NAMES[$genre] ?? $genre, $track['artistName'] ?? ''),
             'length' => (int) round(($track['trackTimeMillis'] ?? 0) / 1000),
             'release_date' => substr($track['releaseDate'] ?? '1900-01-01', 0, 10),
             'preview_url' => $track['previewUrl'] ?? '',
