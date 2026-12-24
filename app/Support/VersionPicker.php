@@ -218,9 +218,9 @@ class VersionPicker
 
     private static function namesArtist(Song $song, string $album): bool
     {
-        $hint = (new Song(['title' => $song->title, 'artist' => $song->artist, 'album' => $album]))->albumHint();
+        $masked = (new Song(['title' => $song->title, 'artist' => $song->artist, 'album' => $album]))->maskedAlbum();
 
-        return $hint === 'Mesmo nome do artista' || str_contains($hint, '___');
+        return $masked === null || str_contains($masked, '___');
     }
 
     /** @return array{title: string, artist: string, album: string, length: int} */

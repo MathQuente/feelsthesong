@@ -410,15 +410,15 @@ class Song extends Model
         return trim((string) preg_replace($noise, '', $this->album));
     }
 
-    /** The album for the hint: an artist named in it would give the answer away. */
-    public function albumHint(): string
+    /** The album without the artists it names, which tells apart the albums that name them; null when nothing else is left. */
+    public function maskedAlbum(): ?string
     {
         $album = $this->albumName();
         $names = array_filter(array_map('trim', preg_split('/\s*(?:&|,|\bfeat\.|\bft\.)\s*/iu', $this->artist) ?: []));
         $fold = fn (string $value) => Str::lower(Str::ascii(trim($value)));
 
         if (collect($names)->contains(fn (string $name) => $fold($name) === $fold($album))) {
-            return 'Mesmo nome do artista';
+            return null;
         }
 
         foreach ($names as $name) {
@@ -446,7 +446,7 @@ class Song extends Model
 
         return $masked !== '' && ($masked === $album || NameMask::hasWords($masked))
             ? $masked
-            : 'Mesmo nome do artista';
+            : null;
     }
 
     /** A studio or composer named after the game would give it away. */
@@ -485,7 +485,7 @@ class Song extends Model
         return [
             ['label' => 'Gênero', 'value' => GenreLabel::for($this->genre)],
             ['label' => 'Ano', 'value' => (string) ($this->releaseYear() ?? 'Não informado')],
-            ['label' => 'Álbum', 'value' => $this->albumHint()],
+            ['label' => 'Álbum', 'value' => $this->albumName()],
             ['label' => 'Duração', 'value' => sprintf('%d:%02d', intdiv($this->length, 60), $this->length % 60)],
             ['label' => 'Artista', 'value' => $this->artistHint()],
         ];
