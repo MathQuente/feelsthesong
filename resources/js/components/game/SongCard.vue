@@ -19,7 +19,7 @@ const parts = (...items: (string | number | null | undefined)[]) =>
         <div class="min-w-0 text-sm break-words text-muted">
             <template v-if="song.category === 'games'">
                 <p class="text-base font-semibold text-ink">{{ song.work }}</p>
-                <p class="text-ink">{{ song.title }} — {{ song.artist }}</p>
+                <p class="text-ink">{{ song.title }} - {{ song.artist }}</p>
                 <p>
                     <template
                         v-for="(part, index) in parts(song.year, song.genre)"
@@ -40,7 +40,7 @@ const parts = (...items: (string | number | null | undefined)[]) =>
             <template v-else-if="song.category === 'animes'">
                 <p class="text-base font-semibold text-ink">{{ song.work }}</p>
                 <p v-if="song.opening" class="text-ink">{{ song.opening }}</p>
-                <p v-if="song.artist">{{ song.title }} — {{ song.artist }}</p>
+                <p v-if="song.artist">{{ song.title }} - {{ song.artist }}</p>
                 <p v-else-if="song.title !== song.work">{{ song.title }}</p>
                 <p>
                     <template

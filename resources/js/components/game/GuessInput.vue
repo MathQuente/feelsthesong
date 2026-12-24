@@ -50,7 +50,7 @@ const count = computed(() =>
 );
 
 const label = (song: Suggestion) =>
-    [song.work, song.title && `${song.title} — ${song.artist}`]
+    [song.work, song.title && `${song.title} - ${song.artist}`]
         .filter(Boolean)
         .join(': ');
 
