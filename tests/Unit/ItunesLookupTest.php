@@ -41,3 +41,14 @@ it('answers a failed search with no results', function () {
 
     expect(ItunesLookup::search('x', ['us']))->toBe([]);
 });
+
+it('stores the genre under the name the app groups by', function (string $store, string $genre) {
+    expect(ItunesLookup::attributes(['trackId' => 1, 'primaryGenreName' => $store])['genre'])->toBe($genre);
+})->with([
+    ['Alternative and Latin Rock', 'Rock y Alternativo'],
+    ['Latin Urban', 'Urbano latino'],
+    ['Pop in Spanish', 'Pop Latino'],
+    ['Regional Mexican', 'Música Mexicana'],
+    ['Salsa and Tropical', 'Música tropical'],
+    ['Rock', 'Rock'],
+]);

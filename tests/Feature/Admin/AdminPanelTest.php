@@ -131,7 +131,7 @@ it('fills the form from an iTunes link', function () {
         ->callFormComponentAction('itunes_url', 'lookup')
         ->assertFormSet(['itunes_id' => 123, 'title' => 'Tema', 'length' => 91, 'artwork_url' => 'https://example.com/300x300.jpg']);
 
-    Http::assertSent(fn ($request) => $request->url() === 'https://itunes.apple.com/lookup?id=123&country=br');
+    Http::assertSent(fn ($request) => $request->url() === 'https://itunes.apple.com/lookup?id=123&country=br&lang=en_us');
 });
 
 it('lists the iTunes results under the field and fills the form from the one picked', function () {

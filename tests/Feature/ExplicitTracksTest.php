@@ -269,3 +269,15 @@ it('still looks up the artist of the censored song when the artist search fails'
 
     expect(asked('entity=song&limit=200&country=br'))->toBeGreaterThan(2);
 });
+
+it('asks the Brazilian store for genre names in english', function () {
+    // Without lang the store answers in its own language.
+    Http::fake(fn ($request) => Http::response(['results' => [
+        ['trackId' => 1, 'trackName' => 'x', 'artistId' => 7, 'previewUrl' => 'https://x/1.m4a', 'trackExplicitness' => 'explicit',
+            'primaryGenreName' => ($request['lang'] ?? null) === 'en_us' ? 'Alternative' : 'Alternativo'],
+    ]]));
+
+    expect(ItunesLookup::results('x', 'br')[0]['primaryGenreName'])->toBe('Alternative')
+        ->and(ItunesLookup::tracks([1], 'br')[1]['primaryGenreName'])->toBe('Alternative')
+        ->and(ItunesLookup::explicitTracks([7], 'br')[0]['primaryGenreName'])->toBe('Alternative');
+});

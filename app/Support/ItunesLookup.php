@@ -20,6 +20,18 @@ class ItunesLookup
         DailyChallenge::GAMES => ['us'],
     ];
 
+    /** Without it a store names the genres in its own language. */
+    private const LANGUAGE = 'en_us';
+
+    /** Even in English, the Brazilian store renames these; the app groups by the names of the us store. */
+    private const GENRE_NAMES = [
+        'Alternative and Latin Rock' => 'Rock y Alternativo',
+        'Latin Urban' => 'Urbano latino',
+        'Pop in Spanish' => 'Pop Latino',
+        'Regional Mexican' => 'Música Mexicana',
+        'Salsa and Tropical' => 'Música tropical',
+    ];
+
     /**
      * Reads the track id and the store from an Apple Music link, or a bare id.
      * The link is only parsed, never fetched.
@@ -59,7 +71,7 @@ class ItunesLookup
     public static function results(string $term, string $country): array
     {
         return (array) Http::timeout(10)
-            ->get('https://itunes.apple.com/search', ['term' => $term, 'entity' => 'song', 'limit' => 50, 'country' => $country])
+            ->get('https://itunes.apple.com/search', ['term' => $term, 'entity' => 'song', 'limit' => 50, 'country' => $country, 'lang' => self::LANGUAGE])
             ->throw()
             ->json('results', []);
     }
@@ -122,7 +134,7 @@ class ItunesLookup
             /** @var array<int, array<string, mixed>> $tracks */
             // The first ask for an artist takes several seconds: the store has to gather it.
             $tracks = (array) Http::timeout(15)
-                ->get('https://itunes.apple.com/lookup', ['id' => $ids, 'entity' => 'song', 'limit' => 200, 'country' => $country])
+                ->get('https://itunes.apple.com/lookup', ['id' => $ids, 'entity' => 'song', 'limit' => 200, 'country' => $country, 'lang' => self::LANGUAGE])
                 ->throw()
                 ->json('results', []);
 
@@ -365,7 +377,7 @@ class ItunesLookup
     public static function tracks(Collection|array $ids, string $country): Collection
     {
         return collect($ids)->chunk(50)->flatMap(fn (Collection $chunk) => Http::retry(3, 2000)
-            ->get('https://itunes.apple.com/lookup', ['id' => $chunk->join(','), 'country' => $country])
+            ->get('https://itunes.apple.com/lookup', ['id' => $chunk->join(','), 'country' => $country, 'lang' => self::LANGUAGE])
             ->throw()
             ->collect('results'))
             ->keyBy('trackId');
@@ -377,12 +389,14 @@ class ItunesLookup
      */
     public static function attributes(array $track): array
     {
+        $genre = $track['primaryGenreName'] ?? 'Soundtrack';
+
         return [
             'itunes_id' => $track['trackId'],
             'title' => Song::withoutRemaster($track['trackName'] ?? ''),
             'artist' => $track['artistName'] ?? '',
             'album' => $track['collectionName'] ?? '',
-            'genre' => $track['primaryGenreName'] ?? 'Soundtrack',
+            'genre' => self::GENRE_NAMES[$genre] ?? $genre,
             'length' => (int) round(($track['trackTimeMillis'] ?? 0) / 1000),
             'release_date' => substr($track['releaseDate'] ?? '1900-01-01', 0, 10),
             'preview_url' => $track['previewUrl'] ?? '',
