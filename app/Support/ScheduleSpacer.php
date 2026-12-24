@@ -39,9 +39,10 @@ class ScheduleSpacer
     /**
      * @param  Collection<int, Song>  $songs
      * @param  (Closure(Song): string)|null  $groupBy  what neighbouring days must not repeat
+     * @param  Collection<int, Song>|null  $previous  songs already on the days just before, the closest last
      * @return Collection<int, Song>
      */
-    public static function order(Collection $songs, ?Closure $groupBy = null): Collection
+    public static function order(Collection $songs, ?Closure $groupBy = null, ?Collection $previous = null): Collection
     {
         $groupBy ??= fn (Song $song) => self::group($song->genre);
 
@@ -57,8 +58,9 @@ class ScheduleSpacer
             ->all();
 
         $ordered = [];
-        $genres = [];
-        $artists = [];
+        $previous ??= collect();
+        $genres = $previous->map($groupBy)->all();
+        $artists = $previous->pluck('artist')->all();
 
         while ($queue !== []) {
             $recentGenres = array_slice($genres, -self::GENRE_GAP);

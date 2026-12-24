@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\Songs\Tables;
 
+use App\Filament\Resources\DailyChallenges\DailyChallengeResource;
 use App\Filament\Resources\Songs\SongResource;
 use App\Models\DailyChallenge;
 use App\Models\Song;
+use App\Support\BulkDays;
 use App\Support\GenreLabel;
 use App\Support\OpeningTag;
 use Filament\Actions\Action;
@@ -12,6 +14,7 @@ use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Radio;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -23,8 +26,10 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\HtmlString;
+use InvalidArgumentException;
 
 class SongsTable
 {
@@ -134,6 +139,7 @@ class SongsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    self::scheduleAction($category),
                     BulkAction::make('deactivate')
                         ->label('Desativar')
                         ->icon(Heroicon::OutlinedEyeSlash)
@@ -154,6 +160,88 @@ class SongsTable
                         ->deselectRecordsAfterCompletion(),
                 ]),
             ]);
+    }
+
+    private static function scheduleAction(string $category): BulkAction
+    {
+        return BulkAction::make('schedule')
+            ->label('Colocar em dias')
+            ->icon(Heroicon::OutlinedCalendarDays)
+            ->visible(fn (): bool => DailyChallengeResource::canCreate())
+            ->modalDescription(fn (Collection $records): string => self::leftOut(BulkDays::pick($category, $records)))
+            ->modalSubmitActionLabel('Criar os dias')
+            ->schema(function (Collection $records) use ($category): array {
+                $count = BulkDays::pick($category, $records)['songs']->count();
+
+                return [
+                    Radio::make('position')
+                        ->label('Onde')
+                        ->options([BulkDays::BEFORE => 'Antes do primeiro dia', BulkDays::AFTER => 'Depois do último dia'])
+                        ->descriptions(array_filter([
+                            BulkDays::BEFORE => self::period($category, $count, BulkDays::BEFORE),
+                            BulkDays::AFTER => self::period($category, $count, BulkDays::AFTER),
+                        ]))
+                        ->default(BulkDays::BEFORE)
+                        ->required(),
+                ];
+            })
+            ->action(function (Collection $records, array $data) use ($category): void {
+                $songs = BulkDays::pick($category, $records)['songs'];
+
+                if ($songs->isEmpty()) {
+                    Notification::make()->warning()->title('Nenhuma das marcadas pode ganhar um dia.')->send();
+
+                    return;
+                }
+
+                try {
+                    BulkDays::create($category, $songs, $data['position']);
+                } catch (InvalidArgumentException $problem) {
+                    Notification::make()->danger()->title($problem->getMessage())->send();
+
+                    return;
+                } catch (UniqueConstraintViolationException) {
+                    Notification::make()->danger()->title('A agenda mudou enquanto os dias eram criados. Tente de novo.')->send();
+
+                    return;
+                }
+
+                Notification::make()->success()->title($songs->count() === 1 ? '1 dia criado.' : "{$songs->count()} dias criados.")->send();
+            })
+            ->deselectRecordsAfterCompletion();
+    }
+
+    /** @param  array{songs: Collection<int, Song>, scheduled: int, unplayable: int}  $picked */
+    private static function leftOut(array $picked): string
+    {
+        $out = array_filter([
+            $picked['scheduled'] === 0 ? null : $picked['scheduled'].($picked['scheduled'] === 1 ? ' já tem dia' : ' já têm dia'),
+            $picked['unplayable'] === 0 ? null : $picked['unplayable'].($picked['unplayable'] === 1 ? ' está desativada ou sem algum dado' : ' estão desativadas ou sem algum dado'),
+        ]);
+
+        return $out === [] ? '' : 'Ficam de fora: '.implode(' e ', $out).'.';
+    }
+
+    /** How many songs would take which dates. */
+    private static function period(string $category, int $count, string $position): ?string
+    {
+        if ($count === 0) {
+            return null;
+        }
+
+        try {
+            $start = BulkDays::start($category, $count, $position);
+        } catch (InvalidArgumentException $problem) {
+            return $problem->getMessage();
+        }
+
+        $first = $start->format('d/m/Y');
+
+        $dates = $count === 1
+            ? "1 música, em {$first}"
+            : "{$count} músicas, de {$first} a {$start->copy()->addDays($count - 1)->format('d/m/Y')}";
+
+        return $start->lt(today()) ? "{$dates} (no passado, públicos na hora)" : $dates;
     }
 
     /** @return array{string, string} label and badge colour */
