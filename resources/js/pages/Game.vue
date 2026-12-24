@@ -53,6 +53,7 @@ const {
         props.challenge.id,
         props.challenge.date === props.today ? props.today : undefined,
     ),
+    day: props.challenge,
     // The panel gave this day another song, under a new id.
     onGone: () => router.reload(),
 }));

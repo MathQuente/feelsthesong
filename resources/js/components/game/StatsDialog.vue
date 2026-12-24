@@ -5,6 +5,7 @@ import EarIcon from '@/components/game/EarIcon.vue';
 import RadarChart from '@/components/game/RadarChart.vue';
 import ShareResult from '@/components/game/ShareResult.vue';
 import {
+    adoptResult,
     dailySource,
     readRound,
     saveRound,
@@ -72,6 +73,8 @@ async function load() {
         );
         const results = new Map<number, SavedRound>();
         const pending: number[] = [];
+
+        days.forEach(adoptResult);
 
         for (const { id, date } of days) {
             const round = readRound(dailySource(id).key);

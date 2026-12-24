@@ -14,6 +14,7 @@ use Filament\Forms\Components\Radio;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 
@@ -69,14 +70,20 @@ abstract class ListDailyChallenges extends ListRecords
                             'all' => 'Todos',
                         ])
                         ->descriptions([
-                            'released' => 'Até ontem. Quem já jogou um desses dias fica com um resultado que não bate com a música nova.',
-                            'all' => 'Inclui hoje. A música de qualquer dia pode mudar, com o mesmo efeito para quem já jogou.',
+                            'released' => 'Até ontem. O resultado de quem já jogou acompanha a música; a sequência pode quebrar.',
+                            'all' => 'Inclui hoje. O resultado acompanha a música só para dias que já passaram; hoje e os próximos chegam como não jogados.',
                         ])
                         ->default('upcoming')
                         ->required(),
                 ])
                 ->action(function (array $data) {
-                    $count = ScheduleShuffler::shuffle($this->category(), $data['days']);
+                    try {
+                        $count = ScheduleShuffler::shuffle($this->category(), $data['days']);
+                    } catch (UniqueConstraintViolationException) {
+                        Notification::make()->danger()->title('A agenda mudou enquanto os dias eram embaralhados. Tente de novo.')->send();
+
+                        return;
+                    }
 
                     Notification::make()->success()
                         ->title($count === 0 ? 'Não há o que embaralhar: precisa de pelo menos 2 dias.' : "{$count} dias reordenados.")

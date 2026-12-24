@@ -1,11 +1,7 @@
 import type { SavedRound } from '../composables/useGameState';
-import type { Category } from '../types/game';
+import type { Category, Day } from '../types/game';
 
-export interface StatsDay {
-    id: number;
-    number: number;
-    date: string;
-}
+export type StatsDay = Day;
 
 export type Result = Pick<
     SavedRound,
