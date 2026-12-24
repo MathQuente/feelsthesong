@@ -119,3 +119,21 @@ it('counts a duo that is a guest, guessed as the duo', function () {
 
     expect($song->sharesArtistWith('Qualquer — Henrique e Juliano'))->toBeTrue();
 });
+
+it('accepts a guess with a hyphen, and one saved with the longer dash', function (string $title, string $artist, string $guess) {
+    $song = new Song(['title' => $title, 'artist' => $artist]);
+
+    expect($song->isNamedBy($guess))->toBeTrue();
+})->with([
+    'hyphen' => ['Dynamite', 'BTS', 'Dynamite - BTS'],
+    'longer dash' => ['Dynamite', 'BTS', 'Dynamite — BTS'],
+    'hyphen in the title' => ['Battle - Reprise', 'BTS', 'Battle - Reprise - BTS'],
+    'hyphen in the artist' => ['Dynamite', 'BTS - Unit', 'Dynamite - BTS - Unit'],
+]);
+
+it('reads the artist of a guess written with a hyphen', function () {
+    $song = new Song(['title' => 'Dynamite', 'artist' => 'BTS']);
+
+    expect($song->sharesArtistWith('Butter - BTS'))->toBeTrue()
+        ->and($song->sharesArtistWith('Butter - Jai Paul'))->toBeFalse();
+});

@@ -49,7 +49,7 @@ class RoundJudge
                 $siblings->contains(fn (Song $other) => $other->isFromWork($guess)) => 'franchise',
                 $song->sharesArtistWith($guess),
                 $tracks->contains(fn (Song $other) => $other->isFromWork($guess)
-                    && $song->sharesArtistWith("{$other->title} — {$other->artist}")) => 'artist',
+                    && $song->sharesArtistWith("{$other->title} - {$other->artist}")) => 'artist',
                 default => null,
             };
             $attempts++;

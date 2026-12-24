@@ -146,6 +146,12 @@ class Song extends Model
         return str_replace('100x100', '300x300', $url);
     }
 
+    /** The longer dash, in saved rounds and in some titles, counts as the hyphen that separates the artist. */
+    private static function withHyphen(string $guess): string
+    {
+        return str_replace(' — ', ' - ', $guess);
+    }
+
     /** Players leave them out: "dont" is "don't". */
     private static function withoutApostrophes(string $value): string
     {
@@ -153,20 +159,22 @@ class Song extends Model
     }
 
     /**
-     * Accepts "title" or "title — artist"; titles may contain the separator too.
+     * Accepts "title" or "title - artist"; titles and artists may contain the separator too.
      * Songs from an anime or game also accept its name, alone or as "name: title".
      */
     public function isNamedBy(string $guess): bool
     {
-        $guess = self::withoutApostrophes(Str::lower(trim($guess)));
-        $title = self::withoutApostrophes(Str::lower(self::withoutRemaster($this->title)));
+        $guess = self::withoutApostrophes(Str::lower(self::withHyphen(trim($guess))));
+        $title = self::withoutApostrophes(Str::lower(self::withHyphen(self::withoutRemaster($this->title))));
+        $artist = self::withoutApostrophes(Str::lower(self::withHyphen($this->artist)));
         // A round saved in a browser may still carry the name from before it was cleaned.
         $named = fn (string $name) => self::withoutRemaster($name) === $title;
 
         // Names may contain ":" (Re:Zero), so compare prefixes instead of splitting.
         return $this->isFromWork($guess)
             || $named($guess)
-            || (Str::contains($guess, ' — ') && $named(Str::beforeLast($guess, ' — ')));
+            || $guess === "{$title} - {$artist}"
+            || (Str::contains($guess, ' - ') && $named(Str::beforeLast($guess, ' - ')));
     }
 
     /**
@@ -350,10 +358,12 @@ class Song extends Model
         return in_array($this->genre, [...GenreGroups::ALL['gospel']['genres'], 'CCM'], true) ? 15 : 0;
     }
 
-    /** True when a "title — artist" guess shares any performer with this song. */
+    /** True when a "title - artist" guess shares any performer with this song. */
     public function sharesArtistWith(string $guess): bool
     {
-        if (! Str::contains($guess, ' — ')) {
+        $guess = self::withHyphen($guess);
+
+        if (! Str::contains($guess, ' - ')) {
             return false;
         }
 
@@ -373,8 +383,8 @@ class Song extends Model
         ]));
 
         return array_intersect(
-            $performers(Str::beforeLast($guess, ' — '), Str::afterLast($guess, ' — ')),
-            $performers($this->title, $this->artist),
+            $performers(Str::beforeLast($guess, ' - '), Str::afterLast($guess, ' - ')),
+            $performers(self::withHyphen($this->title), $this->artist),
         ) !== [];
     }
 
