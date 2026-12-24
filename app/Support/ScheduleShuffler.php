@@ -6,21 +6,23 @@ use App\Models\DailyChallenge;
 use App\Models\Song;
 use Illuminate\Support\Facades\DB;
 
-/** Reorders the songs of the days still to come, or of every day, keeping the dates. */
+/** Reorders the songs of the days still to come, of the days over, or of every day, keeping the dates. */
 class ScheduleShuffler
 {
     /**
      * Only active, complete songs move; a day whose song fell out of the game keeps it, so nothing
      * is deleted. Franchises (or genres, in the general mode) are kept apart as in a fresh schedule.
      *
-     * @param  bool  $includeReleased  also move the days already on air: players who finished one
-     *                                 of them keep a result that is judged against the new song
+     * @param  'upcoming'|'released'|'all'  $which  "released" are the days over, without today. Players
+     *                                              who finished a day that moves keep a result that is
+     *                                              judged against the new song
      * @return int how many days got a new song
      */
-    public static function shuffle(string $category, bool $includeReleased = false): int
+    public static function shuffle(string $category, string $which = 'upcoming'): int
     {
         $days = DailyChallenge::with('song')->where('category', $category)
-            ->when(! $includeReleased, fn ($query) => $query->upcoming())
+            ->when($which === 'upcoming', fn ($query) => $query->upcoming())
+            ->when($which === 'released', fn ($query) => $query->whereDate('date', '<', today()))
             ->orderBy('date')->get();
         $playable = Song::playable($category)->whereIn('id', $days->pluck('song_id'))->pluck('id')->flip();
         $movable = $days->filter(fn (DailyChallenge $day) => $playable->has($day->song_id))->values();

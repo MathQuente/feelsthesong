@@ -377,7 +377,7 @@ it('shuffles only the upcoming days of active songs', function () {
 
     // The shuffle is random, so give it a few tries to differ from the original order.
     foreach (range(1, 5) as $_) {
-        Livewire::test(ListGameDailyChallenges::class)->callAction('shuffle', ['include_released' => false])->assertNotified();
+        Livewire::test(ListGameDailyChallenges::class)->callAction('shuffle', ['days' => 'upcoming'])->assertNotified();
 
         if ($days->pluck('id')->map(fn ($id) => DailyChallenge::find($id)->song_id)->all() !== array_values($before)) {
             break;
@@ -403,11 +403,11 @@ it('can also shuffle the days already on air, keeping their dates', function () 
     $before = $days->pluck('song_id', 'id')->all();
 
     // Without the option, only the days to come move (one day: nothing to do).
-    Livewire::test(ListGameDailyChallenges::class)->callAction('shuffle', ['include_released' => false]);
+    Livewire::test(ListGameDailyChallenges::class)->callAction('shuffle', ['days' => 'upcoming']);
     expect($days->pluck('id')->mapWithKeys(fn ($id) => [$id => DailyChallenge::find($id)->song_id])->all())->toBe($before);
 
     foreach (range(1, 6) as $_) {
-        Livewire::test(ListGameDailyChallenges::class)->callAction('shuffle', ['include_released' => true])->assertNotified();
+        Livewire::test(ListGameDailyChallenges::class)->callAction('shuffle', ['days' => 'all'])->assertNotified();
 
         if ($days->pluck('id')->mapWithKeys(fn ($id) => [$id => DailyChallenge::find($id)->song_id])->all() !== $before) {
             break;
@@ -419,6 +419,27 @@ it('can also shuffle the days already on air, keeping their dates', function () 
     expect($after)->not->toBe($before)
         ->and(collect($after)->sort()->values()->all())->toBe(collect($before)->sort()->values()->all())
         ->and($days->every(fn ($day) => $day->fresh()->date->eq($day->date)))->toBeTrue();
+});
+
+it('can shuffle only the days that are over', function () {
+    $this->actingAs(admin());
+    $past = collect(range(1, 8))->map(fn (int $n) => gameDay(adminSong(['franchise' => 'P'.($n % 3)]), today()->subDays($n)));
+    $others = collect([today(), today()->addDay(), today()->addDays(2)])->map(fn ($date) => gameDay(adminSong(), $date));
+    $songs = fn ($days) => $days->map(fn ($day) => $day->fresh()->song_id)->all();
+    [$before, $kept] = [$songs($past), $songs($others)];
+
+    foreach (range(1, 6) as $_) {
+        Livewire::test(ListGameDailyChallenges::class)->callAction('shuffle', ['days' => 'released'])->assertNotified('8 dias reordenados.');
+
+        if ($songs($past) !== $before) {
+            break;
+        }
+    }
+
+    expect($songs($past))->not->toBe($before)
+        ->and(collect($songs($past))->sort()->values()->all())->toBe(collect($before)->sort()->values()->all())
+        // Today is being played, so it stays with the days to come.
+        ->and($songs($others))->toBe($kept);
 });
 
 it('lets the date column of the agenda be hidden, and still sorts by it', function () {
