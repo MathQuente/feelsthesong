@@ -22,6 +22,8 @@ class DailyChallengeController extends Controller
 
         $challenge = $days()->orderBy('date')->skip($number - 1)->firstOrFail();
 
+        $was = DailyChallenge::formerIds($category, $days()->where('song_id', $challenge->song_id)->orderBy('date')->get());
+
         return inertia('Game', [
             // The song itself stays on the server until the round ends.
             'challenge' => [
@@ -29,6 +31,7 @@ class DailyChallengeController extends Controller
                 'preview_url' => $challenge->song->preview_url,
                 'preview_start' => $challenge->song->previewStart(),
                 'date' => $challenge->date->toDateString(),
+                'was' => $was[$challenge->id] ?? [],
             ],
             'today' => today()->toDateString(),
             'category' => $category,

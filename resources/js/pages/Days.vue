@@ -6,6 +6,7 @@ import ModeSwitch from '@/components/game/ModeSwitch.vue';
 import PlaySwitch from '@/components/game/PlaySwitch.vue';
 import ResultIcon from '@/components/game/ResultIcon.vue';
 import {
+    adoptResult,
     dailySource,
     readRound,
     savedResult,
@@ -16,6 +17,12 @@ import { computeStats, STREAK_RULE } from '@/lib/stats';
 import type { Category, Day } from '@/types/game';
 
 const props = defineProps<{ category: Category; days: Day[] }>();
+
+watch(
+    () => props.days,
+    (days) => days.forEach(adoptResult),
+    { immediate: true },
+);
 
 const results = {
     won: {

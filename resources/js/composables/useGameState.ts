@@ -1,5 +1,6 @@
 import { computed, ref, watch } from 'vue';
 import type {
+    Day,
     GameStatus,
     Guess,
     Hint,
@@ -27,7 +28,12 @@ export interface RoundSource {
     onGone?: () => void;
     /** Set while the round is today's daily: stamped on the result when it ends live. */
     playedOn?: string;
+    /** The daily being opened, which may have a result to take from the days its song left. */
+    day?: MovedDay;
 }
+
+/** `was` are the ids of the days that held this day's song before. */
+export type MovedDay = Pick<Day, 'id' | 'date' | 'was'>;
 
 /** What the browser keeps about a round. */
 export interface SavedRound {
@@ -54,6 +60,37 @@ export function readRound(key: string): SavedRound {
         return JSON.parse(window.localStorage.getItem(key) ?? '{}') ?? {};
     } catch {
         return {};
+    }
+}
+
+/** A day whose song moved here takes the result saved under the day it left. */
+export function adoptResult(day: MovedDay) {
+    if (!day.was?.length || readRound(resultKey(day.id)).guesses?.length) {
+        return;
+    }
+
+    for (const old of [...day.was].sort((a, b) => b - a)) {
+        const round = readRound(resultKey(old));
+
+        if (!round.guesses?.length) {
+            continue;
+        }
+
+        try {
+            // A date is only kept for a round played on its own day, which it still was.
+            window.localStorage.setItem(
+                resultKey(day.id),
+                JSON.stringify({
+                    ...round,
+                    ...(round.date && { date: day.date }),
+                }),
+            );
+            window.localStorage.removeItem(resultKey(old));
+        } catch {
+            // Storage may be unavailable; the result stays where it was.
+        }
+
+        return;
     }
 }
 
@@ -243,6 +280,11 @@ export function useGameState(round: () => RoundSource | null) {
             failed.value = false;
 
             const source = round();
+
+            if (source?.day) {
+                adoptResult(source.day);
+            }
+
             const saved = source ? loadGuesses(source) : [];
             restoring.value = saved.length > 0;
 

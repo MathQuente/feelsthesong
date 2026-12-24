@@ -21,6 +21,7 @@ export interface DailyChallenge {
     preview_url: string;
     preview_start: number;
     date: string;
+    was?: number[];
 }
 
 export interface Hint {
@@ -50,6 +51,7 @@ export interface Day {
     id: number;
     number: number;
     date: string;
+    was?: number[];
 }
 
 export interface RoomPlayer {
