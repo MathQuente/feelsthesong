@@ -2,7 +2,7 @@
 
 use App\Models\DailyChallenge;
 use App\Models\Song;
-use App\Support\MoveToFirst;
+use App\Support\ScheduleRewrite;
 use App\Support\ScheduleShuffler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -34,10 +34,16 @@ function on(int $offset): DailyChallenge
     return DailyChallenge::with('song')->whereDate('date', today()->addDays($offset))->sole();
 }
 
-/** Brings the days at these offsets to the front. */
+/** Rotates the songs so those of the days at these offsets open the schedule, as a shuffle might. */
 function pull(int ...$offsets): void
 {
-    MoveToFirst::move('geral', array_map(fn (int $offset) => on($offset)->id, $offsets));
+    $days = DailyChallenge::orderBy('date')->get();
+    $picked = array_map(fn (int $offset) => on($offset)->id, $offsets);
+    $window = $days->filter(fn (DailyChallenge $day) => $day->date->lte(on(max($offsets))->date))->values();
+    $songs = $window->whereIn('id', $picked)->concat($window->whereNotIn('id', $picked))->pluck('song_id')->values();
+
+    ScheduleRewrite::write($days, $window->mapWithKeys(fn (DailyChallenge $day, int $i) => [$day->id => $songs[$i]])
+        ->reject(fn (int $songId, int $id) => $days->find($id)?->song_id === $songId)->all());
 }
 
 /** @return array<string, list<string>> by the song now on each released day, the songs' former day ids named by date offset */

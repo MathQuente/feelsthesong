@@ -19,6 +19,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
+use InvalidArgumentException;
 
 class DailyChallengesTable
 {
@@ -75,7 +76,7 @@ class DailyChallengesTable
                     ->icon(Heroicon::OutlinedBarsArrowUp)
                     ->visible(fn (DailyChallenge $record): bool => ! $record->isReleased())
                     ->requiresConfirmation()
-                    ->modalDescription(fn (DailyChallenge $record): string => self::consequences(MoveToFirst::plan($category, [$record->id])))
+                    ->modalDescription(fn (DailyChallenge $record): string => self::consequences($category, [$record->id]))
                     ->action(fn (DailyChallenge $record) => self::moveToFirst($category, [$record->id])),
                 EditAction::make()->using(function (DailyChallenge $record, array $data): DailyChallenge {
                     if ($record->isReleased()) {
@@ -95,7 +96,7 @@ class DailyChallengesTable
                     ->label('Pôr no nº 1')
                     ->icon(Heroicon::OutlinedBarsArrowUp)
                     ->requiresConfirmation()
-                    ->modalDescription(fn (Collection $records): string => self::consequences(MoveToFirst::plan($category, $records->modelKeys())))
+                    ->modalDescription(fn (Collection $records): string => self::consequences($category, $records->modelKeys()))
                     ->action(fn (Collection $records) => self::moveToFirst($category, $records->modelKeys()))
                     ->deselectRecordsAfterCompletion(),
             ]);
@@ -106,22 +107,26 @@ class DailyChallengesTable
     {
         try {
             $result = MoveToFirst::move($category, $dayIds);
+        } catch (InvalidArgumentException $problem) {
+            Notification::make()->danger()->title($problem->getMessage())->send();
+
+            return;
         } catch (UniqueConstraintViolationException) {
             Notification::make()->danger()->title('A agenda mudou enquanto as músicas eram movidas. Tente de novo.')->send();
 
             return;
         }
 
-        $leftOut = $result['leftOut'] === 0 ? null : self::count($result['leftOut'], 'ficou de fora', 'ficaram de fora').' (desativada, sem algum dado ou já no ar).';
+        $leftOut = $result['leftOut'] === 0 ? null : self::count($result['leftOut'], 'ficou de fora', 'ficaram de fora').' (já saiu antes, repetida entre as marcadas, desativada, sem algum dado ou já no ar).';
 
-        if ($result['changes'] === []) {
+        if ($result['moved'] === 0) {
             Notification::make()->warning()->title('Nada mudou.')->body($leftOut)->send();
 
             return;
         }
 
         Notification::make()->success()
-            ->title(self::count($result['moved'], 'música movida', 'músicas movidas')." a partir do nº {$result['position']}.")
+            ->title(self::count($result['moved'], 'música movida', 'músicas movidas').' para antes do primeiro dia.')
             ->body($leftOut)
             ->send();
     }
@@ -129,31 +134,31 @@ class DailyChallengesTable
     /**
      * No song names, so the confirmation spoils nothing.
      *
-     * @param  array{changes: array<int, int>, moved: int, aired: int, repeats: int, position: int}  $plan
+     * @param  array<int, int|string>  $dayIds
      */
-    private static function consequences(array $plan): string
+    private static function consequences(string $category, array $dayIds): string
     {
-        if ($plan['moved'] === 0) {
-            return 'Nada vai mudar: a música está desativada ou sem algum dado.';
+        try {
+            $plan = MoveToFirst::plan($category, $dayIds);
+        } catch (InvalidArgumentException $problem) {
+            return $problem->getMessage();
         }
 
-        if ($plan['changes'] === []) {
-            return 'Nada vai mudar: a agenda já começa assim.';
+        if ($plan['start'] === null) {
+            return 'Nada vai mudar: a música já saiu em outro dia, está desativada ou sem algum dado.';
         }
 
-        $text = self::count($plan['moved'], 'música vai', 'músicas vão')." para o começo da agenda, a partir do nº {$plan['position']}.";
+        $moved = $plan['moved'];
+        $first = $plan['start']->format('d/m/Y');
+        $dates = $moved === 1 ? "em {$first}" : "de {$first} a {$plan['start']->copy()->addDays($moved - 1)->format('d/m/Y')}";
+        $public = $plan['start']->lte(today());
 
-        if ($plan['position'] > 1) {
-            $text .= ' Os dias antes dele têm música fora do jogo e não mudam.';
-        }
-
-        if ($plan['aired'] === 0) {
-            return $text;
-        }
-
-        return $text.' '.self::count($plan['aired'], 'dia que já saiu muda', 'dias que já saíram mudam').' de música. O resultado de quem jogou acompanha a música para dias que já passaram; hoje e os seguintes chegam como não jogados, e a sequência pode quebrar.'
-            .($plan['repeats'] === 0 ? '' : ' '.self::count($plan['repeats'], 'música que já saiu vai', 'músicas que já saíram vão').' tocar de novo.')
-            .' Não dá para desfazer.';
+        return self::count($moved, 'música ganha um dia novo', 'músicas ganham dias novos')." antes do primeiro, {$dates}."
+            .($public ? ' Os dias até hoje ficam públicos na hora.' : '')
+            .' Os números dos desafios seguintes mudam, e links já compartilhados passam a abrir outro dia.'
+            .($plan['end']?->gt(today()) ? " A agenda passa a terminar em {$plan['end']->format('d/m/Y')}." : ' Não sobra nenhum dia à frente.')
+            .' Nenhum dia já no ar muda de música.'
+            .($public ? ' Não dá para desfazer pelo painel.' : '');
     }
 
     private static function count(int $count, string $one, string $many): string
