@@ -2,9 +2,13 @@
 
 use App\Filament\Resources\DailyChallenges\Games\ListGameDailyChallenges;
 use App\Filament\Resources\DailyChallenges\Schemas\DailyChallengeForm;
+use App\Filament\Resources\Songs\Games\EditGameSong;
+use App\Filament\Resources\Songs\Games\ListGameSongs;
+use App\Filament\Resources\Songs\WithdrawFromAired;
 use App\Models\DailyChallenge;
 use App\Models\Song;
 use App\Models\User;
+use App\Support\AiredDay;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -197,3 +201,154 @@ it('still suggests the day its own song while editing', function () {
 
     expect(array_keys(DailyChallengeForm::search('games', 'Alvo', record: $day)))->toBe([$own->id]);
 });
+
+function deactivate(Song $song, bool $withdraw = true)
+{
+    return Livewire::test(ListGameSongs::class)->callTableAction('deactivate', $song, ['withdraw_aired' => $withdraw]);
+}
+
+it('swaps a deactivated song off the days on air, keeping their dates', function (int $offset) {
+    $song = airedSong();
+    $waiting = airedSong();
+    $day = dayOf($song, $offset);
+    $other = dayOf(airedSong(), -9);
+
+    deactivate($song)->assertHasNoTableActionErrors()->assertNotified('1 dia trocado.');
+
+    expect(DailyChallenge::find($day->id))->toBeNull()
+        ->and(songOn($offset))->toBe($waiting->id)
+        ->and($other->fresh()->song_id)->toBe($other->song_id)
+        ->and(DailyChallenge::count())->toBe(2);
+})->with(['today' => 0, 'past' => -5]);
+
+it('leaves the days on air alone unless asked', function () {
+    $song = airedSong();
+    airedSong();
+    $day = dayOf($song, -5);
+
+    deactivate($song, withdraw: false);
+
+    expect($day->fresh()->song_id)->toBe($song->id);
+});
+
+it('swaps the days on air and the ones to come in one go', function () {
+    $song = airedSong();
+    airedSong();
+    airedSong();
+    dayOf($song, -5);
+    dayOf($song, 5);
+
+    deactivate($song);
+
+    expect(DailyChallenge::where('song_id', $song->id)->count())->toBe(0)
+        ->and(DailyChallenge::count())->toBe(2);
+});
+
+it('keeps the day when no song is left for it', function () {
+    $song = airedSong();
+    $day = dayOf($song, -5);
+
+    deactivate($song)->assertNotified('0 dias trocados.');
+
+    expect($day->fresh()->song_id)->toBe($song->id);
+});
+
+it('brings back a different old song for each day when none is waiting', function () {
+    $song = airedSong();
+    $days = [dayOf($song, -30), dayOf($song, -20), dayOf($song, -10)];
+    $old = [airedSong(), airedSong()];
+    dayOf($old[0], -500);
+    dayOf($old[1], -400);
+
+    deactivate($song)->assertNotified('2 dias trocados.');
+
+    expect([songOn(-30), songOn(-20)])->toEqualCanonicalizing([$old[0]->id, $old[1]->id])
+        ->and($days[2]->fresh()->song_id)->toBe($song->id);
+});
+
+it('never hands a marked song to another marked song day', function () {
+    $first = airedSong();
+    $second = airedSong();
+    $alreadyOff = airedSong();
+    Song::whereKey($alreadyOff->id)->update(['active' => false]);
+    $waiting = [airedSong(), airedSong(), airedSong()];
+    dayOf($first, -5);
+    dayOf($alreadyOff, -4);
+
+    Livewire::test(ListGameSongs::class)
+        ->callTableBulkAction('deactivate', [$first, $second, $alreadyOff], ['withdraw_aired' => true])
+        ->assertNotified('2 dias trocados.');
+
+    $ids = array_map(fn (Song $song) => $song->id, $waiting);
+
+    expect(songOn(-5))->toBeIn($ids)->and(songOn(-4))->toBeIn($ids);
+});
+
+it('takes a song off the days on air from its form', function () {
+    $song = airedSong();
+    $waiting = airedSong();
+    dayOf($song, -5);
+
+    Livewire::test(EditGameSong::class, ['record' => $song->id])
+        ->assertFormFieldIsHidden('withdraw_aired')
+        ->fillForm(['active' => false])
+        ->assertFormFieldIsVisible('withdraw_aired')
+        ->fillForm(['withdraw_aired' => true])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertFormSet(['withdraw_aired' => false]);
+
+    expect(songOn(-5))->toBe($waiting->id);
+});
+
+it('does not touch the days when the song is switched back on before saving', function () {
+    $song = airedSong();
+    airedSong();
+    dayOf($song, -5);
+
+    Livewire::test(EditGameSong::class, ['record' => $song->id])
+        ->fillForm(['active' => false])
+        ->fillForm(['withdraw_aired' => true])
+        ->fillForm(['active' => true])
+        ->call('save')
+        ->assertNotNotified('0 dias trocados.');
+
+    expect(songOn(-5))->toBe($song->id);
+});
+
+it('lists the days left with a deactivated song', function () {
+    $off = airedSong();
+    $left = dayOf($off, -5);
+    $fine = dayOf(airedSong(), -4);
+    Song::whereKey($off->id)->update(['active' => false]);
+
+    Livewire::test(ListGameDailyChallenges::class)
+        ->filterTable('inactive_song')
+        ->assertCanSeeTableRecords([$left])
+        ->assertCanNotSeeTableRecords([$fine]);
+});
+
+it('withdraws only deactivated songs, and only from days on air', function () {
+    $off = airedSong();
+    $on = airedSong();
+    airedSong();
+    airedSong();
+    $aired = dayOf($off, -5);
+    $upcoming = dayOf($off, 5);
+    $untouched = dayOf($on, -4);
+    Song::whereKey($off->id)->update(['active' => false]);
+
+    $result = AiredDay::withdraw(Song::whereKey([$off->id, $on->id])->get());
+
+    expect($result)->toBe(['replaced' => 1, 'kept' => 0])
+        ->and(DailyChallenge::find($aired->id))->toBeNull()
+        ->and($upcoming->fresh()->song_id)->toBe($off->id)
+        ->and($untouched->fresh()->song_id)->toBe($on->id);
+});
+
+it('warns about today only when today is one of the days', function (int $offset, bool $mentioned) {
+    $song = airedSong();
+    dayOf($song, $offset);
+
+    expect(str_contains(WithdrawFromAired::warning([$song->id]), 'hoje'))->toBe($mentioned);
+})->with(['today' => [0, true], 'past' => [-1, false]]);

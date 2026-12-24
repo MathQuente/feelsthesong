@@ -60,11 +60,13 @@ class ScheduleGenerator
     /**
      * Playable songs with no day today or ahead, the longest off the air first.
      *
+     * @param  list<int>  $except
      * @return EloquentCollection<int, Song>
      */
-    public static function oldest(string $category, int $count): EloquentCollection
+    public static function oldest(string $category, int $count, array $except = []): EloquentCollection
     {
         return Song::playable($category)
+            ->whereKeyNot($except)
             ->whereDoesntHave('dailyChallenges', fn ($days) => $days->whereDate('date', '>=', today()))
             ->whereHas('dailyChallenges')
             ->withMax('dailyChallenges as last_aired', 'date')
@@ -90,8 +92,10 @@ class ScheduleGenerator
      * A song for a day whose song was taken out: one still without a day, far enough from the
      * days around it. With none without a day, one that aired long ago comes back. When none keeps
      * the distance, the closest fit; null when nothing is left.
+     *
+     * @param  list<int>  $except  old songs not to bring back again
      */
-    public static function replacementFor(DailyChallenge $day): ?Song
+    public static function replacementFor(DailyChallenge $day, array $except = []): ?Song
     {
         $category = $day->category;
         $key = self::spacingKey($category) ?? fn (Song $song) => ScheduleSpacer::group($song->genre);
@@ -111,7 +115,7 @@ class ScheduleGenerator
         $candidates = Song::playable($category)->whereDoesntHave('dailyChallenges')->get()->shuffle();
 
         if ($candidates->isEmpty()) {
-            $candidates = self::oldest($category, 50)->shuffle();
+            $candidates = self::oldest($category, 50, $except)->shuffle();
         }
 
         return $candidates->first(fn (Song $song) => ! in_array($key($song), $groups, true) && ! in_array($song->artist, $artists, true))

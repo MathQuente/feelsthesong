@@ -5,6 +5,8 @@ namespace App\Support;
 use App\Models\DailyChallenge;
 use App\Models\Song;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -37,6 +39,44 @@ class AiredDay
                 ->each(fn (DailyChallenge $left) => self::refill($left));
 
             return $day;
+        });
+    }
+
+    /**
+     * The days on air that hold any of these songs.
+     *
+     * @param  array<int, int|string>  $songIds
+     * @return Builder<DailyChallenge>
+     */
+    public static function daysOf(array $songIds): Builder
+    {
+        return DailyChallenge::whereIn('song_id', $songIds)->released();
+    }
+
+    /**
+     * Takes deactivated songs off the days on air: each keeps its date and gets another song. A day
+     * with no song left to give stays as it is, since removing it would renumber the ones after.
+     * No song is handed out twice.
+     *
+     * @param  Collection<int, Song>  $songs
+     * @return array{replaced: int, kept: int}
+     */
+    public static function withdraw(Collection $songs): array
+    {
+        return DB::transaction(function () use ($songs) {
+            $days = self::daysOf($songs->where('active', false)->modelKeys())->orderBy('date')->get();
+            $given = [];
+
+            foreach ($days as $day) {
+                $replacement = ScheduleGenerator::replacementFor($day, $given);
+
+                if ($replacement) {
+                    self::put($day->category, $day->date, $replacement->id, $day);
+                    $given[] = $replacement->id;
+                }
+            }
+
+            return ['replaced' => count($given), 'kept' => $days->count() - count($given)];
         });
     }
 

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Songs\Tables;
 
 use App\Filament\Resources\DailyChallenges\DailyChallengeResource;
 use App\Filament\Resources\Songs\SongResource;
+use App\Filament\Resources\Songs\WithdrawFromAired;
 use App\Models\DailyChallenge;
 use App\Models\Song;
 use App\Support\BulkDays;
@@ -15,6 +16,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -115,15 +117,25 @@ class SongsTable
                     ->modalDescription(function (Song $record): string {
                         $days = $record->dailyChallenges()->upcoming()->count();
 
-                        return match (true) {
-                            $days === 0 => 'A música sai da busca e da agenda.',
-                            $days === 1 => 'O dia futuro desta música passa para outra: uma ainda sem dia ou, se não houver, uma que saiu há muito tempo.',
-                            default => "Os {$days} dias futuros desta música passam para outras: ainda sem dia ou, se não houver, que saíram há muito tempo.",
+                        $future = match (true) {
+                            $days === 0 => '',
+                            $days === 1 => ' O dia futuro desta música passa para outra: uma ainda sem dia ou, se não houver, uma que saiu há muito tempo.',
+                            default => " Os {$days} dias futuros desta música passam para outras: ainda sem dia ou, se não houver, que saíram há muito tempo.",
                         };
+                        $search = WithdrawFromAired::days([$record->id]) === 0
+                            ? ' Ela também sai da busca.'
+                            : ' Sem a chave abaixo, os dias que já saíram ficam com ela, e ela segue na busca.';
+
+                        return 'A música deixa de ser sorteada e agendada.'.$future.$search;
                     })
-                    ->action(function (Song $record) {
+                    ->schema(fn (Song $record): array => self::withdrawSchema([$record->id]))
+                    ->action(function (Song $record, array $data) {
                         $record->update(['active' => false]);
                         Notification::make()->success()->title('Música desativada.')->send();
+
+                        if ($data[WithdrawFromAired::FIELD] ?? false) {
+                            WithdrawFromAired::run($record->newCollection([$record]));
+                        }
                     }),
                 Action::make('activate')
                     ->label('Ativar')
@@ -144,10 +156,16 @@ class SongsTable
                         ->label('Desativar')
                         ->icon(Heroicon::OutlinedEyeSlash)
                         ->requiresConfirmation()
-                        ->modalDescription('As músicas saem da busca e da agenda, e os dias futuros delas passam para outras músicas.')
-                        ->action(function (Collection $records) {
+                        ->modalDescription('As músicas deixam de ser sorteadas e agendadas, e os dias futuros delas passam para outras. Na busca, só ficam as que estiverem em dias que já saíram.')
+                        ->schema(fn (Collection $records): array => self::withdrawSchema($records->modelKeys()))
+                        ->action(function (Collection $records, array $data) {
+                            // The days on air wait until all are off, so none of the marked ones is picked for them.
                             $records->each->update(['active' => false]);
                             Notification::make()->success()->title("{$records->count()} músicas desativadas.")->send();
+
+                            if ($data[WithdrawFromAired::FIELD] ?? false) {
+                                WithdrawFromAired::run($records);
+                            }
                         })
                         ->deselectRecordsAfterCompletion(),
                     BulkAction::make('activate')
@@ -160,6 +178,17 @@ class SongsTable
                         ->deselectRecordsAfterCompletion(),
                 ]),
             ]);
+    }
+
+    /**
+     * Nothing to choose when none of the songs is on a day on air.
+     *
+     * @param  array<int, int|string>  $songIds
+     * @return list<Toggle>
+     */
+    private static function withdrawSchema(array $songIds): array
+    {
+        return WithdrawFromAired::days($songIds) === 0 ? [] : [WithdrawFromAired::toggle()->helperText(WithdrawFromAired::warning($songIds))];
     }
 
     private static function scheduleAction(string $category): BulkAction
