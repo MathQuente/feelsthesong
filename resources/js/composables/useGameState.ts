@@ -26,6 +26,8 @@ export interface RoundSource {
     shared?: boolean;
     /** The server no longer knows this round. */
     onGone?: () => void;
+    /** Called once, when a round ends while being played. */
+    onEnded?: (guesses: Guess[]) => void;
     /** Set while the round is today's daily: stamped on the result when it ends live. */
     playedOn?: string;
     /** The daily being opened, which may have a result to take from the days its song left. */
@@ -226,7 +228,15 @@ export function useGameState(round: () => RoundSource | null) {
             near.value = state.near;
             song.value = state.song;
 
+            // Another tab may have ended this round already.
+            const saved = readRound(source.key).status;
+            const ended = saved === 'won' || saved === 'lost';
+
             saveRound(source, next, state, live);
+
+            if (live && state.status !== 'playing' && !ended) {
+                source.onEnded?.(next);
+            }
         } catch {
             if (current === latest) {
                 failed.value = true;

@@ -19,6 +19,7 @@ import {
     MAX_ATTEMPTS,
     useGameState,
 } from '@/composables/useGameState';
+import { request } from '@/lib/http';
 import { rememberDay } from '@/lib/lastDay';
 import { winMessage } from '@/lib/messages';
 import { MODES } from '@/lib/modes';
@@ -48,15 +49,22 @@ const {
     skip,
     giveUpLocked,
     retry,
-} = useGameState(() => ({
-    ...dailySource(
-        props.challenge.id,
-        props.challenge.date === props.today ? props.today : undefined,
-    ),
-    day: props.challenge,
-    // The panel gave this day another song, under a new id.
-    onGone: () => router.reload(),
-}));
+} = useGameState(() => {
+    const { id } = props.challenge;
+
+    return {
+        ...dailySource(
+            id,
+            props.challenge.date === props.today ? props.today : undefined,
+        ),
+        day: props.challenge,
+        // The panel gave this day another song, under a new id.
+        onGone: () => router.reload(),
+        // Only counts the result: a failure must not disturb the game.
+        onEnded: (guesses) =>
+            void request(`/play/${id}/result`, { guesses }).catch(() => {}),
+    };
+});
 
 const perfect = computed(() => status.value === 'won' && attempts.value === 0);
 

@@ -62,6 +62,15 @@ for i in $(seq 35); do curl -s -o /dev/null -w '%{http_code}\n' -H "CF-Connectin
 
 Os últimos devem ser recusados (429, ou 403 pelo Cloudflare). Se todos derem 200, os limites podem ser burlados e o `docker/nginx.conf` precisa mudar.
 
+## Resultados
+
+O painel mostra, em **Resultados** de cada modo, quantas partidas do desafio do dia terminaram, quantas acertaram e em qual tentativa, separando quem jogou no próprio dia de quem jogou depois. Nada identifica o jogador: são só somas por música.
+
+- Conta partidas, não pessoas: outro aparelho ou uma aba anônima contam de novo.
+- Quem começa e não termina não entra, nem o navegador logado no painel.
+- Dá para forjar chamando a rota direto; o limite por IP só reduz.
+- A soma é da música: se ela saiu em dois dias, os dois mostram o total; se sair de um dia no ar, os números somem da tela. Excluir a música apaga a soma dela.
+
 ## Temas
 
 O seletor no topo grava a escolha no cookie `theme`. Cada tema de data só aparece no menu durante a época dele, e a escolha dele termina junto com ela. Quem nunca escolheu vê o tema da época (`app/Support/Theme.php`, horário de Brasília):
