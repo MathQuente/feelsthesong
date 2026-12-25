@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\DailyChallenges\Pages;
 
+use App\Filament\Concerns\GuardsSpoilers;
+use App\Filament\Concerns\HidesSpoilers;
 use App\Filament\Concerns\RemembersTablePage;
 use App\Models\DailyChallenge;
 use App\Support\AiredDay;
@@ -18,22 +20,10 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 
-abstract class ListDailyChallenges extends ListRecords
+abstract class ListDailyChallenges extends ListRecords implements GuardsSpoilers
 {
+    use HidesSpoilers;
     use RemembersTablePage;
-
-    /** Hides the song of every day, so the admin does not spoil the game for herself. On until turned off. */
-    public bool $antiSpoiler = true;
-
-    /** @var list<int> days shown anyway while the anti-spoiler is on; forgotten on reload */
-    public array $revealed = [];
-
-    public function mount(): void
-    {
-        parent::mount();
-
-        $this->antiSpoiler = (bool) session('admin.anti_spoiler', true);
-    }
 
     public function getTitle(): string
     {
@@ -48,14 +38,7 @@ abstract class ListDailyChallenges extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('antiSpoiler')
-                ->label(fn (): string => $this->antiSpoiler ? 'Anti-spoiler: ligado' : 'Anti-spoiler: desligado')
-                ->icon(fn (): Heroicon => $this->antiSpoiler ? Heroicon::OutlinedEyeSlash : Heroicon::OutlinedEye)
-                ->color(fn (): string => $this->antiSpoiler ? 'success' : 'gray')
-                ->action(function () {
-                    $this->antiSpoiler = ! $this->antiSpoiler;
-                    session()->put('admin.anti_spoiler', $this->antiSpoiler);
-                }),
+            $this->antiSpoilerAction(),
             Action::make('shuffle')
                 ->label('Embaralhar')
                 ->icon(Heroicon::OutlinedArrowsRightLeft)
