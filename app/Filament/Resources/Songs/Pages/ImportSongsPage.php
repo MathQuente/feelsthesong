@@ -261,10 +261,10 @@ class ImportSongsPage extends Page
             return [];
         }
 
-        return array_values(array_filter([
-            VersionPicker::isCompilation($version['album']) ? 'coletânea ou trilha' : null,
-            VersionPicker::mayHaveCrowd($version['title'].' '.$version['album']) ? 'acústico que pode ter plateia' : null,
-        ]));
+        return [
+            ...VersionPicker::yearWarnings($version['album'], $version['release_date']),
+            ...(VersionPicker::mayHaveCrowd($version['title'].' '.$version['album']) ? ['acústico que pode ter plateia'] : []),
+        ];
     }
 
     /** @return array<int, int> the chosen version of each row, as far as it exists */
