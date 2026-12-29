@@ -16,7 +16,7 @@ export const MODES: Record<
         label: 'Geral',
         title: 'Música',
         path: '/play',
-        search: 'Música ou artista',
+        search: 'Qual é a música?',
         artist: 'Artista certo',
         genres: 'Gêneros',
     },
