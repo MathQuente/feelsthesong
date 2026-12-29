@@ -84,7 +84,12 @@ export function startFireworks(canvas: HTMLCanvasElement): () => void {
 
     const launch = () => {
         const { column, row } = nextZone();
-        const top = height * (0.08 + row * 0.2 + between(0, 0.14));
+        // On a phone the title fills the width: burst only above and below the text.
+        const top =
+            width < 640
+                ? height *
+                  (row === 2 ? between(0.82, 0.92) : between(0.05, 0.17))
+                : height * (0.08 + row * 0.2 + between(0, 0.14));
 
         rockets.push({
             x: (width * (column + between(0.2, 0.8))) / COLUMNS,
@@ -99,7 +104,7 @@ export function startFireworks(canvas: HTMLCanvasElement): () => void {
     const burst = ({ x, y, color }: Rocket) => {
         const count = width < 640 ? 55 : 90;
         const ring = Math.random() < 0.3;
-        const power = between(110, 190) * (width < 640 ? 0.75 : 1);
+        const power = between(110, 190) * (width < 640 ? 0.5 : 1);
         const second = pick();
 
         for (let i = 0; i < count; i++) {

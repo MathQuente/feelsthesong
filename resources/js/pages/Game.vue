@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch, useTemplateRef } from 'vue';
 import BrandBar from '@/components/BrandBar.vue';
 import ErrorNotice from '@/components/ErrorNotice.vue';
 import AttemptTracker from '@/components/game/AttemptTracker.vue';
@@ -23,6 +23,7 @@ import { request } from '@/lib/http';
 import { rememberDay } from '@/lib/lastDay';
 import { winMessage } from '@/lib/messages';
 import { MODES } from '@/lib/modes';
+import { scrollToTop } from '@/lib/scroll';
 import type { Category, DailyChallenge } from '@/types/game';
 
 const props = defineProps<{
@@ -34,6 +35,8 @@ const props = defineProps<{
     nextResetAt: string;
     today: string;
 }>();
+
+const player = useTemplateRef<HTMLElement>('player');
 
 const {
     attempts,
@@ -61,8 +64,10 @@ const {
         // The panel gave this day another song, under a new id.
         onGone: () => router.reload(),
         // Only counts the result: a failure must not disturb the game.
-        onEnded: (guesses) =>
-            void request(`/play/${id}/result`, { guesses }).catch(() => {}),
+        onEnded: (guesses) => {
+            scrollToTop(player.value);
+            void request(`/play/${id}/result`, { guesses }).catch(() => {});
+        },
     };
 });
 
@@ -103,8 +108,10 @@ const limit = computed(() =>
 
     <Celebration v-if="status === 'won'" :big="perfect" />
 
-    <main class="flex min-h-screen flex-col items-center p-6 text-ink">
-        <div class="w-full max-w-md space-y-6 pb-12 lg:max-w-lg 2xl:max-w-xl">
+    <main class="flex min-h-screen flex-col items-center p-4 text-ink sm:p-6">
+        <div
+            class="w-full max-w-md space-y-3 pb-12 sm:space-y-6 lg:max-w-lg 2xl:max-w-xl"
+        >
             <BrandBar />
 
             <header class="flex flex-wrap items-center justify-between gap-3">
@@ -117,14 +124,16 @@ const limit = computed(() =>
             <PlaySwitch :category="category" />
 
             <template v-if="!restoring">
-                <AudioPlayer
-                    :url="challenge.preview_url"
-                    :start="challenge.preview_start"
-                    :limit="limit"
-                    :finished="status !== 'playing'"
-                    :song="song"
-                    :class="{ perfect }"
-                />
+                <div ref="player" class="scroll-mt-3">
+                    <AudioPlayer
+                        :url="challenge.preview_url"
+                        :start="challenge.preview_start"
+                        :limit="limit"
+                        :finished="status !== 'playing'"
+                        :song="song"
+                        :class="{ perfect }"
+                    />
+                </div>
 
                 <AttemptTracker
                     :guesses="guesses"

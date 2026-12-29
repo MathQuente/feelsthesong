@@ -38,6 +38,8 @@ const open = ref(false);
 const highlighted = ref(-1);
 const blocked = ref('');
 const checking = ref(false);
+/** The list opens upwards when the screen, or the keyboard, leaves no room below. */
+const above = ref(false);
 let timeout: ReturnType<typeof setTimeout> | undefined;
 let latest = 0;
 let chosen = '';
@@ -104,6 +106,16 @@ watch(guess, (value) => {
 });
 
 onBeforeUnmount(() => clearTimeout(timeout));
+
+watch(open, (value) => {
+    if (!value || !input.value) {
+        return;
+    }
+
+    const { top, bottom } = input.value.getBoundingClientRect();
+    const height = window.visualViewport?.height ?? window.innerHeight;
+    above.value = height - bottom < 260 && top > height - bottom;
+});
 
 function select(song: Suggestion) {
     chosen = label(song);
@@ -237,7 +249,8 @@ function onKeydown(event: KeyboardEvent) {
                 v-show="open"
                 tabindex="-1"
                 @mousedown.prevent
-                class="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-line bg-surface shadow-lg"
+                class="absolute z-10 max-h-64 w-full overflow-y-auto rounded-md border border-line bg-surface shadow-lg"
+                :class="above ? 'bottom-full mb-1 max-h-48' : 'mt-1'"
             >
                 <p class="px-3 py-2 text-xs text-muted" aria-hidden="true">
                     {{ count }}
