@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, useTemplateRef } from 'vue';
 import BrandBar from '@/components/BrandBar.vue';
 import ErrorNotice from '@/components/ErrorNotice.vue';
 import AttemptTracker from '@/components/game/AttemptTracker.vue';
@@ -19,6 +19,8 @@ import {
 import { useInfiniteRounds } from '@/composables/useInfiniteRounds';
 import { winMessage } from '@/lib/messages';
 import { MODES } from '@/lib/modes';
+import { scrollToTop } from '@/lib/scroll';
+import type { Guess } from '@/types/game';
 import type { Category } from '@/types/game';
 
 const props = defineProps<{
@@ -32,6 +34,8 @@ const rounds = useInfiniteRounds(
     () => props.genre,
 );
 const { round, score, empty, loading } = rounds;
+
+const player = useTemplateRef<HTMLElement>('player');
 
 const {
     attempts,
@@ -47,7 +51,19 @@ const {
     skip,
     giveUpLocked,
     retry,
-} = useGameState(() => rounds.source.value);
+} = useGameState(() => {
+    const source = rounds.source.value;
+
+    return (
+        source && {
+            ...source,
+            onEnded: (guesses: Guess[]) => {
+                scrollToTop(player.value);
+                source.onEnded?.(guesses);
+            },
+        }
+    );
+});
 
 watch(status, (value) => rounds.finish(value));
 
@@ -87,8 +103,10 @@ const limit = computed(() =>
 
     <Celebration v-if="status === 'won'" :big="perfect" />
 
-    <main class="flex min-h-screen flex-col items-center p-6 text-ink">
-        <div class="w-full max-w-md space-y-6 pb-12 lg:max-w-lg 2xl:max-w-xl">
+    <main class="flex min-h-screen flex-col items-center p-4 text-ink sm:p-6">
+        <div
+            class="w-full max-w-md space-y-3 pb-12 sm:space-y-6 lg:max-w-lg 2xl:max-w-xl"
+        >
             <BrandBar />
 
             <header class="flex flex-wrap items-center justify-between gap-3">
@@ -128,25 +146,27 @@ const limit = computed(() =>
                             { label: 'Recorde', value: score.best },
                         ]"
                         :key="item.label"
-                        class="flex flex-col-reverse rounded-xl bg-surface p-3"
+                        class="flex flex-row-reverse items-baseline justify-center gap-2 rounded-xl bg-surface p-1.5 sm:flex-col-reverse sm:items-stretch sm:gap-0 sm:p-3"
                     >
                         <dt class="text-xs text-muted">{{ item.label }}</dt>
-                        <dd class="text-2xl font-bold tabular-nums">
+                        <dd class="text-lg font-bold tabular-nums sm:text-2xl">
                             {{ item.value }}
                         </dd>
                     </div>
                 </dl>
 
                 <template v-if="round && !restoring">
-                    <AudioPlayer
-                        :key="round.token"
-                        :url="round.preview_url"
-                        :start="round.preview_start"
-                        :limit="limit"
-                        :finished="status !== 'playing'"
-                        :song="song"
-                        :class="{ perfect }"
-                    />
+                    <div ref="player" class="scroll-mt-3">
+                        <AudioPlayer
+                            :key="round.token"
+                            :url="round.preview_url"
+                            :start="round.preview_start"
+                            :limit="limit"
+                            :finished="status !== 'playing'"
+                            :song="song"
+                            :class="{ perfect }"
+                        />
+                    </div>
 
                     <AttemptTracker
                         :guesses="guesses"

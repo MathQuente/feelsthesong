@@ -377,7 +377,7 @@
     }
 }
 
-/* New Year: a starry sky and two fireworks. */
+/* New Year: a starry sky. The fireworks are in Fireworks.vue. */
 [data-theme='anonovo'] {
     body::before {
         background: linear-gradient(
@@ -403,39 +403,8 @@
         background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22300%22%20height%3D%22300%22%3E%3Ccircle%20cx%3D%22138%22%20cy%3D%2283%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%2225%22%20cy%3D%22177%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22188%22%20cy%3D%2274%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%22239%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22201%22%20cy%3D%22290%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22263%22%20cy%3D%22142%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22125%22%20cy%3D%22158%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22136%22%20cy%3D%22270%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22284%22%20cy%3D%22177%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22216%22%20cy%3D%22165%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2272%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22174%22%20cy%3D%22242%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22184%22%20cy%3D%22146%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3Ccircle%20cx%3D%22254%22%20cy%3D%2215%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.4%22/%3E%3C/svg%3E');
     }
 
-    .festive::before,
-    .festive::after {
-        content: '';
-        position: absolute;
-        width: 170px;
-        height: 170px;
-        background-repeat: no-repeat;
-        opacity: 0;
-        scale: 0.6;
-        animation: festive-burst 8s ease-out infinite;
-    }
-
-    .festive::before {
-        top: 90px;
-        left: -20px;
-        background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22170%22%20height%3D%22170%22%3E%3Ccircle%20cx%3D%22165.0%22%20cy%3D%2285.0%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22134.6%22%20cy%3D%2285.0%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22158.9%22%20cy%3D%22115.6%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22130.8%22%20cy%3D%22104.0%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22141.6%22%20cy%3D%22141.6%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22120.1%22%20cy%3D%22120.1%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22115.6%22%20cy%3D%22158.9%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22104.0%22%20cy%3D%22130.8%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2285.0%22%20cy%3D%22165.0%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2285.0%22%20cy%3D%22134.6%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2254.4%22%20cy%3D%22158.9%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2266.0%22%20cy%3D%22130.8%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2228.4%22%20cy%3D%22141.6%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2249.9%22%20cy%3D%22120.1%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2211.1%22%20cy%3D%22115.6%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2239.2%22%20cy%3D%22104.0%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%225.0%22%20cy%3D%2285.0%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2235.4%22%20cy%3D%2285.0%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2211.1%22%20cy%3D%2254.4%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2239.2%22%20cy%3D%2266.0%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2228.4%22%20cy%3D%2228.4%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2249.9%22%20cy%3D%2249.9%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2254.4%22%20cy%3D%2211.1%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2266.0%22%20cy%3D%2239.2%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2285.0%22%20cy%3D%225.0%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%2285.0%22%20cy%3D%2235.4%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22115.6%22%20cy%3D%2211.1%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22104.0%22%20cy%3D%2239.2%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22141.6%22%20cy%3D%2228.4%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22120.1%22%20cy%3D%2249.9%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22158.9%22%20cy%3D%2254.4%22%20r%3D%223%22%20fill%3D%22%23f2d27a%22/%3E%3Ccircle%20cx%3D%22130.8%22%20cy%3D%2266.0%22%20r%3D%222%22%20fill%3D%22%23f2d27a%22/%3E%3C/svg%3E');
-    }
-
-    .festive::after {
-        top: 52%;
-        right: -30px;
-        background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22170%22%20height%3D%22170%22%3E%3Ccircle%20cx%3D%22165.0%22%20cy%3D%2285.0%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22134.6%22%20cy%3D%2285.0%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22158.9%22%20cy%3D%22115.6%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22130.8%22%20cy%3D%22104.0%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22141.6%22%20cy%3D%22141.6%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22120.1%22%20cy%3D%22120.1%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22115.6%22%20cy%3D%22158.9%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22104.0%22%20cy%3D%22130.8%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2285.0%22%20cy%3D%22165.0%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2285.0%22%20cy%3D%22134.6%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2254.4%22%20cy%3D%22158.9%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2266.0%22%20cy%3D%22130.8%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2228.4%22%20cy%3D%22141.6%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2249.9%22%20cy%3D%22120.1%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2211.1%22%20cy%3D%22115.6%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2239.2%22%20cy%3D%22104.0%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%225.0%22%20cy%3D%2285.0%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2235.4%22%20cy%3D%2285.0%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2211.1%22%20cy%3D%2254.4%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2239.2%22%20cy%3D%2266.0%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2228.4%22%20cy%3D%2228.4%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2249.9%22%20cy%3D%2249.9%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2254.4%22%20cy%3D%2211.1%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2266.0%22%20cy%3D%2239.2%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2285.0%22%20cy%3D%225.0%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2285.0%22%20cy%3D%2235.4%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22115.6%22%20cy%3D%2211.1%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22104.0%22%20cy%3D%2239.2%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22141.6%22%20cy%3D%2228.4%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22120.1%22%20cy%3D%2249.9%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22158.9%22%20cy%3D%2254.4%22%20r%3D%223%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%22130.8%22%20cy%3D%2266.0%22%20r%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3C/svg%3E');
-        animation-delay: 4s;
-    }
-
     body:has(.festive-full) .festive {
         background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22300%22%20height%3D%22300%22%3E%3Ccircle%20cx%3D%22125%22%20cy%3D%22282%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22193%22%20cy%3D%22246%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2237%22%20cy%3D%2210%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22136%22%20cy%3D%22286%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22102%22%20cy%3D%22244%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22285%22%20cy%3D%22247%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2281%22%20cy%3D%22122%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2281%22%20cy%3D%22271%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2211%22%20cy%3D%2236%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2225%22%20cy%3D%22158%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22141%22%20cy%3D%22246%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22202%22%20cy%3D%22222%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22231%22%20cy%3D%2272%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2253%22%20cy%3D%2222%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22257%22%20cy%3D%22115%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22227%22%20cy%3D%22158%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22263%22%20cy%3D%22201%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22183%22%20cy%3D%22277%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22212%22%20cy%3D%22122%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%22147%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2287%22%20cy%3D%22171%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22296%22%20cy%3D%22295%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22112%22%20cy%3D%22140%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2267%22%20cy%3D%2236%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22251%22%20cy%3D%2249%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22214%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2214%22%20cy%3D%22154%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22216%22%20cy%3D%2264%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2227%22%20cy%3D%22197%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22173%22%20cy%3D%22286%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22262%22%20cy%3D%22124%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22162%22%20cy%3D%227%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%2259%22%20cy%3D%22278%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3Ccircle%20cx%3D%22105%22%20cy%3D%22212%22%20r%3D%221%22%20fill%3D%22%23fff%22%20fill-opacity%3D%220.75%22/%3E%3C/svg%3E');
-    }
-
-    /* The full page draws its own fireworks (Fireworks.vue). */
-    body:has(.festive-full) .festive::before,
-    body:has(.festive-full) .festive::after {
-        display: none;
     }
 }
 
@@ -489,23 +458,6 @@
 @keyframes festive-fall {
     to {
         transform: translateY(300px);
-    }
-}
-
-@keyframes festive-burst {
-    0% {
-        transform: scale(0.15);
-        opacity: 0;
-    }
-    15% {
-        opacity: 0.9;
-    }
-    70% {
-        opacity: 0.5;
-    }
-    100% {
-        transform: scale(1.15);
-        opacity: 0;
     }
 }
 
