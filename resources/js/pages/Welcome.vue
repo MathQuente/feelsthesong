@@ -7,6 +7,7 @@ let entered = false;
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, onMounted } from 'vue';
 import BrandBar from '@/components/BrandBar.vue';
+import Fireworks from '@/components/Fireworks.vue';
 import { MODES } from '@/lib/modes';
 
 const props = defineProps<{ challengeCount: number }>();
@@ -68,6 +69,8 @@ const countLine = computed(() =>
                 }"
             />
         </div>
+
+        <Fireworks />
 
         <BrandBar v-bind="rise(0)" />
 
