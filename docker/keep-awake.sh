@@ -1,19 +1,18 @@
 #!/usr/bin/env bash
-# The free plan of Render puts the service to sleep after 15 minutes without a request.
-# A call to its own public address counts as one, and /up never reaches the database,
-# so Neon still sleeps. A failed call is only tried again on the next round.
-#
-# The same clock runs what has to happen once a day: keeping the schedule from running out.
+# Runs what has to happen once a day: keeping the schedule from running out.
+# It does not keep the service awake: the 750 free hours of Render are shared by the
+# whole account, and another service already stays on all month.
+# So the first run is right at boot, before the service can go back to sleep.
 day=''
 
-while sleep "${KEEP_AWAKE_SECONDS:-600}"; do
-    curl --fail --silent --show-error --max-time 90 --output /dev/null "$RENDER_EXTERNAL_URL/up" || true
-
+while true; do
     today="$(date +%F)"
 
     if [[ "$today" != "$day" ]]; then
         day="$today"
-        # Beside the loop: it can take minutes, and the pings must not wait for it.
+        # In the background: it can take minutes.
         nice -n 19 php artisan app:top-up-schedule &
     fi
+
+    sleep 600
 done
