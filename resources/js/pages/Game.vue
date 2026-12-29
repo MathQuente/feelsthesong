@@ -141,6 +141,7 @@ const limit = computed(() =>
                     <GuessInput
                         :key="challenge.id"
                         :busy="busy"
+                        :previous="guesses"
                         :category="category"
                         @submit="submit"
                     />

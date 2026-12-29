@@ -491,6 +491,7 @@ const summary = computed(() => {
                             <GuessInput
                                 :key="current.number"
                                 :busy="busy"
+                                :previous="guesses"
                                 :category="state.category"
                                 :genre="state.genre ?? undefined"
                                 @submit="guess"

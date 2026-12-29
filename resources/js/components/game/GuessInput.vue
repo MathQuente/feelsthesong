@@ -8,8 +8,9 @@ import {
     useTemplateRef,
     watch,
 } from 'vue';
+import { isArtistOnly, isRepeated } from '@/lib/artistOnly';
 import { MODES } from '@/lib/modes';
-import type { Category } from '@/types/game';
+import type { Category, Guess } from '@/types/game';
 
 interface Suggestion {
     work: string | null;
@@ -22,6 +23,8 @@ interface Suggestion {
 const props = defineProps<{
     busy: boolean;
     category: Category;
+    /** What was already tried in this round. */
+    previous: Guess[];
     /** Narrows the suggestions to one genre. */
     genre?: { key: string; label: string };
 }>();
@@ -33,6 +36,8 @@ const suggestions = ref<Suggestion[]>([]);
 const total = ref(0);
 const open = ref(false);
 const highlighted = ref(-1);
+const blocked = ref('');
+const checking = ref(false);
 let timeout: ReturnType<typeof setTimeout> | undefined;
 let latest = 0;
 let chosen = '';
@@ -54,7 +59,22 @@ const label = (song: Suggestion) =>
         .filter(Boolean)
         .join(': ');
 
+async function search(query: string) {
+    const response = await fetch(
+        `/songs/search?category=${props.category}&q=${encodeURIComponent(query)}${props.genre ? `&genero=${props.genre.key}` : ''}`,
+        { headers: { Accept: 'application/json' } },
+    );
+
+    return response.ok
+        ? ((await response.json()) as {
+              results: Suggestion[];
+              total: number;
+          })
+        : null;
+}
+
 watch(guess, (value) => {
+    blocked.value = '';
     clearTimeout(timeout);
     const current = ++latest;
     const query = value.trim();
@@ -70,16 +90,12 @@ watch(guess, (value) => {
     }
 
     timeout = setTimeout(async () => {
-        const response = await fetch(
-            `/songs/search?category=${props.category}&q=${encodeURIComponent(query)}${props.genre ? `&genero=${props.genre.key}` : ''}`,
-            { headers: { Accept: 'application/json' } },
-        );
+        const data = await search(query);
 
-        if (!response.ok || current !== latest) {
+        if (!data || current !== latest) {
             return;
         }
 
-        const data = await response.json();
         suggestions.value = data.results;
         total.value = data.total;
         highlighted.value = -1;
@@ -100,12 +116,37 @@ function close() {
     highlighted.value = -1;
 }
 
-function submit() {
-    if (props.busy || guess.value.trim() === '') {
+async function submit() {
+    const typed = guess.value;
+
+    if (props.busy || checking.value || typed.trim() === '') {
         return;
     }
 
-    emit('submit', guess.value);
+    if (isRepeated(typed, props.previous)) {
+        blocked.value = 'Você já tentou esse palpite.';
+
+        return;
+    }
+
+    checking.value = true;
+    // Offline or failing, the guess goes through: the server still judges it.
+    const data = await search(typed.trim()).catch(() => null);
+    checking.value = false;
+
+    // Changed while asking: it is no longer what was sent.
+    if (guess.value !== typed) {
+        return;
+    }
+
+    if (data && isArtistOnly(typed, data.results)) {
+        blocked.value =
+            'Isso é só o artista. Escolha uma música dele na lista.';
+
+        return;
+    }
+
+    emit('submit', typed);
     guess.value = '';
     close();
 }
@@ -165,7 +206,7 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-    <form class="flex gap-2" @submit.prevent="submit">
+    <form class="flex flex-wrap gap-2" @submit.prevent="submit">
         <div class="relative min-w-0 flex-1">
             <input
                 ref="input"
@@ -221,10 +262,14 @@ function onKeydown(event: KeyboardEvent) {
 
         <button
             type="submit"
-            :disabled="busy || guess.trim() === ''"
+            :disabled="busy || checking || guess.trim() === ''"
             class="btn-primary min-h-11 text-sm font-normal"
         >
             Enviar
         </button>
+
+        <p role="alert" class="w-full text-sm text-warn empty:hidden">
+            {{ blocked }}
+        </p>
     </form>
 </template>
