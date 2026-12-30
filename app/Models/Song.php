@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Pdo\Sqlite;
 
 /**
  * @property Carbon|null $auto_added_at
@@ -152,10 +153,17 @@ class Song extends Model
         return str_replace(' — ', ' - ', $guess);
     }
 
-    /** Players leave them out: "dont" is "don't". */
-    private static function withoutApostrophes(string $value): string
+    private const ACCENTED = 'áàâãäåāąéèêëēęěíìîïīóòôõöōőøúùûüūűůçćčñńýÿšśşžźżřğłÁÀÂÃÄÅĀĄÉÈÊËĒĘĚÍÌÎÏĪÓÒÔÕÖŌŐØÚÙÛÜŪŰŮÇĆČÑŃÝŸŠŚŞŽŹŻŘĞŁ';
+
+    private const UNACCENTED = 'aaaaaaaaeeeeeeeiiiiioooooooouuuuuuucccnnyyssszzzrglAAAAAAAAEEEEEEEIIIIIOOOOOOOOUUUUUUUCCCNNYYSSSZZZRGL';
+
+    /** Players leave accents and apostrophes out: "ze" is "Zé", "dont" is "don't". */
+    private static function asTyped(string $value): string
     {
-        return str_replace("'", '', $value);
+        static $map = null;
+        $map ??= array_combine(mb_str_split(self::ACCENTED), str_split(self::UNACCENTED));
+
+        return str_replace("'", '', strtr($value, $map));
     }
 
     /** A version named after the title: players answer with the song, not the take. */
@@ -168,7 +176,7 @@ class Song extends Model
     /** Accents, punctuation and spacing do not make a guess wrong. */
     private static function comparable(string $value): string
     {
-        $value = Str::lower(trim($value));
+        $value = Str::lower(self::asTyped(trim($value)));
         $plain = (string) preg_replace('/[\x{0300}-\x{036f}\'’]/u', '', (string) \Normalizer::normalize($value, \Normalizer::FORM_D));
         $plain = trim((string) preg_replace('/[^\p{L}\p{M}\p{N}]+/u', ' ', $plain));
 
@@ -200,29 +208,26 @@ class Song extends Model
             || (Str::contains($guess, ' - ') && $named(Str::beforeLast($guess, ' - ')));
     }
 
-    /**
-     * The searchable columns, as SQL for SQLite-like engines and for Postgres. Written out in full
-     * because a raw clause may only be built from literals; ESCAPE is explicit since SQLite has
-     * no default escape character.
-     */
+    /** The searchable columns, quoted here so that every piece of the raw clause is a literal. */
     private const MATCHABLE = [
-        'title' => ['REPLACE("title", \'\'\'\', \'\') LIKE ? ESCAPE \'\\\'', 'REPLACE("title"::text, \'\'\'\', \'\') ILIKE ? ESCAPE \'\\\''],
-        'artist' => ['REPLACE("artist", \'\'\'\', \'\') LIKE ? ESCAPE \'\\\'', 'REPLACE("artist"::text, \'\'\'\', \'\') ILIKE ? ESCAPE \'\\\''],
-        'work' => ['REPLACE("work", \'\'\'\', \'\') LIKE ? ESCAPE \'\\\'', 'REPLACE("work"::text, \'\'\'\', \'\') ILIKE ? ESCAPE \'\\\''],
-        'work_aliases' => ['REPLACE("work_aliases", \'\'\'\', \'\') LIKE ? ESCAPE \'\\\'', 'REPLACE("work_aliases"::text, \'\'\'\', \'\') ILIKE ? ESCAPE \'\\\''],
+        'title' => '"title"',
+        'artist' => '"artist"',
+        'work' => '"work"',
+        'work_aliases' => '"work_aliases"',
     ];
 
     /**
-     * Songs where any column contains the term, ignoring case and apostrophes. `%`, `_` and `\` in the term are literal.
+     * Songs where any column contains the term, ignoring case, accents and apostrophes. `%`, `_` and `\` in the term are literal.
      *
      * @param  Builder<Song>  $query
      * @param  list<'title'|'artist'|'work'|'work_aliases'>  $columns
      */
     public function scopeMatching(Builder $query, array $columns, string $term): void
     {
-        $term = self::withoutApostrophes(PlainText::clean($term));
+        $term = self::asTyped(PlainText::clean($term));
         $pattern = '%'.addcslashes($term, '%_\\').'%';
-        $postgres = $query->getModel()->getConnection()->getDriverName() === 'pgsql';
+        $connection = $query->getModel()->getConnection();
+        $postgres = $connection->getDriverName() === 'pgsql';
 
         // With nothing left to look for, the pattern would match every song.
         if ($term === '') {
@@ -231,9 +236,21 @@ class Song extends Model
             return;
         }
 
+        if (! $postgres) {
+            $pdo = $connection->getPdo();
+            $fold = static fn (?string $value) => self::asTyped((string) $value);
+            $pdo instanceof Sqlite ? $pdo->createFunction('as_typed', $fold, 1) : $pdo->sqliteCreateFunction('as_typed', $fold, 1);
+        }
+
         $query->where(function (Builder $matches) use ($columns, $pattern, $postgres) {
             foreach ($columns as $column) {
-                $matches->orWhereRaw(self::MATCHABLE[$column][$postgres ? 1 : 0], [$pattern]);
+                $name = self::MATCHABLE[$column];
+                // SQLite has no TRANSLATE, so it folds in PHP. ESCAPE is explicit: it has no default.
+                $folded = $postgres
+                    ? 'REPLACE(TRANSLATE('.$name.'::text, \''.self::ACCENTED.'\', \''.self::UNACCENTED.'\'), \'\'\'\', \'\') ILIKE ?'
+                    : 'as_typed('.$name.') LIKE ?';
+
+                $matches->orWhereRaw($folded.' ESCAPE \'\\\'', [$pattern]);
             }
         });
     }
@@ -246,10 +263,10 @@ class Song extends Model
 
     public function isFromWork(string $guess): bool
     {
-        $guess = self::withoutApostrophes(Str::lower(trim($guess)));
+        $guess = self::asTyped(Str::lower(trim($guess)));
 
         foreach ($this->workNames() as $name) {
-            $name = self::withoutApostrophes(Str::lower($name));
+            $name = self::asTyped(Str::lower($name));
 
             if ($guess === $name || Str::startsWith($guess, "{$name}: ")) {
                 return true;
