@@ -146,6 +146,7 @@ it('accepts a guess typed without accents', function () {
     $song = textSong(['title' => 'Coração']);
 
     expect($song->isNamedBy('coracao'))->toBeTrue();
+    expect(textSong(['title' => 'Mø'])->isNamedBy('mo'))->toBeTrue();
 });
 
 it('accepts the work typed without accents', function () {

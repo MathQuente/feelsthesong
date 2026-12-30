@@ -15,6 +15,20 @@ function loadVolume(): number {
 }
 
 /**
+ * Safari on iOS mutes Web Audio while the phone is on silent, unless the page says it plays
+ * media. Only Safari has this API.
+ */
+function playThroughSilentMode() {
+    const { audioSession } = navigator as Navigator & {
+        audioSession?: { type: string };
+    };
+
+    if (audioSession) {
+        audioSession.type = 'playback';
+    }
+}
+
+/**
  * Plays the first `limit` seconds of a preview, counted from `start`. Web Audio stops on the exact
  * sample; the <audio> fallback is used when the file cannot be decoded.
  */
@@ -137,6 +151,7 @@ export function useSnippetPlayer(
         state.value = 'loading';
 
         try {
+            playThroughSilentMode();
             context ??= new AudioContext();
 
             if (!gain) {

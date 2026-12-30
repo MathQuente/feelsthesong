@@ -163,6 +163,7 @@ const limit = computed(() =>
                         <GuessInput
                             :key="round.token"
                             :busy="busy"
+                            :previous="guesses"
                             :category="category"
                             :genre="chosen"
                             @submit="submit"

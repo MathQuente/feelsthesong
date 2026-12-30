@@ -19,6 +19,9 @@ class VersionPicker
 
     private const COMPILATION = 'sucess|\\bhits\\b|collection|cole[çt]|soundtrack|music from|trilha|\\bbest\\b|sele[çc][ãa]o|essencia|maxx?imum|antologia(?! ac)|\\bbox\\b|\\bperfil\\b';
 
+    /** More ways to say "compilation", only for the year warning: the version review keeps the list above. */
+    private const RELEASED_AGAIN = '\\bmelhor(es)?\\b|[ée]xitos|\\bacervo\\b|\\bra[ií]zes d|\\bmill?enn?ium\\b|\\bd?as antigas\\b|\\b\\d+ anos\\b|greatest|\\bsingles\\b|\\b\\d+ grandes\\b';
+
     /**
      * The Deezer search results that are this song by this artist, the most played first.
      * Live takes stay in, flagged, so the report can say how often they lead.
@@ -117,6 +120,24 @@ class VersionPicker
     public static function isCompilation(string $album): bool
     {
         return (bool) preg_match('/'.self::COMPILATION.'/iu', $album);
+    }
+
+    /**
+     * Why the release year of a store should be checked.
+     *
+     * @return list<string>
+     */
+    public static function yearWarnings(string $album, string $releaseDate): array
+    {
+        $year = (int) substr($releaseDate, 0, 4);
+        // Stores sell as singles of today, so an old year on one is often a mistake. 1900 means unknown.
+        $oldSingle = preg_match('/\s-\s(single|ep)$/i', $album) && $year > 1900 && $year < 2008;
+        $releasedAgain = preg_match('/'.self::COMPILATION.'|'.self::RELEASED_AGAIN.'/iu', $album);
+
+        return array_values(array_filter([
+            $oldSingle ? 'single/EP com ano antigo: confira o ano' : null,
+            $releasedAgain ? 'coletânea ou trilha: o ano pode ser mais novo' : null,
+        ]));
     }
 
     /** Acoustic takes made for television are often recorded with an audience. */

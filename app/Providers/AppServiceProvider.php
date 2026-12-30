@@ -45,6 +45,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('search', $perIp(240));
         RateLimiter::for('infinite-next', $perIp(30));
         RateLimiter::for('judge', $perIp(60));
+        // A round ends once, so this is far more than one address needs.
+        RateLimiter::for('result', $perIp(20));
         RateLimiter::for('rooms-list', $perIp(120));
         RateLimiter::for('rooms-action', $perIp(30));
 

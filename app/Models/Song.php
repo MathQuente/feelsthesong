@@ -166,22 +166,45 @@ class Song extends Model
         return str_replace("'", '', strtr($value, $map));
     }
 
+    /** A version named after the title: players answer with the song, not the take. */
+    private const VERSION_SUFFIXES = [
+        '/\s*[(\[]\s*(?:(?i:ao vivo|live|featuring|feat|ft|part\.|participa[çc][ãa]o)\b|with\s|com\s)[^)\]]*[)\]]/u',
+        '/\s*[(\[][^)\]]*\bremix[)\]]/iu',
+        '/\s+[-–—]\s+(?:ao vivo|live|[^-–—]*\bremix)\b[^-–—]*$/iu',
+    ];
+
+    /** Accents, punctuation and spacing do not make a guess wrong. */
+    private static function comparable(string $value): string
+    {
+        $value = Str::lower(self::asTyped(trim($value)));
+        $plain = (string) preg_replace('/[\x{0300}-\x{036f}\'’]/u', '', (string) \Normalizer::normalize($value, \Normalizer::FORM_D));
+        $plain = trim((string) preg_replace('/[^\p{L}\p{M}\p{N}]+/u', ' ', $plain));
+
+        // A title made only of signs is compared as written.
+        return $plain === '' ? $value : $plain;
+    }
+
     /**
      * Accepts "title" or "title - artist"; titles and artists may contain the separator too.
      * Songs from an anime or game also accept its name, alone or as "name: title".
      */
     public function isNamedBy(string $guess): bool
     {
-        $guess = self::asTyped(Str::lower(self::withHyphen(trim($guess))));
-        $title = self::asTyped(Str::lower(self::withHyphen(self::withoutRemaster($this->title))));
-        $artist = self::asTyped(Str::lower(self::withHyphen($this->artist)));
-        // A round saved in a browser may still carry the name from before it was cleaned.
-        $named = fn (string $name) => self::withoutRemaster($name) === $title;
+        $guess = self::withHyphen(trim($guess));
 
         // Names may contain ":" (Re:Zero), so compare prefixes instead of splitting.
-        return $this->isFromWork($guess)
-            || $named($guess)
-            || $guess === "{$title} - {$artist}"
+        if ($this->isFromWork($guess)) {
+            return true;
+        }
+
+        $title = self::withoutRemaster($this->title);
+        $short = trim((string) preg_replace(self::VERSION_SUFFIXES, '', $title));
+        $titles = array_map(self::comparable(...), array_filter([$title, $short], fn (string $name) => $name !== ''));
+        // A round saved in a browser may still carry the name from before it was cleaned.
+        $named = fn (string $name) => in_array(self::comparable(self::withoutRemaster($name)), $titles, true);
+
+        return $named($guess)
+            || self::comparable($guess) === self::comparable("{$title} - {$this->artist}")
             || (Str::contains($guess, ' - ') && $named(Str::beforeLast($guess, ' - ')));
     }
 
@@ -375,14 +398,10 @@ class Song extends Model
         return in_array($this->genre, [...GenreGroups::ALL['gospel']['genres'], 'CCM'], true) ? 15 : 0;
     }
 
-    /** True when a "title - artist" guess shares any performer with this song. */
+    /** True when a "title - artist" guess, or an artist typed alone, shares any performer with this song. */
     public function sharesArtistWith(string $guess): bool
     {
         $guess = self::withHyphen($guess);
-
-        if (! Str::contains($guess, ' - ')) {
-            return false;
-        }
 
         $names = fn (string $artists) => array_filter(array_map(
             // "Os Barões da Pisadinha" and "Barões da Pisadinha" are the same act.
@@ -400,7 +419,9 @@ class Song extends Model
         ]));
 
         return array_intersect(
-            $performers(Str::beforeLast($guess, ' - '), Str::afterLast($guess, ' - ')),
+            Str::contains($guess, ' - ')
+                ? $performers(Str::beforeLast($guess, ' - '), Str::afterLast($guess, ' - '))
+                : $names($guess),
             $performers(self::withHyphen($this->title), $this->artist),
         ) !== [];
     }

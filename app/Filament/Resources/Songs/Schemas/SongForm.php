@@ -12,6 +12,7 @@ use App\Support\AudioClip;
 use App\Support\ItunesLookup;
 use App\Support\OpeningTag;
 use App\Support\PlainText;
+use App\Support\VersionPicker;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;
@@ -243,10 +244,20 @@ class SongForm
         }
 
         return [
-            TextInput::make('album')->label('Álbum')->required()->maxLength(255),
+            TextInput::make('album')->label('Álbum')->required()->maxLength(255)->live(onBlur: true),
             TextInput::make('genre')->label('Gênero do iTunes')->required()->maxLength(255),
-            DatePicker::make('release_date')->label('Lançamento')->required(),
+            DatePicker::make('release_date')->label('Lançamento')->required()
+                ->live(onBlur: true)
+                ->hint(fn (Get $get): ?string => implode(' · ', self::yearWarnings($get)) ?: null)
+                ->hintColor('warning')
+                ->hintIcon(fn (Get $get): ?Heroicon => self::yearWarnings($get) ? Heroicon::OutlinedExclamationTriangle : null),
         ];
+    }
+
+    /** @return list<string> */
+    private static function yearWarnings(Get $get): array
+    {
+        return VersionPicker::yearWarnings((string) $get('album'), (string) $get('release_date'));
     }
 
     /** Fills what is still empty with what the attached file says. */

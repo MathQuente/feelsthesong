@@ -37,7 +37,7 @@ Cada processo do Reverb aceita até 500 conexões simultâneas (uma por aba numa
 
 ## Deploy (Render + Neon)
 
-O `Dockerfile` sobe nginx, PHP e Reverb num container só, e o `render.yaml` descreve o serviço no plano gratuito. Nesse plano o serviço dorme após 15 minutos sem acesso, por isso ele mesmo chama o próprio `/up` a cada 10 minutos (`docker/keep-awake.sh`), sem acordar o banco. As 750 horas por mês do plano cobrem um serviço sempre ligado (um mês tem no máximo 744); um segundo serviço gratuito na mesma conta estouraria o limite.
+O `Dockerfile` sobe nginx, PHP e Reverb num container só, e o `render.yaml` descreve o serviço no plano gratuito. Nesse plano o serviço dorme após 15 minutos sem acesso e o primeiro acesso depois disso demora de 30 a 60 segundos. Ele não se mantém acordado de propósito: as 750 horas por mês são da conta inteira, e outro serviço já fica ligado o mês todo. A tarefa diária (`docker/keep-awake.sh`) roda quando o serviço sobe e, enquanto ele estiver acordado, a cada virada de dia.
 
 1. **Banco:** crie um projeto no Neon na região `us-east-1`, perto da `virginia` usada no `render.yaml` (a região do Render não muda depois). Copie a conexão **direta** (sem `-pooler` no endereço), com `?sslmode=require`.
 2. **Segredos:** `APP_KEY` sai de `php artisan key:generate --show` (com o `base64:`). Para `REVERB_APP_ID`, `REVERB_APP_KEY` e `REVERB_APP_SECRET` use `openssl rand -hex 16`, um para cada. A chave vai no endereço do websocket, então não use base64.
@@ -61,6 +61,15 @@ for i in $(seq 35); do curl -s -o /dev/null -w '%{http_code}\n' -H "CF-Connectin
 ```
 
 Os últimos devem ser recusados (429, ou 403 pelo Cloudflare). Se todos derem 200, os limites podem ser burlados e o `docker/nginx.conf` precisa mudar.
+
+## Resultados
+
+O painel mostra, em **Resultados** de cada modo, quantas partidas do desafio do dia terminaram, quantas acertaram e em qual tentativa, separando quem jogou no próprio dia de quem jogou depois. Nada identifica o jogador: são só somas por música.
+
+- Conta partidas, não pessoas: outro aparelho ou uma aba anônima contam de novo.
+- Quem começa e não termina não entra, nem o navegador logado no painel.
+- Dá para forjar chamando a rota direto; o limite por IP só reduz.
+- A soma é da música: se ela saiu em dois dias, os dois mostram o total; se sair de um dia no ar, os números somem da tela. Excluir a música apaga a soma dela.
 
 ## Temas
 
@@ -96,7 +105,7 @@ O `test:js` importa TypeScript direto no Node e pede a versão 22.18 ou mais nov
 
 **Vários dias de uma vez:** na lista de músicas de um modo, marque-as e use **Colocar em dias**: elas entram misturadas nos dias logo antes do primeiro ou depois do último, um dia cada. Ficam de fora as que já têm dia, as desativadas e as com dado faltando. Dias no passado ficam públicos na hora.
 
-**Agenda automática:** uma vez por dia (`app:top-up-schedule`, chamado por `docker/keep-awake.sh`), o modo com menos de 60 dias à frente é completado até 90. Primeiro entram as músicas sem dia; depois, músicas novas: no Geral, as mais tocadas na Deezer de artistas do catálogo e parecidos; em anime, aberturas e encerramentos do AnimeThemes; em games, outras faixas das trilhas oficiais dos jogos já cadastrados (jogos novos não são descobertos). Só entra o que casa com certeza no iTunes. Se restarem menos de 14 dias, voltam as que saíram há mais tempo. No painel, o filtro **Entraram sozinhas** lista o que foi adicionado assim; para tirar uma, **desative** (excluída, ela pode voltar). `--dry-run --force` mostra quantas seriam achadas sem gravar nada.
+**Agenda automática:** quando o serviço sobe e a cada virada de dia (`app:top-up-schedule`, chamado por `docker/keep-awake.sh`), o modo com menos de 60 dias à frente é completado até 90. Primeiro entram as músicas sem dia; depois, músicas novas: no Geral, as mais tocadas na Deezer de artistas do catálogo e parecidos; em anime, aberturas e encerramentos do AnimeThemes; em games, outras faixas das trilhas oficiais dos jogos já cadastrados (jogos novos não são descobertos). Só entra o que casa com certeza no iTunes. Se restarem menos de 14 dias, voltam as que saíram há mais tempo. No painel, o filtro **Entraram sozinhas** lista o que foi adicionado assim; para tirar uma, **desative** (excluída, ela pode voltar). `--dry-run --force` mostra quantas seriam achadas sem gravar nada.
 
 Em cada modo, **Importar em lote** aceita até 100 linhas `Artista - Música`. No Geral, uma linha só com o artista vira as músicas mais tocadas dele (no Deezer) que ainda não estão no catálogo: 10, 20, 50 ou 100. O painel procura cada uma no iTunes, começa pela versão mais tocada no Deezer e mostra uma lista para conferir: nada é gravado antes de clicar em **Adicionar**. Instrumental, playback, karaokê, remix e ao vivo não são oferecidos. A busca leva alguns segundos por linha e precisa da aba aberta; o lote fica guardado por 6 horas.
 

@@ -30,9 +30,7 @@ class DailyChallengesTable
             ->defaultSort('date', 'desc')
             ->columns([
                 TextColumn::make('date')->label('Dia')->date('d/m/Y')->sortable()->toggleable(),
-                TextColumn::make('song.work')->label($category === DailyChallenge::GAMES ? 'Jogo' : 'Anime')->searchable()->limit(30)->formatStateUsing(self::masked(...))->visible($category !== DailyChallenge::GENERAL),
-                TextColumn::make('song.title')->label('Música')->searchable()->limit(40)->formatStateUsing(self::masked(...)),
-                TextColumn::make('song.artist')->label($category === DailyChallenge::GAMES ? 'Compositor' : 'Artista')->searchable()->limit(30)->formatStateUsing(self::masked(...)),
+                ...SpoilerColumns::song($category),
                 TextColumn::make('released')->label('Situação')->badge()
                     ->state(fn (DailyChallenge $record): string => $record->isReleased() ? 'No ar' : 'Agendado')
                     ->color(fn (string $state): string => $state === 'No ar' ? 'success' : 'gray'),
@@ -57,20 +55,12 @@ class DailyChallengesTable
                 Action::make('listen')
                     ->label('Ouvir')
                     ->icon(Heroicon::OutlinedPlay)
-                    ->visible(fn (DailyChallenge $record, ListDailyChallenges $livewire): bool => ! self::spoils($record, $livewire))
+                    ->visible(fn (DailyChallenge $record, ListDailyChallenges $livewire): bool => ! $livewire->spoils($record))
                     ->modalHeading(fn (DailyChallenge $record): string => $record->song->title)
                     ->modalContent(fn (DailyChallenge $record) => view('filament.song-player', ['url' => $record->song->preview_url, 'cover' => $record->song->artwork_url, 'title' => $record->song->artist]))
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel('Fechar'),
-                Action::make('reveal')
-                    ->label(fn (DailyChallenge $record, ListDailyChallenges $livewire): string => in_array($record->id, $livewire->revealed, true) ? 'Ocultar' : 'Mostrar')
-                    ->icon(fn (DailyChallenge $record, ListDailyChallenges $livewire): Heroicon => in_array($record->id, $livewire->revealed, true) ? Heroicon::OutlinedEyeSlash : Heroicon::OutlinedEye)
-                    ->visible(fn (ListDailyChallenges $livewire): bool => $livewire->antiSpoiler)
-                    ->action(function (DailyChallenge $record, ListDailyChallenges $livewire) {
-                        $livewire->revealed = in_array($record->id, $livewire->revealed, true)
-                            ? array_values(array_diff($livewire->revealed, [$record->id]))
-                            : [...$livewire->revealed, $record->id];
-                    }),
+                SpoilerColumns::reveal(),
                 Action::make('moveToFirst')
                     ->label('Pôr no nº 1')
                     ->icon(Heroicon::OutlinedBarsArrowUp)
@@ -164,15 +154,5 @@ class DailyChallengesTable
     private static function count(int $count, string $one, string $many): string
     {
         return $count.' '.($count === 1 ? $one : $many);
-    }
-
-    private static function spoils(DailyChallenge $record, ListDailyChallenges $livewire): bool
-    {
-        return $livewire->antiSpoiler && ! in_array($record->id, $livewire->revealed, true);
-    }
-
-    private static function masked(?string $state, DailyChallenge $record, ListDailyChallenges $livewire): ?string
-    {
-        return self::spoils($record, $livewire) ? '••••••••' : $state;
     }
 }

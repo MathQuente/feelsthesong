@@ -137,3 +137,35 @@ it('reads the artist of a guess written with a hyphen', function () {
     expect($song->sharesArtistWith('Butter - BTS'))->toBeTrue()
         ->and($song->sharesArtistWith('Butter - Jai Paul'))->toBeFalse();
 });
+
+it('recognizes an artist typed alone', function () {
+    $song = new Song(['title' => 'Meia Noite', 'artist' => 'Zé Vaqueiro']);
+
+    expect($song->sharesArtistWith('Zé vaqueiro'))->toBeTrue()
+        ->and($song->sharesArtistWith('ze vaqueiro'))->toBeTrue()
+        ->and($song->sharesArtistWith('Vaqueiro'))->toBeFalse()
+        ->and($song->sharesArtistWith('Meia Noite'))->toBeFalse();
+});
+
+it('forgives accents, punctuation, spacing and the version', function (string $title, string $guess) {
+    expect((new Song(['title' => $title, 'artist' => 'Zé']))->isNamedBy($guess))->toBeTrue();
+})->with([
+    ['Coração', 'Coracao'],
+    ['Ai, Se Eu Te Pego', 'ai se eu te pego'],
+    ['Será?', 'Será'],
+    ['Meia-Noite', 'meia  noite'],
+    ['Meia Noite (Ao Vivo)', 'Meia Noite'],
+    ['Envolver (feat. X)', 'Envolver'],
+    ['Numb - Live', 'Numb'],
+    ['Numb (X Remix)', 'Numb - Zé'],
+    ['Coração', 'Coracao - ze'],
+]);
+
+it('keeps other songs apart', function (string $title, string $guess) {
+    expect((new Song(['title' => $title, 'artist' => 'Zé']))->isNamedBy($guess))->toBeFalse();
+})->with([
+    ['Heart (With My Soul)', 'Heart'],
+    ['Numb (Encore)', 'Numb'],
+    ['?', '!'],
+    ['Meia Noite', 'Meia'],
+]);
