@@ -125,3 +125,38 @@ it('accepts a guess without the apostrophe', function (array $attributes, string
     'title and artist' => [['title' => "Don't"], 'Dont — Grupo Farol'],
     'work' => [['work' => "JoJo's"], 'jojos'],
 ]);
+
+it('ignores accents in the search, either way', function (string $artist, string $term) {
+    textSong(['artist' => $artist]);
+
+    $this->getJson('/songs/search?q='.urlencode($term))->assertJsonPath('total', 1);
+})->with([
+    'left out' => ['Zé Vaqueiro', 'ze vaqueiro'],
+    'typed anyway' => ['Ze Vaqueiro', 'zé vaqueiro'],
+    'capital' => ['Érika', 'erika'],
+]);
+
+it('keeps the marks that change a Japanese word', function () {
+    textSong(['artist' => 'がくと']);
+
+    expect(Song::matching(['artist'], 'かくと')->count())->toBe(0);
+});
+
+it('accepts a guess typed without accents', function () {
+    $song = textSong(['title' => 'Coração']);
+
+    expect($song->isNamedBy('coracao'))->toBeTrue();
+});
+
+it('accepts the work typed without accents', function () {
+    $song = textSong(['work' => 'Pokémon', 'work_aliases' => ['Érase']]);
+
+    expect($song->isFromWork('pokemon'))->toBeTrue()
+        ->and($song->isFromWork('erase: tema'))->toBeTrue();
+});
+
+it('pairs every accented letter with one plain letter, as TRANSLATE takes them', function () {
+    $constants = new ReflectionClass(Song::class);
+
+    expect(mb_strlen($constants->getConstant('ACCENTED')))->toBe(mb_strlen($constants->getConstant('UNACCENTED')));
+});
